@@ -246,10 +246,11 @@ function OperationalSettings({ s }: { s: Settings }) {
             </label>
           ))}
         </div>
-        <p className="mt-2 text-sm text-graphite">KHQR, card, ACLEDA and Wing need a PayWay account. Without one only cash on pickup works.</p>
+        <p className="mt-2 text-sm text-graphite">KHQR needs Bakong (or PayWay) set up on the server. Without it only cash on pickup works.</p>
         <Button className="mt-3" variant="secondary" onClick={() => savePay(pay, 'Payment methods saved')}>
           Save payment methods
         </Button>
+        <BakongTest />
       </Card>
       <Card title="Holding stock">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -282,6 +283,46 @@ function OperationalSettings({ s }: { s: Settings }) {
 }
 
 /** The .90 price rule as one switch: saved as soon as it is flipped. */
+type BakongResult = { status: 'ok' | 'token_invalid' | 'blocked' | 'rate_limited' | 'unreachable' | 'error' | 'not_configured'; detail: string };
+const BAKONG_TITLE: Record<BakongResult['status'], string> = {
+  ok: 'Connected: KHQR payments confirm by themselves',
+  token_invalid: 'Token refused: renew BAKONG_TOKEN',
+  blocked: 'Bakong is refusing our server',
+  rate_limited: 'Too many checks with this token',
+  unreachable: 'Bakong cannot be reached',
+  error: 'Bakong answered with an error',
+  not_configured: 'Bakong is not set up',
+};
+
+/** Asks the server to try Bakong now, so the owner sees why payments would not confirm. */
+function BakongTest() {
+  const [result, setResult] = useState<BakongResult | null>(null);
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    try {
+      setResult(await post<BakongResult>('/v1/admin/settings/bakong-test', {}));
+    } catch (e) {
+      setResult({ status: 'error', detail: errText(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-4 border-t border-stone pt-4">
+      <Button variant="secondary" disabled={busy} onClick={() => void run()}>
+        {busy ? 'Testing…' : 'Test Bakong connection'}
+      </Button>
+      {result && (
+        <div role="status" className={cx('mt-3 rounded-[6px] border p-3 text-sm', result.status === 'ok' ? 'border-green-700/40 bg-green-50 text-green-900' : 'border-red-700/40 bg-red-50 text-red-900')}>
+          <p className="font-semibold">{BAKONG_TITLE[result.status] ?? result.status}</p>
+          <p className="mt-1">{result.detail}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PriceRuleCard({ on }: { on: boolean }) {
   const save = useSetting('/v1/admin/settings/price_rounding');
   return (

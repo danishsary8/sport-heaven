@@ -67,6 +67,15 @@ describe('admin promotions, delivery and settings', () => {
     await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', url: '/v1/admin/shipping-rates/r1', body: { feeCents: 300, freeOverCents: 5000, etaEn: 'Same or next day' } }));
   });
 
+  it('tests the Bakong connection and says what is wrong in plain words', async () => {
+    server.use(http.post(`${API}/v1/admin/settings/bakong-test`, () => HttpResponse.json({ status: 'token_invalid', detail: 'Bakong refused the token: Unauthorized.' })));
+    renderRoutes(routes, '/admin/settings', { signedIn: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Test Bakong connection' }));
+    const box = await screen.findByRole('status');
+    expect(within(box).getByText('Token refused: renew BAKONG_TOKEN')).toBeTruthy();
+    expect(within(box).getByText('Bakong refused the token: Unauthorized.')).toBeTruthy();
+  });
+
   it('turns the .90 price rule off and on with one switch', async () => {
     renderRoutes(routes, '/admin/settings', { signedIn: true });
     const rule = await screen.findByRole('switch', { name: 'End prices in .90' });
