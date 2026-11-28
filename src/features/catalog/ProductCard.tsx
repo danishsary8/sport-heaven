@@ -97,7 +97,9 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
       </div>
       <div className="mt-3 flex flex-col px-0.5">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="truncate text-[13px] font-medium leading-tight text-graphite">{product.brand.name}</p>
+          <p className="truncate text-[13px] font-medium leading-tight text-graphite">
+            {product.brand.name} · {t('badge.replica')}
+          </p>
           {product.colors.length > 1 && <p className="shrink-0 text-[12px] text-graphite">{t('card.colors', { n: product.colors.length })}</p>}
         </div>
         <h3 className="mt-1 line-clamp-2 text-[15px] font-medium leading-snug">

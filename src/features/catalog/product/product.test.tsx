@@ -93,6 +93,17 @@ describe('product page', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(`/c/${DETAIL.product.category}`));
   });
 
+  it('says honestly that the product is a Grade A replica, and keeps the brand out of the search-engine data', async () => {
+    renderRoutes(routes, '/p/f50');
+    const badges = await screen.findByRole('list', { name: 'Highlights' });
+    expect(within(badges).getByText('Grade A replica')).toBeTruthy();
+    const note = screen.getByRole('link', { name: /A high-quality copy, not an official product of the club or brand/ });
+    expect(note).toHaveAttribute('href', '/help/about');
+    const ld = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(ld.brand).toBeUndefined();
+    expect(ld.name).toBe('F50 Elite FG');
+  });
+
   it('shows sizes as a radio group, crosses out sold-out sizes and waits for a size', async () => {
     renderRoutes(routes, '/p/f50');
     expect(await screen.findByRole('heading', { level: 1, name: 'F50 Elite FG' })).toBeTruthy();

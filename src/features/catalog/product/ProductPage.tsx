@@ -112,7 +112,7 @@ function ProductView({ product }: { product: ProductDetail }) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    brand: { '@type': 'Brand', name: product.brand.name },
+    // No brand: these are replicas, and search engines must not list them as the brand's products.
     image: product.images.map((i) => `${origin}${i.url}`),
     description: product.description ?? undefined,
     sku: product.variants[0]?.sku,

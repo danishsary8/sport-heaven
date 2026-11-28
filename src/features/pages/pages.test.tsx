@@ -35,6 +35,18 @@ describe('stores and help', () => {
     expect(screen.getAllByText(/30 days/).length).toBeGreaterThan(0);
   });
 
+  it('explains in About that the products are Grade A replicas, in English and Khmer', async () => {
+    renderRoutes(routes, '/help/about');
+    expect(await screen.findByRole('heading', { name: 'Our products' })).toBeTruthy();
+    expect(screen.getByText(/Grade A replicas: high-quality copies, not official products of the clubs or brands shown/)).toBeTruthy();
+  });
+
+  it('gives the current delivery prices and the privacy promise', async () => {
+    renderRoutes(routes, '/help/delivery');
+    expect(await screen.findByText(/Delivery is \$2\.00, and free on orders over \$50/)).toBeTruthy();
+    expect(screen.getByText(/costs \$2\.00/)).toBeTruthy();
+  });
+
   it('marks the terms as a draft waiting for review', async () => {
     renderRoutes(routes, '/help/terms');
     expect(await screen.findByText(/Draft: waiting for the owner's review/)).toBeTruthy();

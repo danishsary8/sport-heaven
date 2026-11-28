@@ -1,3 +1,4 @@
+import { metaPixelId } from '../../lib/metaPixel';
 import type { Lang } from '../../lib/i18n';
 
 export interface HelpBlock {
@@ -25,8 +26,8 @@ const en: Record<TopicId, HelpTopic> = {
     title: 'Delivery and pickup',
     summary: 'Phnom Penh rider, province courier, or free pickup at our stores.',
     blocks: [
-      { heading: 'Phnom Penh', text: ['A rider brings your order the same day or the next day. Delivery is $2.50, and free on orders over $50.'] },
-      { heading: 'Provinces', text: ['We send orders to every province with a courier. It takes 2 to 3 days and costs $3.00.'] },
+      { heading: 'Phnom Penh', text: ['A rider brings your order the same day or the next day. Delivery is $2.00, and free on orders over $50.'] },
+      { heading: 'Provinces', text: ['We send orders to every province with a courier. It takes 2 to 3 days and costs $2.00.'] },
       { heading: 'Pick up in store', text: ['Choose a store at checkout and collect your order for free, usually the same day. Bring your order number.'] },
       { heading: 'Good to know', list: ['The exact fee and timing show at checkout before you pay.', 'Your items are held for 30 minutes while you pay. If the time runs out, they go back on sale.', 'You can follow your order on the Track an order page with your order number and phone.'] },
     ],
@@ -46,7 +47,7 @@ const en: Record<TopicId, HelpTopic> = {
     summary: 'How to find your size for boots, shirts and balls.',
     blocks: [
       { heading: 'Boots', text: ['Measure your foot from heel to longest toe in centimetres, then pick the size with that foot length on the product page’s size guide. Between sizes? Take the larger one.'] },
-      { heading: 'Shirts and jackets', text: ['Measure around the fullest part of your chest and compare it with the chart on the product page. Authentic match shirts fit closer than fan versions.'] },
+      { heading: 'Shirts and jackets', text: ['Measure around the fullest part of your chest and compare it with the chart on the product page. Player-version shirts fit closer than fan versions.'] },
       { heading: 'Balls', text: ['Size 5 is for players aged 12 and up, size 4 for ages 8 to 12, size 3 for younger children.'] },
       { text: ['Every product page has its own size guide next to the sizes. You are also welcome to try things on in our stores.'] },
     ],
@@ -64,6 +65,7 @@ const en: Record<TopicId, HelpTopic> = {
     summary: 'A football and motorsport shop with three stores in Phnom Penh.',
     blocks: [
       { text: ['Sport Heaven sells football boots, club and national team kits, match balls and F1 teamwear from three stores in Phnom Penh: Sen Sok, Chomkadong and Sonthormuk.', 'Order online and pay with ABA KHQR or a card, or reserve and pick up in store.'] },
+      { heading: 'Our products', text: ['Our jerseys, kits, boots, balls and gear are Grade A replicas: high-quality copies, not official products of the clubs or brands shown. Names and logos describe the design.', 'We describe every item honestly. Ask us in store or on Telegram before you buy if you have any question.'] },
     ],
   },
   terms: {
@@ -71,6 +73,7 @@ const en: Record<TopicId, HelpTopic> = {
     summary: 'The rules for buying from Sport Heaven.',
     draft: true,
     blocks: [
+      { heading: 'What we sell', text: ['Our products are Grade A replicas, not official products of the clubs or brands shown. Each product page says so.'] },
       { heading: 'Prices', text: ['Prices are in US dollars. The price you pay is the one shown at checkout.'] },
       { heading: 'Orders and payment', text: ['Your order is confirmed once payment is received, or, for pickup orders paid in store, once you collect and pay. Unpaid items are held for 30 minutes.'] },
       { heading: 'Delivery', text: ['Delivery times are estimates. See Delivery and pickup.'] },
@@ -85,19 +88,35 @@ const en: Record<TopicId, HelpTopic> = {
     blocks: [
       { heading: 'What we keep', list: ['Your name, phone number and, if you give it, your email.', 'Your delivery addresses and your orders.', 'Your points and member tier.'] },
       { heading: 'Why', text: ['To deliver your orders, contact you about them, and give you member prices and points.'] },
-      { heading: 'What we do not do', list: ['We do not sell your details.', 'We do not use advertising trackers on this site.'] },
+      {
+        heading: 'What we do not do',
+        list: [
+          'We do not sell your details.',
+          metaPixelId
+            ? 'We use the Meta Pixel to measure our Facebook and Instagram ads. It tells Meta which pages were visited; it never sends your name, phone number or orders.'
+            : 'We do not use advertising trackers on this site.',
+        ],
+      },
       { heading: 'Your choices', text: ['You can change your details or delete your account from Your account, Profile. Orders still being delivered are kept until they are finished.'] },
     ],
   },
 };
 
 const km: Partial<Record<TopicId, HelpTopic>> = {
+  about: {
+    title: 'អំពី Sport Heaven',
+    summary: 'ហាងបាល់ទាត់ និងកីឡាម៉ូតូ ដែលមានហាងបីនៅភ្នំពេញ។',
+    blocks: [
+      { text: ['Sport Heaven លក់ស្បែកជើងបាល់ទាត់ អាវក្លឹប និងអាវក្រុមជម្រើសជាតិ បាល់ និងសម្លៀកបំពាក់ F1 ពីហាងបីនៅភ្នំពេញ៖ សែនសុខ ចោមចៅ និងសន្ធរម៉ុក។', 'បញ្ជាទិញតាមអនឡាញ ហើយបង់ប្រាក់តាម ABA KHQR ឬកាត ឬកក់ទុក ហើយមកយកនៅហាង។'] },
+      { heading: 'ផលិតផលរបស់យើង', text: ['អាវ ស្បែកជើង បាល់ និងសម្ភារៈរបស់យើង គឺជាផលិតផលចម្លងកម្រិត A (Grade A replica)៖ ជាផលិតផលចម្លងគុណភាពខ្ពស់ មិនមែនជាផលិតផលផ្លូវការរបស់ក្លឹប ឬម៉ាកដែលបង្ហាញនោះទេ។ ឈ្មោះ និងស្លាកសញ្ញា បង្ហាញពីម៉ូដ។', 'យើងពិពណ៌នាទំនិញនីមួយៗដោយស្មោះត្រង់។ សូមសួរយើងនៅហាង ឬតាម Telegram មុនពេលទិញ ប្រសិនបើមានសំណួរ។'] },
+    ],
+  },
   delivery: {
     title: 'ការដឹកជញ្ជូន និងការមកយក',
     summary: 'អ្នកដឹកនៅភ្នំពេញ ក្រុមហ៊ុនដឹកទៅខេត្ត ឬមកយកដោយឥតគិតថ្លៃនៅហាង។',
     blocks: [
-      { heading: 'ភ្នំពេញ', text: ['អ្នកដឹកនឹងយកការបញ្ជាទិញរបស់អ្នកមកក្នុងថ្ងៃដដែល ឬថ្ងៃបន្ទាប់។ ថ្លៃដឹក $2.50 និងឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញលើស $50។'] },
-      { heading: 'ខេត្ត', text: ['យើងផ្ញើទៅគ្រប់ខេត្តតាមក្រុមហ៊ុនដឹកជញ្ជូន។ ចំណាយពេល 2 ទៅ 3 ថ្ងៃ និងថ្លៃ $3.00។'] },
+      { heading: 'ភ្នំពេញ', text: ['អ្នកដឹកនឹងយកការបញ្ជាទិញរបស់អ្នកមកក្នុងថ្ងៃដដែល ឬថ្ងៃបន្ទាប់។ ថ្លៃដឹក $2.00 និងឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញលើស $50។'] },
+      { heading: 'ខេត្ត', text: ['យើងផ្ញើទៅគ្រប់ខេត្តតាមក្រុមហ៊ុនដឹកជញ្ជូន។ ចំណាយពេល 2 ទៅ 3 ថ្ងៃ និងថ្លៃ $2.00។'] },
       { heading: 'មកយកនៅហាង', text: ['ជ្រើសរើសហាងនៅពេលបញ្ជាទិញ ហើយមកយកដោយឥតគិតថ្លៃ ជាធម្មតាក្នុងថ្ងៃដដែល។ សូមយកលេខបញ្ជាទិញមកជាមួយ។'] },
       { heading: 'គួរដឹង', list: ['ថ្លៃ និងពេលវេលាពិតប្រាកដ បង្ហាញនៅពេលបញ្ជាទិញ មុនពេលអ្នកបង់ប្រាក់។', 'ទំនិញរបស់អ្នកត្រូវបានរក្សាទុក 30 នាទី ខណៈពេលអ្នកបង់ប្រាក់។', 'អ្នកអាចតាមដានការបញ្ជាទិញនៅទំព័រតាមដាន ដោយប្រើលេខបញ្ជាទិញ និងលេខទូរស័ព្ទ។'] },
     ],

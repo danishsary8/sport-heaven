@@ -264,6 +264,25 @@ describe('admin products', () => {
     expect(screen.queryByRole('combobox', { name: 'Type' })).toBeNull();
   });
 
+  it('filters by brand (to find every product of one brand quickly), and the export follows it', async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:x'), revokeObjectURL: vi.fn() });
+    const asked: URLSearchParams[] = [];
+    server.use(
+      http.get(`${API}/v1/admin/products`, ({ request }) => {
+        asked.push(new URL(request.url).searchParams);
+        return HttpResponse.json({ products: [{ ...ROW, ...LIST }], total: 1, page: 1, pageSize: 50 });
+      }),
+    );
+    renderRoutes(routes, '/admin/products', { signedIn: true });
+    const brand = await screen.findByRole('combobox', { name: 'Brand' });
+    await within(brand).findByRole('option', { name: 'Adidas' });
+    fireEvent.change(brand, { target: { value: 'adidas' } });
+    await waitFor(() => expect(asked.at(-1)!.get('brand')).toBe('adidas'));
+    fireEvent.click(screen.getByRole('button', { name: 'Export products (CSV)' }));
+    await waitFor(() => expect(calls.find((c) => c.url.startsWith('/v1/admin/products/export.csv'))).toBeTruthy());
+    expect(new URL(`http://x${calls.find((c) => c.url.startsWith('/v1/admin/products/export.csv'))!.url}`).searchParams.get('brand')).toBe('adidas');
+  });
+
   it('saves a price exactly as typed when the .90 rule is off, and says which rule is on', async () => {
     server.use(http.get(`${API}/v1/admin/settings`, () => HttpResponse.json({ settings: { price_rounding: { endInNinety: false } } })));
     renderRoutes(routes, `/admin/products/${PID}`, { signedIn: true });

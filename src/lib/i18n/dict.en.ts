@@ -42,7 +42,7 @@ const base = {
   'mega.col.ucl': 'Champions League 2026/27',
   'mega.col.limited': 'Limited editions',
   'mega.col.turf': 'Turf & 5v5 / 7v7 boots',
-  'mega.col.f1jackets': 'Official paddock jackets',
+  'mega.col.f1jackets': 'Paddock jackets',
   'mega.total': '{n} products',
   'mega.families': 'Boot families',
   'mega.teams': 'Shop by team',

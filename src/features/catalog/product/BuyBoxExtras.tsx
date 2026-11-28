@@ -1,4 +1,4 @@
-import { RotateCcw, Store, Truck } from 'lucide-react';
+import { RotateCcw, Store, Truck, Info } from 'lucide-react';
 import { Link } from 'react-router';
 import { useI18n, type DictKey } from '../../../lib/i18n';
 import { cx } from '../../../ui';
@@ -8,9 +8,10 @@ import type { ProductDetail } from '../api';
 export function ProductBadges({ product }: { product: Pick<ProductDetail, 'badges' | 'discountPct'> }) {
   const { t } = useI18n();
   const badges = (product.badges ?? []).filter((b) => b !== 'sale');
-  if (!badges.length && !product.discountPct) return null;
   return (
     <ul className="mb-3 flex flex-wrap gap-1.5" aria-label={t('product.badges')}>
+      {/* Every product is a Grade A replica: said first, plainly. */}
+      <li className="rounded-[4px] border border-brass/60 bg-brass/10 px-2 py-1 text-xs font-semibold leading-none text-obsidian">{t('badge.replica')}</li>
       {product.discountPct ? <li className="rounded-[4px] bg-vermilion px-2 py-1 text-xs font-semibold leading-none text-paper">{t('card.sale', { n: product.discountPct })}</li> : null}
       {badges.map((b) => (
         <li
@@ -28,6 +29,7 @@ export function ProductBadges({ product }: { product: Pick<ProductDetail, 'badge
 }
 
 const SERVICES: { icon: typeof Truck; title: DictKey; body: DictKey; to: string }[] = [
+  { icon: Info, title: 'product.svc.replica', body: 'product.svc.replicaBody', to: '/help/about' },
   { icon: Truck, title: 'product.svc.delivery', body: 'product.svc.deliveryBody', to: '/help/delivery' },
   { icon: Store, title: 'product.svc.pickup', body: 'product.svc.pickupBody', to: '/stores' },
   { icon: RotateCcw, title: 'product.svc.returns', body: 'product.svc.returnsBody', to: '/help/returns' },

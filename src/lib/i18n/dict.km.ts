@@ -50,7 +50,7 @@ export const km: Dict = {
   'mega.col.ucl': 'Champions League 2026/27',
   'mega.col.limited': 'ស៊េរីកំណត់',
   'mega.col.turf': 'ស្បែកជើង Turf និង 5v5 / 7v7',
-  'mega.col.f1jackets': 'អាវរងា Paddock ផ្លូវការ',
+  'mega.col.f1jackets': 'អាវរងា Paddock',
   'mega.total': 'ទំនិញ {n} មុខ',
   'mega.families': 'ប្រភេទស្បែកជើងតាមម៉ូដែល',
   'mega.teams': 'ទិញតាមក្រុម',

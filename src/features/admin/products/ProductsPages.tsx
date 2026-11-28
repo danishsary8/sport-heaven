@@ -49,12 +49,14 @@ function ProductsList() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const categories = useAdminQuery<{ categories: Category[] }>(['categories'], '/v1/admin/categories');
+  const brands = useAdminQuery<{ brands: Brand[] }>(['brands'], '/v1/admin/brands');
   // The one sub-type filter in the URL, if any (league, continent, season, kit, surface or garment type).
   const subtype = SUBTYPE_KEYS.map((k) => [k, params.get(k)] as const).find(([, v]) => v);
   const filters = {
     q: params.get('q') ?? undefined,
     status: params.get('status') ?? undefined,
     category: params.get('category') ?? undefined,
+    brand: params.get('brand') ?? undefined,
     ...(subtype ? { [subtype[0]]: subtype[1]! } : {}),
   };
   const query = { ...filters, page: Number(params.get('page') ?? 1), pageSize: 50 };
@@ -81,7 +83,7 @@ function ProductsList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  // Exports follow the search, status, category and type filters. "products" uses the new-product import columns.
+  // Exports follow the search, status, category, brand and type filters. "products" uses the new-product import columns.
   const exportCsv = async (format: 'prices' | 'products') => {
     try {
       const text = await apiFetch<string>('/v1/admin/products/export.csv', { as: 'text', query: { ...filters, format } });
@@ -172,6 +174,23 @@ function ProductsList() {
           {(categories.data?.categories ?? []).map((c) => (
             <option key={c.id} value={c.slug}>
               {c.nameI18n.en}
+            </option>
+          ))}
+        </select>
+        {/* Brand: to find (and archive) every product of one brand quickly, e.g. after a takedown request. */}
+        <label className="sr-only" htmlFor="product-brand">
+          Brand
+        </label>
+        <select
+          id="product-brand"
+          value={params.get('brand') ?? ''}
+          onChange={(e) => set('brand', e.target.value)}
+          className={cx('h-11 max-w-[12rem] rounded-full border bg-paper px-4 text-[15px]', params.get('brand') ? 'border-obsidian font-semibold' : 'border-[#C9C5BB]')}
+        >
+          <option value="">All brands</option>
+          {(brands.data?.brands ?? []).map((b) => (
+            <option key={b.id} value={b.slug}>
+              {b.name}
             </option>
           ))}
         </select>
