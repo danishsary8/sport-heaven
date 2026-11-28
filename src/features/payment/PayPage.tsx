@@ -155,7 +155,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
               {t('pay.another')}
             </Button>
           )}
-          <p className="text-sm text-graphite">{t('pay.waiting')}</p>
+          <p role="note" className="rounded-[8px] border border-brass/50 bg-brass/10 px-3 py-2 text-[15px] font-medium text-obsidian">{t('pay.waiting')}</p>
         </div>
 
         <div className="md:order-1">

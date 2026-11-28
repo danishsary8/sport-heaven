@@ -16,7 +16,7 @@ export const payEn = {
   'pay.another': 'Pay another way',
   'pay.choose': 'Choose how to pay',
   'pay.keep': 'Keep the current way',
-  'pay.waiting': 'Paid already? Keep this page open. It changes as soon as the bank confirms.',
+  'pay.waiting': 'Paid already? Please wait up to 30 seconds and keep this page open: we check with the bank every 10 seconds, and this page changes by itself.',
   'pay.expired': 'The hold on your items ended',
   'pay.cancelled': 'This order was cancelled',
   'pay.expiredBody': 'Nothing was charged. Your items went back on sale; check your bag to order again.',

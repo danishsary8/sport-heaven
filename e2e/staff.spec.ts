@@ -21,7 +21,7 @@ test('an admin price change shows in the shop', async ({ page, browser }) => {
   await signInAs(page, testPhone('011'), 'admin');
   await nav(page, '/admin/products');
   await page.getByLabel('Search products').fill('Predator 25 Elite');
-  await page.getByRole('search').getByRole('button', { name: 'Search' }).click();
+  await page.getByLabel('Search products').press('Enter');
   await page.getByRole('link', { name: /Predator 25 Elite/ }).first().click();
   await expect(page).toHaveURL(/\/admin\/products\/[0-9a-f-]{36}$/);
   const slug = (await page.getByRole('link', { name: 'View in shop' }).getAttribute('href'))!.replace('/p/', '');

@@ -518,7 +518,7 @@ function Option({
       <span
         aria-hidden
         className={cx(
-          'grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors',
+          'pointer-events-none grid size-5 shrink-0 place-items-center rounded-full border-2 transition-colors',
           align === 'start' && 'mt-0.5',
           checked ? (tone === 'cobalt' ? 'border-cobalt' : 'border-obsidian') : 'border-[#C9C5BB]',
         )}
