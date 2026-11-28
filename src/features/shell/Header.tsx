@@ -1,6 +1,6 @@
 import { ChevronDown, Menu, Search, ShoppingBag, User } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { cx } from '../../ui';
@@ -11,6 +11,8 @@ import { useMenu } from '../catalog/api';
 import { LangSwitch } from './LangSwitch';
 import { useMegaMenu } from './useMegaMenu';
 import { Wordmark } from './Wordmark';
+import { BackButton } from './BackButton';
+import { MENU_OPEN, SEARCH_OPEN, useStandalone } from '../../lib/standalone';
 
 // Only needed once someone opens a category, so it loads then (keeps the first page light).
 const MobileMenu = lazy(() => import('./MobileMenu').then((m) => ({ default: m.MobileMenu })));
@@ -42,11 +44,24 @@ export function Header() {
       setBagLoaded(true);
       setBagOpen(true);
     };
+    // The app tab bar opens the menu and search panels, which live here.
+    const onMenu = () => {
+      setMenuLoaded(true);
+      setOpen(true);
+    };
+    const onSearch = () => {
+      setSearchLoaded(true);
+      setSearchOpen(true);
+    };
     window.addEventListener(BAG_BUMP, onBump);
     window.addEventListener(BAG_OPEN, onOpen);
+    window.addEventListener(MENU_OPEN, onMenu);
+    window.addEventListener(SEARCH_OPEN, onSearch);
     return () => {
       window.removeEventListener(BAG_BUMP, onBump);
       window.removeEventListener(BAG_OPEN, onOpen);
+      window.removeEventListener(MENU_OPEN, onMenu);
+      window.removeEventListener(SEARCH_OPEN, onSearch);
     };
   }, []);
 
@@ -62,6 +77,9 @@ export function Header() {
   const openCategory = categories.find((c) => c.slug === mega.open);
 
   const bagLabel = count ? t('nav.bagWithCount', { n: count }) : t('nav.bag');
+  // As a home-screen app there is no browser back button: the header shows one (the tab bar has the menu).
+  const app = useStandalone();
+  const { pathname } = useLocation();
 
   return (
     <header className={cx('sticky top-0 z-40 bg-paper/95 backdrop-blur transition-shadow', scrolled && 'shadow-[0_1px_0_#EAE7DF]')}>
@@ -69,12 +87,16 @@ export function Header() {
         {t('nav.skip')}
       </a>
       <div className="mx-auto flex h-14 max-w-[1320px] items-center gap-2 px-4 lg:h-16 lg:px-8">
-        <button type="button" className={cx(iconButton, '-ml-2 lg:hidden')} aria-label={t('nav.menu')} aria-expanded={open} onClick={() => {
-            setMenuLoaded(true);
-            setOpen(true);
-          }}>
-          <Menu className="size-6" aria-hidden />
-        </button>
+        {app && pathname !== '/' ? (
+          <BackButton className="-ml-2 lg:hidden" />
+        ) : (
+          <button type="button" className={cx(iconButton, '-ml-2 lg:hidden')} aria-label={t('nav.menu')} aria-expanded={open} onClick={() => {
+              setMenuLoaded(true);
+              setOpen(true);
+            }}>
+            <Menu className="size-6" aria-hidden />
+          </button>
+        )}
         <Wordmark className="mr-6 shrink-0" />
         <nav aria-label={t('nav.main')} className="hidden min-w-0 flex-1 lg:block" onMouseLeave={mega.leave} onKeyDown={mega.onKeyDown}>
           <ul className="flex items-center gap-1">

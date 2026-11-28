@@ -11,6 +11,7 @@ import { BackButton } from './BackButton';
 import { Breadcrumbs } from './Breadcrumbs';
 import { Gallery } from './Gallery';
 import { ProductBadges, ServiceList } from './BuyBoxExtras';
+import { useStandalone } from '../../../lib/standalone';
 import { ProductDetails } from './ProductDetails';
 import { QuestionsSection } from './Questions';
 import { SizeGuideButton } from './SizeGuide';
@@ -69,6 +70,7 @@ function initialColor(product: ProductDetail, fromUrl: string | null): string {
 }
 
 function ProductView({ product }: { product: ProductDetail }) {
+  const app = useStandalone();
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const color = initialColor(product, params.get('color'));
@@ -134,7 +136,8 @@ function ProductView({ product }: { product: ProductDetail }) {
         {/* On desktop the photos stay in view while the buy box and details scroll past. */}
         <div className="relative lg:sticky lg:top-24 lg:self-start">
           <Gallery images={product.images} color={color} name={product.name} />
-          <BackButton fallback={product.category ? `/c/${encodeURIComponent(product.category)}` : '/shop'} className="absolute left-3 top-3 z-10 lg:hidden" />
+          {/* As a home-screen app the header already has a back button. */}
+          {!app && <BackButton fallback={product.category ? `/c/${encodeURIComponent(product.category)}` : '/shop'} className="absolute left-3 top-3 z-10 lg:hidden" />}
         </div>
 
         <div className="px-4 pt-5 lg:px-0 lg:pt-0">

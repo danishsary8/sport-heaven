@@ -9,6 +9,7 @@ import { useCancelOrder, useOrder, type OrderView } from './api';
 import { Fulfilment, OrderItems, OrderTotals, StatusBadge, Timeline } from './OrderParts';
 import { confirmationMessage } from './confirmation';
 import { TelegramUpdates } from './TelegramUpdates';
+import { SignInNudge } from '../account/SignInNudge';
 
 export function OrderPage() {
   const { number = '' } = useParams();
@@ -144,6 +145,7 @@ export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: 
             <Timeline timeline={order.timeline} />
           </section>
           <TelegramUpdates number={order.number} />
+          <SignInNudge variant="order" />
           <section className="rounded-[16px] border border-stone p-5 sm:p-6">
             <Fulfilment order={order} />
           </section>

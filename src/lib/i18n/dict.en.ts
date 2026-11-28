@@ -10,6 +10,10 @@ import { accountEn } from '../../features/account/i18n';
 const base = {
   'brand.name': 'Sport Heaven',
   'nav.menu': 'Menu',
+  'nav.back': 'Back',
+  'nav.tabs': 'App tabs',
+  'nav.tabHome': 'Home',
+  'nav.tabShop': 'Shop',
   'nav.home': 'Sport Heaven home',
   'nav.main': 'Main',
   'nav.categories': 'Shop by category',

@@ -7,6 +7,10 @@ import { HeroCarousel, type HeroSlide } from './parts/HeroCarousel';
 import { API_HERO_PHOTO, CAMPAIGN_SLIDES } from './heroSlides';
 import { ProductRail } from './parts/ProductRail';
 import { StoreStrip } from './parts/StoreStrip';
+import { lazy, Suspense } from 'react';
+
+// Loaded after the first screen: only guests see it.
+const SignInNudge = lazy(() => import('../../account/SignInNudge').then((m) => ({ default: m.SignInNudge })));
 import { HERO_FALLBACK, readBrandRow, readCategoryGrid, readHero, readRail } from './sections';
 
 /** The home page: the sections staff arrange in the admin, in their order, then the stores band. */
@@ -29,6 +33,12 @@ export function HomePage() {
           <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
             {/* The hero(es) from the API open the carousel, followed by the campaign slides. */}
             <HeroCarousel slides={heroSlides(data.sections, t)} />
+            {/* Guests only: what an account gives them. */}
+            <div className={`${CONTAINER} -my-6 w-full empty:hidden lg:-my-10`}>
+              <Suspense fallback={null}>
+                <SignInNudge />
+              </Suspense>
+            </div>
             {data.sections
               .filter((s) => s.type !== 'hero')
               .map((s) => (
