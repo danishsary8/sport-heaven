@@ -147,6 +147,16 @@ describe('checkout', () => {
     await waitFor(() => expect(screen.queryByText('Online payment is not available yet')).toBeNull());
   });
 
+  it('shows ABA PayWay and cards as "Not active" until the shop turns them on, and they cannot be chosen', async () => {
+    server.use(http.post(`${API}/v1/checkout/quote`, () => HttpResponse.json({ ...cart([cartLine(1)]), ...QUOTE_EXTRA, paymentMethods: ['aba_khqr'] })));
+    renderRoutes(routes, '/checkout');
+    expect(await screen.findByRole('radio', { name: /KHQR/ })).toBeTruthy();
+    expect(screen.getByText('ABA PayWay')).toBeTruthy();
+    expect(screen.getByText('Credit or debit card')).toBeTruthy();
+    expect(screen.getAllByText('Not active')).toHaveLength(2);
+    expect(screen.queryByRole('radio', { name: /ABA PayWay|Credit or debit card/ })).toBeNull();
+  });
+
   it("shows the server's field errors next to the fields", async () => {
     server.use(http.post(`${API}/v1/orders`, () => HttpResponse.json({ error: { code: 'validation_failed', message: 'Validation failed', details: [{ path: 'contact.phone', message: 'Enter a Cambodian mobile number.' }] } }, { status: 422 })));
     renderRoutes(routes, '/checkout');

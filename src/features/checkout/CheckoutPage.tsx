@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { isApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatKhr, formatUsd, useI18n, type DictKey } from '../../lib/i18n';
-import { Button, Field, METHOD_MARKS, PageTitle, PaymentMarks, Picture, QueryView, Seo, Skeleton, TextArea, cx } from '../../ui';
+import { Button, Field, METHOD_MARKS, PageTitle, PaymentMarks, type PaymentMarkKind, Picture, QueryView, Seo, Skeleton, TextArea, cx } from '../../ui';
 import { useAddresses } from '../account/api';
 import { useCart, type Cart } from '../cart/api';
 import { PromoField } from '../cart/BagContents';
@@ -29,6 +29,12 @@ const PAY_LABEL: Record<Method, DictKey> = {
   wing: 'co.pay.wing',
   cash_on_pickup: 'co.pay.cash_on_pickup',
 };
+
+/** Ways to pay that are coming: shown greyed out with "Not active" until the shop turns them on. */
+const SOON: { id: string; label: DictKey; marks: PaymentMarkKind[] }[] = [
+  { id: 'payway', label: 'co.pay.payway', marks: ['aba'] },
+  { id: 'card', label: 'co.pay.card', marks: ['visa', 'mastercard'] },
+];
 
 const newKey = () => (typeof globalThis.crypto?.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -326,6 +332,21 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                   <PaymentMarks kinds={METHOD_MARKS[m] ?? []} />
                 </Option>
               ))}
+              {/* Shown so shoppers know they are coming; they cannot be chosen until the shop turns them on. */}
+              {q &&
+                SOON.filter((m) => !(q.paymentMethods as string[]).includes(m.id)).map((m) => (
+                  <div key={m.id} aria-disabled="true" className="flex items-center gap-3 rounded-[12px] border border-dashed border-[#DEDAD0] bg-chalk/40 p-3.5 opacity-80">
+                    <span aria-hidden className="size-5 shrink-0 rounded-full border-2 border-[#DEDAD0]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-semibold text-graphite">{t(m.label)}</span>
+                        <span className="rounded-full bg-stone px-2 py-0.5 text-xs font-semibold text-graphite">{t('co.pay.notActive')}</span>
+                      </span>
+                      <span className="block text-sm text-graphite">{t(`${m.label}.hint` as DictKey)}</span>
+                    </span>
+                    <PaymentMarks kinds={m.marks} className="shrink-0 grayscale-[35%]" />
+                  </div>
+                ))}
               {quote.isPending && <Skeleton className="h-16 w-full rounded-[12px]" />}
               {/* No way to pay for this kind of order (e.g. the shop takes cash at pickup only for now). */}
               {q && q.paymentMethods.length === 0 && (
@@ -446,7 +467,7 @@ function Totals({ quote, cart, known }: { quote: Quote | undefined; cart: Cart; 
         <dt className="text-[15px] font-semibold">{known && quote ? t('co.total') : t('bag.total')}</dt>
         <dd className="text-right">
           <span className="tabular block font-display text-[34px] font-bold leading-none">{formatUsd(p.totalCents)}</span>
-          {known && quote && <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(p.totalKhr, lang)}</span>}
+          {known && quote && p.totalKhr > 0 && <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(p.totalKhr, lang)}</span>}
         </dd>
       </div>
     </dl>

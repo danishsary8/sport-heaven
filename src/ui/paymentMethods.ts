@@ -1,4 +1,4 @@
-export type PaymentMarkKind = 'khqr' | 'visa' | 'mastercard' | 'cash';
+export type PaymentMarkKind = 'khqr' | 'aba' | 'visa' | 'mastercard' | 'cash';
 
 /** Marks for one checkout payment method (cards show Visa and Mastercard). */
 export const METHOD_MARKS: Record<string, PaymentMarkKind[]> = {

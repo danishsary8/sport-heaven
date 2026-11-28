@@ -22,6 +22,17 @@ export function PaymentMark({ kind, className }: { kind: PaymentMarkKind; classN
           </svg>
         </span>
       );
+    case 'aba':
+      return (
+        <span className={cx(frame, 'w-12 overflow-hidden', className)} style={{ background: '#0B3B5B', borderColor: '#0B3B5B' }} aria-hidden>
+          <svg viewBox="0 0 48 28" className="h-full w-full">
+            <text x="22" y="18.5" textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight="700" fontSize="12" fill="#fff" letterSpacing="0.6">
+              ABA
+            </text>
+            <path d="M38 6l5 0l0 5z" fill="#E1232E" />
+          </svg>
+        </span>
+      );
     case 'visa':
       return (
         <span className={cx(frame, 'w-12', className)} aria-hidden>

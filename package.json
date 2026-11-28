@@ -62,6 +62,7 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
+    "@grpc/grpc-js": "^1.14.7",
     "openapi-typescript": {
       "typescript": "$typescript"
     }

@@ -159,8 +159,7 @@ function formatIsoDateTime(iso: string): string {
   });
 }
 
-// TODO(api): /v1/admin/system-health/* — this dashboard still targets the legacy
-// /api/system-health endpoints (snapshot, /metrics, /view). Rewire to the new API.
+// Reads GET /v1/admin/system-health (admin only).
 export function SystemHealthDashboard({
   endpointUrl = '/v1/admin/system-health',
   onBackToStore,

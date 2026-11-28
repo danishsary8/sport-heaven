@@ -126,7 +126,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
               <span className="text-[15px] text-paper/70">{t('pay.amount')}</span>
               <span className="text-right">
                 <span className="tabular block font-display text-[44px] font-bold leading-none">{formatUsd(amountCents)}</span>
-                <span className="tabular mt-1 block text-sm text-paper/60">{formatKhr(order.pricing.totalKhr, lang)}</span>
+                {order.pricing.totalKhr > 0 && <span className="tabular mt-1 block text-sm text-paper/60">{formatKhr(order.pricing.totalKhr, lang)}</span>}
               </span>
             </div>
             {reservedUntil && <Countdown until={reservedUntil} />}

@@ -91,7 +91,7 @@ export function OrderTotals({ pricing }: { pricing: OrderView['pricing'] }) {
         <dt className="font-semibold">{t('co.total')}</dt>
         <dd className="text-right">
           <span className="tabular block font-display text-[30px] font-bold leading-none">{formatUsd(pricing.totalCents)}</span>
-          <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(pricing.totalKhr, lang)}</span>
+          {pricing.totalKhr > 0 && <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(pricing.totalKhr, lang)}</span>}
         </dd>
       </div>
     </dl>
