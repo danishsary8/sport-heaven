@@ -13,11 +13,13 @@ setupMsw();
 let current = order();
 let cancels: unknown[] = [];
 let tracks: unknown[] = [];
+let telegram: { available: boolean; url: string | null; linked: boolean } = { available: false, url: null, linked: false };
 
 beforeEach(() => {
   current = order();
   cancels = [];
   tracks = [];
+  telegram = { available: false, url: null, linked: false };
   sessionStorage.clear();
   configureApi({ baseUrl: API });
   server.use(
@@ -27,6 +29,7 @@ beforeEach(() => {
     http.get(`${API}/v1/orders/SC-260001`, ({ request }) =>
       request.headers.get('x-order-token') === 'tok-1' ? HttpResponse.json({ order: current, payment: null }) : HttpResponse.json({ error: { code: 'not_found', message: 'Order not found' } }, { status: 404 }),
     ),
+    http.get(`${API}/v1/orders/SC-260001/telegram`, () => HttpResponse.json(telegram)),
     http.post(`${API}/v1/orders/SC-260001/cancel`, async ({ request }) => {
       cancels.push(await request.json());
       current = order({ status: 'cancelled', timeline: [...current.timeline, { at: '2026-11-26T08:05:00Z', from: 'pending_payment', to: 'cancelled' }] });
@@ -60,6 +63,19 @@ describe('order page', () => {
     const timeline = screen.getByRole('list', { name: 'Order progress' });
     expect(within(timeline).getByText('Confirmed')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull();
+  });
+
+  it('offers order updates on Telegram, and says when they are on', async () => {
+    saveOrderAccess('SC-260001', { token: 'tok-1', phone: '012345678' });
+    telegram = { available: true, url: 'https://t.me/SportHeavenBot?start=SC-260001_abc', linked: false };
+    const { unmount } = renderRoutes(routes, '/order/SC-260001');
+    expect(await screen.findByRole('link', { name: 'Open Telegram' })).toHaveAttribute('href', 'https://t.me/SportHeavenBot?start=SC-260001_abc');
+    expect(screen.getByText('Get updates on Telegram')).toBeTruthy();
+    unmount();
+    telegram = { ...telegram, linked: true };
+    renderRoutes(routes, '/order/SC-260001');
+    expect(await screen.findByText('Telegram updates are on')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Open Telegram' })).toBeNull();
   });
 
   it('cancels an unpaid order after asking', async () => {

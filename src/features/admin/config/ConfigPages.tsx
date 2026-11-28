@@ -183,6 +183,7 @@ interface Settings {
   online_safety_buffer: { units: number };
   return_rules: { exchangeDays: number; refundDays: number; nonReturnable: string[] };
   price_rounding?: { endInNinety: boolean };
+  low_stock_alert?: { units: number };
 }
 const PAY: [string, string][] = [
   ['aba_khqr', 'ABA KHQR'],
@@ -234,6 +235,8 @@ function OperationalSettings({ s }: { s: Settings }) {
   const saveCash = useSetting('/v1/admin/settings/cash_on_pickup_hours');
   const saveBuffer = useSetting('/v1/admin/settings/online_safety_buffer');
   const saveReturns = useSetting('/v1/admin/settings/return_rules');
+  const [lowStock, setLowStock] = useState(String(s.low_stock_alert?.units ?? 2));
+  const saveLowStock = useSetting('/v1/admin/settings/low_stock_alert');
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <PriceRuleCard on={s.price_rounding?.endInNinety !== false} />
@@ -265,6 +268,16 @@ function OperationalSettings({ s }: { s: Settings }) {
           <Field label="Never sell online the last (units per size per store)" value={buffer} onChange={(e) => setBuffer(e.target.value)} inputMode="numeric" />
           <Button className="self-end" variant="secondary" onClick={() => saveBuffer({ units: Number(buffer) }, 'Safety buffer saved')}>
             Save buffer
+          </Button>
+          <Field
+            label="Telegram alert when a size has this many left"
+            value={lowStock}
+            onChange={(e) => setLowStock(e.target.value)}
+            inputMode="numeric"
+            hint="All stores together. 0 turns the alert off. Sent to the shop's Telegram chat."
+          />
+          <Button className="self-end sm:mb-7" variant="secondary" onClick={() => saveLowStock({ units: Number(lowStock) }, 'Low-stock alert saved')}>
+            Save alert
           </Button>
         </div>
       </Card>

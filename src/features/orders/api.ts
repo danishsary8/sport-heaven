@@ -38,6 +38,18 @@ export function useOrder(number: string) {
   });
 }
 
+/** The shop bot's link for "Get updates on Telegram" (available: false when the shop has no bot). */
+export function useTelegramLink(number: string) {
+  return useQuery({
+    queryKey: [...orderKey(number), 'telegram'],
+    queryFn: ({ signal }) => apiFetch<{ available: boolean; url: string | null; linked: boolean }>(`/v1/orders/${encodeURIComponent(number)}/telegram`, { headers: accessHeaders(number), signal }),
+    staleTime: 30_000,
+    // After the customer taps the link, notice when they press Start in Telegram.
+    refetchOnWindowFocus: true,
+    retry: false,
+  });
+}
+
 /** Polled every 3 s while the page is visible (TanStack pauses interval refetches in background tabs). */
 export function usePaymentStatus(number: string, enabled: boolean) {
   return useQuery({

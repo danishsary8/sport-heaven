@@ -8,6 +8,7 @@ import { Button, EmptyState, PageTitle, QueryView, Seo, Sheet, Skeleton, useToas
 import { useCancelOrder, useOrder, type OrderView } from './api';
 import { Fulfilment, OrderItems, OrderTotals, StatusBadge, Timeline } from './OrderParts';
 import { confirmationMessage } from './confirmation';
+import { TelegramUpdates } from './TelegramUpdates';
 
 export function OrderPage() {
   const { number = '' } = useParams();
@@ -142,6 +143,7 @@ export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: 
             </h2>
             <Timeline timeline={order.timeline} />
           </section>
+          <TelegramUpdates number={order.number} />
           <section className="rounded-[16px] border border-stone p-5 sm:p-6">
             <Fulfilment order={order} />
           </section>

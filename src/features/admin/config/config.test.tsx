@@ -76,6 +76,15 @@ describe('admin promotions, delivery and settings', () => {
     expect(within(box).getByText('Bakong refused the token: Unauthorized.')).toBeTruthy();
   });
 
+  it('sets the low-stock Telegram alert', async () => {
+    renderRoutes(routes, '/admin/settings', { signedIn: true });
+    const field = await screen.findByLabelText('Telegram alert when a size has this many left');
+    expect(field).toHaveValue('2');
+    fireEvent.change(field, { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save alert' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', url: '/v1/admin/settings/low_stock_alert', body: { units: 3 } }));
+  });
+
   it('turns the .90 price rule off and on with one switch', async () => {
     renderRoutes(routes, '/admin/settings', { signedIn: true });
     const rule = await screen.findByRole('switch', { name: 'End prices in .90' });
