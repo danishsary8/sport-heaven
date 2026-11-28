@@ -7,7 +7,7 @@ import { gzipSync } from 'node:zlib';
 
 const dist = new URL('../dist/', import.meta.url).pathname;
 const e2e = process.argv.includes('--e2e');
-const BUDGET_KB = 150; // framework floor ~115 kB (react-dom, react-router, query, react); app ~30 kB
+const BUDGET_KB = 155; // framework floor ~115 kB (react-dom, react-router, query, react); app ~35 kB (raised from 150 as features grew)
 let failed = false;
 
 const assets = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'));

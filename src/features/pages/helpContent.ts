@@ -1,4 +1,4 @@
-import { metaPixelId } from '../../lib/metaPixel';
+const metaPixelId = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim();
 import type { Lang } from '../../lib/i18n';
 
 export interface HelpBlock {
