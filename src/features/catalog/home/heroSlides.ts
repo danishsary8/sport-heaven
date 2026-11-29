@@ -25,6 +25,8 @@ export interface CampaignSlide {
   focus?: string;
   /** Vertical text position on desktop; 'bottom' clears a raised arm or a face high in frame. */
   valign?: 'center' | 'bottom';
+  /** Desktop only: moves the photo this many percent of the width to the left (the player sits further from the text). */
+  shiftLeft?: number;
   /** A smaller two-line headline, for photos with little free space beside the player. */
   compact?: boolean;
   /** Product photos shown as cards on slides without a photo. */
@@ -114,8 +116,9 @@ export const CAMPAIGN_SLIDES: readonly CampaignSlide[] = [
  * The photo and layout for the hero managed in the API ("Matchday gear for Phnom Penh"), used when
  * that hero has no image of its own. An image set on the hero itself always wins.
  */
-export const API_HERO_PHOTO: Pick<CampaignSlide, 'image' | 'align' | 'focus' | 'valign'> = {
+export const API_HERO_PHOTO: Pick<CampaignSlide, 'image' | 'align' | 'focus' | 'valign' | 'shiftLeft'> = {
   image: site('hero_olise_bayern.jpg'),
   align: 'end',
   focus: '62% 22%',
+  shiftLeft: 14,
 };

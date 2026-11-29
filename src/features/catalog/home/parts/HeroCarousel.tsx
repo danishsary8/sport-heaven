@@ -22,6 +22,8 @@ export interface HeroSlide {
   valign?: 'center' | 'bottom';
   /** A smaller, wider headline (two lines) for photos with little free space. */
   compact?: boolean;
+  /** Desktop only: moves the photo this many percent of the width to the left. */
+  shiftLeft?: number;
   products: string[];
 }
 
@@ -283,16 +285,35 @@ function Slide({
     >
       {photo && (
         <>
-          <Picture
-            src={slide.image}
-            alt=""
-            sizes="100vw"
-            priority={first}
-            width={1440}
-            height={900}
-            className="hero-kenburns absolute inset-0 -z-20 h-full w-full"
-            imgStyle={slide.focus ? { objectPosition: slide.focus } : undefined}
-          />
+          {slide.shiftLeft ? (
+            // Desktop: the photo slides left at its own size; the strip it leaves on the far right sits under the
+            // dark shade, so it is filled with the same dark colour.
+            <div aria-hidden className="absolute inset-0 -z-20 overflow-hidden bg-obsidian">
+              <div className="absolute inset-0 lg:left-[calc(var(--shift)*-1)] lg:right-[var(--shift)] lg:[mask-image:linear-gradient(to_left,transparent,black_18%)]" style={{ '--shift': `${slide.shiftLeft}%` } as CSSProperties}>
+                <Picture
+                  src={slide.image}
+                  alt=""
+                  sizes="100vw"
+                  priority={first}
+                  width={1440}
+                  height={900}
+                  className="hero-kenburns absolute inset-0 h-full w-full"
+                  imgStyle={slide.focus ? { objectPosition: slide.focus } : undefined}
+                />
+              </div>
+            </div>
+          ) : (
+            <Picture
+              src={slide.image}
+              alt=""
+              sizes="100vw"
+              priority={first}
+              width={1440}
+              height={900}
+              className="hero-kenburns absolute inset-0 -z-20 h-full w-full"
+              imgStyle={slide.focus ? { objectPosition: slide.focus } : undefined}
+            />
+          )}
           {/* Shade only the side the text sits on (the bottom on phones), so the player stays bright. */}
           <div
             aria-hidden
