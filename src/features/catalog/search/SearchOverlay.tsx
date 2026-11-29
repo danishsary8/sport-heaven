@@ -60,7 +60,8 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose(): voi
   );
 }
 
-function SearchBody({ onClose }: { onClose(): void }) {
+/** The search box with suggestions; the overlay, and the Search page when no words are given (the app's Search tab). */
+export function SearchBody({ onClose, inPage = false }: { onClose(): void; inPage?: boolean }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const menu = useMenu();
@@ -128,7 +129,8 @@ function SearchBody({ onClose }: { onClose(): void }) {
           e.preventDefault();
           go(text);
         }}
-        className="pr-11"
+        // The overlay keeps room for its close button; the page has none.
+        className={inPage ? undefined : 'pr-11'}
       >
         <label className="group relative flex items-center">
           <span className="sr-only">{t('search.label')}</span>

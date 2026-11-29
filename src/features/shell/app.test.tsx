@@ -51,17 +51,18 @@ describe('home-screen app', () => {
     expect(parentOf('/stores')).toBe('/');
   });
 
-  it('shows a back button and the bottom tabs, which open the menu', async () => {
+  it('shows a back button and the bottom tabs, each a real page', async () => {
     asHomeScreenApp(true);
     const { router } = renderRoutes(routes, '/help');
     const back = await screen.findByRole('button', { name: 'Back' });
     const tabs = await screen.findByRole('navigation', { name: 'App tabs' });
     expect(within(tabs).getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(within(tabs).getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
-    expect(await within(tabs).findByRole('button', { name: 'Bag, 2 items' })).toBeTruthy();
-    fireEvent.click(within(tabs).getByRole('button', { name: 'Shop' }));
-    expect(await screen.findByRole('dialog')).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(await within(tabs).findByRole('link', { name: 'Bag, 2 items' })).toHaveAttribute('href', '/bag');
+    expect(within(tabs).getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop');
+    expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search');
+    // The header leaves search, account and bag to the tabs.
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' }).closest('div')).toHaveClass('max-lg:hidden');
     // Opened straight on this page: back goes to the page above it.
     fireEvent.click(back);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));

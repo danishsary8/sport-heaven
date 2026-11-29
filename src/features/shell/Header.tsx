@@ -12,7 +12,7 @@ import { LangSwitch } from './LangSwitch';
 import { useMegaMenu } from './useMegaMenu';
 import { Wordmark } from './Wordmark';
 import { BackButton } from './BackButton';
-import { MENU_OPEN, SEARCH_OPEN, useStandalone } from '../../lib/standalone';
+import { useStandalone } from '../../lib/standalone';
 
 // Only needed once someone opens a category, so it loads then (keeps the first page light).
 const MobileMenu = lazy(() => import('./MobileMenu').then((m) => ({ default: m.MobileMenu })));
@@ -44,24 +44,11 @@ export function Header() {
       setBagLoaded(true);
       setBagOpen(true);
     };
-    // The app tab bar opens the menu and search panels, which live here.
-    const onMenu = () => {
-      setMenuLoaded(true);
-      setOpen(true);
-    };
-    const onSearch = () => {
-      setSearchLoaded(true);
-      setSearchOpen(true);
-    };
     window.addEventListener(BAG_BUMP, onBump);
     window.addEventListener(BAG_OPEN, onOpen);
-    window.addEventListener(MENU_OPEN, onMenu);
-    window.addEventListener(SEARCH_OPEN, onSearch);
     return () => {
       window.removeEventListener(BAG_BUMP, onBump);
       window.removeEventListener(BAG_OPEN, onOpen);
-      window.removeEventListener(MENU_OPEN, onMenu);
-      window.removeEventListener(SEARCH_OPEN, onSearch);
     };
   }, []);
 
@@ -97,7 +84,8 @@ export function Header() {
             <Menu className="size-6" aria-hidden />
           </button>
         )}
-        <Wordmark className="mr-6 shrink-0" />
+        {/* App on a phone: the logo sits centred, iOS style; the tab bar has search, account and bag. */}
+        <Wordmark className={cx('mr-6 shrink-0', app && 'max-lg:mx-auto')} />
         <nav aria-label={t('nav.main')} className="hidden min-w-0 flex-1 lg:block" onMouseLeave={mega.leave} onKeyDown={mega.onKeyDown}>
           <ul className="flex items-center gap-1">
             {categories.map((c) => {
@@ -140,7 +128,8 @@ export function Header() {
             </Suspense>
           )}
         </nav>
-        <div className="ml-auto flex items-center gap-0.5">
+        {app && <span aria-hidden className="size-11 shrink-0 lg:hidden" />}
+        <div className={cx('ml-auto flex items-center gap-0.5', app && 'max-lg:hidden')}>
           <div className="mr-2 hidden lg:block">
             <LangSwitch />
           </div>

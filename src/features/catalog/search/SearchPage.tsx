@@ -1,8 +1,9 @@
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { useI18n } from '../../../lib/i18n';
-import { EmptyState, Seo, Skeleton } from '../../../ui';
+import { Seo, Skeleton } from '../../../ui';
 import { ListingView } from '../listing/ListingView';
 import { hasRealFilters, smartHref, useSmartSearch } from './smart';
+import { SearchBody } from './SearchOverlay';
 
 export function SearchPage() {
   const { t } = useI18n();
@@ -22,11 +23,13 @@ export function SearchPage() {
     );
   }
   if (tryWords && smart.data?.filters && hasRealFilters(smart.data.filters)) return <Navigate replace to={smartHref(smart.data.filters, q)} />;
+  // No words yet (the app's Search tab): the search box with suggestions, as a page.
   if (!q) {
     return (
-      <section className="mx-auto max-w-[1320px] px-4 py-10 lg:px-8">
+      <section className="mx-auto max-w-[720px] px-4 py-4 lg:px-8 lg:py-10">
         <Seo title={t('search.title')} noindex />
-        <EmptyState title={t('search.empty')} body={t('search.noResultsBody')} action={<Link to="/shop" className="font-semibold underline underline-offset-4">{t('listing.shopAll')}</Link>} />
+        <h1 className="sr-only">{t('search.title')}</h1>
+        <SearchBody inPage onClose={() => {}} />
       </section>
     );
   }

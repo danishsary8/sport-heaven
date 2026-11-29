@@ -18,7 +18,3 @@ function subscribe(onChange: () => void) {
 }
 
 export const useStandalone = () => useSyncExternalStore(subscribe, isStandalone, () => false);
-
-/** Window events from the app tab bar to the header (which owns the menu and search panels). */
-export const MENU_OPEN = 'sh:menu-open';
-export const SEARCH_OPEN = 'sh:search-open';
