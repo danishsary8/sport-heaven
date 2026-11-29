@@ -1,3 +1,4 @@
+import { ListSkeleton } from '../../../ui/skeletons';
 import { useState } from 'react';
 import { isApiError } from '../../../lib/api';
 import { Button, QueryView, Select, Skeleton } from '../../../ui';
@@ -65,7 +66,7 @@ export function LogsPage() {
               <option value="skipped">Skipped</option>
             </Select>
           </div>
-          <QueryView query={notes} skeleton={<Skeleton className="h-40 w-full" />}>
+          <QueryView query={notes} skeleton={<ListSkeleton rows={4} thumb={false} />}>
             {(d) => (
               <>
                 <ul className="divide-y divide-stone rounded-[8px] border border-stone text-[15px]">
@@ -103,7 +104,7 @@ export function LogsPage() {
               <option value="received">Received</option>
             </Select>
           </div>
-          <QueryView query={hooks} skeleton={<Skeleton className="h-40 w-full" />}>
+          <QueryView query={hooks} skeleton={<ListSkeleton rows={4} thumb={false} />}>
             {(d) => (
               <>
                 <ul className="divide-y divide-stone rounded-[8px] border border-stone text-[15px]">

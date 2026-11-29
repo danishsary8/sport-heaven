@@ -1,3 +1,4 @@
+import { PaySkeleton } from '../../ui/skeletons';
 import { useQueryClient } from '@tanstack/react-query';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
@@ -36,7 +37,7 @@ export function PayPage() {
   return (
     <section className="mx-auto max-w-[1040px] px-4 pb-16 pt-6 lg:px-8 lg:pt-8">
       <Seo title={t('pay.title')} noindex />
-      <QueryView query={order} skeleton={<Skeleton className="h-[480px] w-full" />}>
+      <QueryView query={order} skeleton={<PaySkeleton />}>
         {(d) => <PayView order={d.order} initialPayment={d.payment ?? null} />}
       </QueryView>
     </section>

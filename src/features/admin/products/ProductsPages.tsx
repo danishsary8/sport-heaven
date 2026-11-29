@@ -1,3 +1,4 @@
+import { FormSkeleton, TableSkeleton } from '../../../ui/skeletons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
@@ -220,7 +221,7 @@ function ProductsList() {
         )}
       </div>
 
-      <QueryView query={list} skeleton={<Skeleton className="h-80 w-full rounded-[14px]" />} isEmpty={(d) => d.products.length === 0} empty={<EmptyState title="No products match" body="Clear the search or pick another status." />}>
+      <QueryView query={list} skeleton={<TableSkeleton rows={8} cols={5} />} isEmpty={(d) => d.products.length === 0} empty={<EmptyState title="No products match" body="Clear the search or pick another status." />}>
         {(d) => (
           <div className={cx('flex flex-col gap-3 transition-opacity', list.isPlaceholderData && 'opacity-60')}>
             <p className="text-sm text-graphite">
@@ -331,7 +332,7 @@ export function ProductEditPage() {
   const product = useAdminQuery<{ product: AdminProduct }>(['product', id], `/v1/admin/products/${id}`);
   return (
     <AdminOnly>
-      <QueryView query={product} skeleton={<Skeleton className="h-96 w-full" />}>
+      <QueryView query={product} skeleton={<FormSkeleton fields={6} columns={2} />}>
         {(d) => <ProductEditor key={d.product.id} product={d.product} />}
       </QueryView>
     </AdminOnly>

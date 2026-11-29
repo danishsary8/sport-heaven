@@ -1,3 +1,4 @@
+import { ListSkeleton } from '../../../ui/skeletons';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
@@ -25,7 +26,7 @@ export function MyReturnsPage() {
     <div className="flex flex-col gap-6">
       <Seo title={t('acc.nav.returns')} noindex />
       <PageTitle>{t('acc.nav.returns')}</PageTitle>
-      <QueryView query={returns} skeleton={<Skeleton className="h-40 w-full" />} isEmpty={(d) => d.returns.length === 0} empty={<EmptyState title={t('ret.none')} body={t('ret.noneBody')} />}>
+      <QueryView query={returns} skeleton={<ListSkeleton rows={3} />} isEmpty={(d) => d.returns.length === 0} empty={<EmptyState title={t('ret.none')} body={t('ret.noneBody')} />}>
         {(d) => (
           <ul className="flex flex-col gap-3">
             {d.returns.map((r) => (
@@ -70,7 +71,7 @@ export function NewReturnPage() {
       {!number ? (
         <EmptyState title={t('ret.chooseOrder')} action={<Link to="/account/orders" className="font-semibold underline underline-offset-4">{t('acc.nav.orders')}</Link>} />
       ) : (
-        <QueryView query={order} skeleton={<Skeleton className="h-64 w-full" />}>
+        <QueryView query={order} skeleton={<ListSkeleton rows={2} />}>
           {(d) => (canReturn(d.order) ? <ReturnForm order={d.order} /> : <EmptyState title={t('ret.notReturnable')} body={t('ret.notReturnableBody')} />)}
         </QueryView>
       )}

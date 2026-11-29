@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { legacyHashTarget } from './legacyHash';
+import { OfflineBar } from '../ui';
 
 export function RootBoundary() {
   const location = useLocation();
@@ -17,5 +18,10 @@ export function RootBoundary() {
       if (m.startMetaPixel()) m.trackPageView();
     });
   }, [location.pathname]);
-  return <Outlet />;
+  return (
+    <>
+      <OfflineBar />
+      <Outlet />
+    </>
+  );
 }

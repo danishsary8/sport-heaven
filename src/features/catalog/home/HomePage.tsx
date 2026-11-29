@@ -1,3 +1,4 @@
+import { HomeSkeleton } from './HomeSkeleton';
 import { useI18n, type DictKey } from '../../../lib/i18n';
 import { CONTAINER, QueryView, Seo, Skeleton } from '../../../ui';
 import { useHome, type HomeSection } from '../api';
@@ -22,11 +23,7 @@ export function HomePage() {
       <Seo title="Sport Heaven" description={t('home.description')} canonical="/" />
       <QueryView
         query={home}
-        skeleton={
-          <div className={`${CONTAINER} py-6`}>
-            <Skeleton className="h-[52vh] w-full" />
-          </div>
-        }
+        skeleton={<HomeSkeleton />}
       >
         {(data) => (
           // -mb-24 cancels the footer's top margin so the stores band meets it.

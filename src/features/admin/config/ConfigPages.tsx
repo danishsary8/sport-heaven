@@ -1,3 +1,4 @@
+import { FormSkeleton, TableSkeleton } from '../../../ui/skeletons';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
@@ -63,7 +64,7 @@ function PromotionsPageBody() {
   return (
     <>
       <AdminPage title="Promotions">
-        <QueryView query={list} skeleton={<Skeleton className="h-40 w-full" />}>
+        <QueryView query={list} skeleton={<TableSkeleton rows={4} cols={4} />}>
           {(d) => (
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
               {d.promotions.map((p) => (
@@ -128,7 +129,7 @@ function DeliveryPageBody() {
     <>
       <AdminPage title="Delivery">
         <p className="text-graphite">Fees customers pay at checkout. Remember to update the delivery help page when they change.</p>
-        <QueryView query={rates} skeleton={<Skeleton className="h-40 w-full" />}>
+        <QueryView query={rates} skeleton={<TableSkeleton rows={4} cols={4} />}>
           {(d) => (
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
               {d.rates.map((r) => (
@@ -208,7 +209,7 @@ function SettingsPageBody() {
   return (
     <>
       <AdminPage title="Settings">
-        <QueryView query={settings} skeleton={<Skeleton className="h-64 w-full" />}>
+        <QueryView query={settings} skeleton={<div className="grid gap-4 lg:grid-cols-2"><FormSkeleton fields={2} /><FormSkeleton fields={2} /><FormSkeleton fields={3} /><FormSkeleton fields={2} /></div>}>
           {(d) => <OperationalSettings s={d.settings} />}
         </QueryView>
         {pricing.data && <RateCard rate={pricing.data.settings.khr_rate?.rate ?? 4100} />}

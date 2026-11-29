@@ -10,5 +10,5 @@ export { Picture } from './Picture';
 export { Price } from './Price';
 export { Seo } from './Seo';
 export { Sheet } from './Sheet';
-export { EmptyState, ErrorState, QueryView, Skeleton, type QueryLike } from './States';
+export { EmptyState, ErrorState, OfflineBar, QueryView, Skeleton, useOnline, type QueryLike } from './States';
 export { ToastProvider, useToast, type ToastAction, type ToastInput } from './Toast';

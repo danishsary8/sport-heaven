@@ -50,13 +50,35 @@ export function ProductPage() {
 
 function ProductSkeleton() {
   return (
-    <div className="mx-auto grid max-w-[1320px] gap-6 px-4 py-6 lg:grid-cols-[1.3fr_1fr] lg:px-8">
-      <Skeleton className="aspect-[3/4] w-full" />
+    <div className="mx-auto grid max-w-[1320px] gap-6 px-4 py-6 lg:grid-cols-[1.3fr_1fr] lg:gap-10 lg:px-8">
       <div className="flex flex-col gap-3">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-4/5" />
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="mt-6 h-24 w-full" />
+        <Skeleton className="aspect-[4/5] w-full rounded-[16px] lg:aspect-[5/6]" />
+        <div className="hidden gap-3 lg:flex">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="size-20 rounded-[10px]" />
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 lg:pt-2">
+        <Skeleton className="h-3.5 w-32" />
+        <Skeleton className="h-9 w-11/12 rounded-[4px]" />
+        <Skeleton className="h-9 w-3/5 rounded-[4px]" />
+        <Skeleton className="mt-1 h-7 w-28 rounded-[4px]" />
+        <Skeleton className="mt-5 h-4 w-20" />
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Skeleton key={i} className="h-12 rounded-[10px]" />
+          ))}
+        </div>
+        <Skeleton className="mt-4 h-14 w-full rounded-[12px]" />
+        <div className="mt-5 flex flex-col gap-3">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-center gap-3">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <Skeleton className="h-3.5 w-3/5" />
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

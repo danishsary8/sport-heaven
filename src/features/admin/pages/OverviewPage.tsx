@@ -1,3 +1,4 @@
+import { StatsSkeleton } from '../../../ui/skeletons';
 import { AlertTriangle, Banknote, ClipboardList, Clock3, HelpCircle, Package, PackageCheck, Printer, RotateCcw, ShoppingBag, Truck, Warehouse } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -19,7 +20,7 @@ export function OverviewPage() {
 
   return (
     <AdminPage title="Overview" description={overview.data?.branch ? `Numbers for your store (${overview.data.branch}).` : 'How the shop is doing, and what needs you now.'}>
-      <QueryView query={overview} skeleton={<Skeleton className="h-28 w-full rounded-[14px]" />}>
+      <QueryView query={overview} skeleton={<StatsSkeleton n={4} />}>
         {(o) => (
           <section aria-label="Today" className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-[14px] bg-obsidian px-5 py-4 text-paper">
             <span className="text-sm font-semibold text-paper/60">Today</span>

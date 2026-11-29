@@ -1,3 +1,4 @@
+import { ListSkeleton } from '../../../ui/skeletons';
 import { useState, type FormEvent } from 'react';
 import { isApiError } from '../../../lib/api';
 import { useI18n } from '../../../lib/i18n';
@@ -27,7 +28,7 @@ export function AddressesPage() {
           {t('acc.addAddress')}
         </Button>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-40 w-full" />} isEmpty={(d) => d.addresses.length === 0} empty={<EmptyState title={t('acc.noAddresses')} body={t('acc.noAddressesBody')} />}>
+      <QueryView query={list} skeleton={<ListSkeleton rows={2} thumb={false} />} isEmpty={(d) => d.addresses.length === 0} empty={<EmptyState title={t('acc.noAddresses')} body={t('acc.noAddressesBody')} />}>
         {(d) => (
           <ul className="grid gap-3 sm:grid-cols-2">
             {d.addresses.map((a) => (

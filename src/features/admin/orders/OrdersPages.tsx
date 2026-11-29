@@ -1,3 +1,4 @@
+import { OrderSkeleton, TableSkeleton } from '../../../ui/skeletons';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
@@ -96,7 +97,7 @@ export function AdminOrdersPage() {
           Needs a refund
         </label>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0} empty={<EmptyState title="No orders match" />}>
+      <QueryView query={list} skeleton={<TableSkeleton rows={8} cols={5} />} isEmpty={(d) => d.orders.length === 0} empty={<EmptyState title="No orders match" />}>
         {(d) => (
           <>
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
@@ -135,7 +136,7 @@ export function AdminOrderPage() {
   const { number = '' } = useParams();
   const detail = useAdminQuery<AdminOrderDetail>(['order', number], `/v1/admin/orders/${encodeURIComponent(number)}`);
   return (
-    <QueryView query={detail} skeleton={<Skeleton className="h-96 w-full" />}>
+    <QueryView query={detail} skeleton={<OrderSkeleton />}>
       {(d) => <OrderDetail d={d} />}
     </QueryView>
   );

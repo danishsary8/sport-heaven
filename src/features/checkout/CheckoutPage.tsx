@@ -1,3 +1,4 @@
+import { CheckoutSkeleton } from '../../ui/skeletons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -45,7 +46,7 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 lg:px-8 lg:pt-8">
       <Seo title={t('co.title')} noindex />
       <PageTitle>{t('co.title')}</PageTitle>
-      <QueryView query={cart} skeleton={<Skeleton className="mt-6 h-96 w-full" />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
+      <QueryView query={cart} skeleton={<CheckoutSkeleton />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
         {({ cart: c }) => <CheckoutForm cart={c} />}
       </QueryView>
     </div>

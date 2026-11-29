@@ -1,3 +1,4 @@
+import { FormSkeleton } from '../../../ui/skeletons';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { isApiError } from '../../../lib/api';
@@ -18,7 +19,7 @@ export function ProfilePage() {
     <div className="flex flex-col gap-8">
       <Seo title={t('acc.nav.profile')} noindex />
       <PageTitle>{t('acc.nav.profile')}</PageTitle>
-      <QueryView query={me} skeleton={<Skeleton className="h-80 w-full" />}>
+      <QueryView query={me} skeleton={<FormSkeleton fields={4} />}>
         {(d) => (
           <>
             <ProfileForm user={d.user} />

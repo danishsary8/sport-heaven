@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/api';
 import { I18nProvider } from '../lib/i18n';
-import { Availability, Price, QueryView, Sheet } from './index';
+import { Availability, OfflineBar, Price, QueryView, Sheet } from './index';
 
 const withI18n = (ui: React.ReactNode) => render(<I18nProvider initial="en">{ui}</I18nProvider>);
 
@@ -35,9 +35,53 @@ describe('QueryView', () => {
         {() => <p>data</p>}
       </QueryView>,
     );
-    expect(screen.getByText('The shop is having trouble reaching the server. Try again.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'The shop is not answering' })).toBeTruthy();
+    expect(screen.getByText('Our server had a problem with this request. Try again in a moment.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalled();
+  });
+
+  it('says when there is no connection, and tries again by itself once back online', () => {
+    const refetch = vi.fn();
+    withI18n(
+      <QueryView query={{ isPending: false, isError: true, error: new ApiError('offline', 0, 'offline'), data: undefined, refetch }} skeleton={<p>skeleton</p>}>
+        {() => <p>data</p>}
+      </QueryView>,
+    );
+    expect(screen.getByRole('heading', { name: 'No internet connection' })).toBeTruthy();
+    expect(screen.getByText('We will try again as soon as you are back online.')).toBeTruthy();
+  });
+
+  it('shows the offline bar, and retries when the connection comes back', async () => {
+    let online = false;
+    const spy = vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+    const refetch = vi.fn();
+    withI18n(
+      <>
+        <OfflineBar />
+        <QueryView query={{ isPending: false, isError: true, error: new ApiError('offline', 0, 'offline'), data: undefined, refetch }} skeleton={<p>skeleton</p>}>
+          {() => <p>data</p>}
+        </QueryView>
+      </>,
+    );
+    expect(screen.getByText('You are offline. Showing what was already loaded.')).toBeTruthy();
+    online = true;
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('You are offline. Showing what was already loaded.')).toBeNull();
+    spy.mockRestore();
+  });
+
+  it('shows the message the API gives for its own problem', () => {
+    withI18n(
+      <QueryView query={{ isPending: false, isError: true, error: new ApiError('not_found', 404, 'That order was not found.'), data: undefined, refetch: vi.fn() }} skeleton={<p>skeleton</p>}>
+        {() => <p>data</p>}
+      </QueryView>,
+    );
+    expect(screen.getByRole('heading', { name: 'This did not load' })).toBeTruthy();
+    expect(screen.getByText('That order was not found.')).toBeTruthy();
   });
 
   it('renders empty and data states', () => {

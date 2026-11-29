@@ -1,3 +1,4 @@
+import { ListSkeleton, StatsSkeleton } from '../../../ui/skeletons';
 import { formatDate, formatUsd, useI18n, type DictKey } from '../../../lib/i18n';
 import { PageTitle, QueryView, Seo, Skeleton, cx } from '../../../ui';
 import { useLoyalty, type Loyalty } from '../api';
@@ -44,7 +45,7 @@ export function PointsPage() {
     <div className="flex flex-col gap-6">
       <Seo title={t('acc.nav.points')} noindex />
       <PageTitle>{t('acc.nav.points')}</PageTitle>
-      <QueryView query={loyalty} skeleton={<Skeleton className="h-40 w-full" />}>
+      <QueryView query={loyalty} skeleton={<><StatsSkeleton n={2} /><ListSkeleton rows={3} thumb={false} className="mt-6" /></>}>
         {(l) => (
           <>
             <TierCard loyalty={l} />

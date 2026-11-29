@@ -1,3 +1,4 @@
+import { OrderSkeleton } from '../../ui/skeletons';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '../../lib/api';
@@ -34,7 +35,7 @@ export function OrderPage() {
   return (
     <section className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 lg:px-8 lg:pt-10">
       <Seo title={t('order.title', { number })} noindex />
-      <QueryView query={order} skeleton={<Skeleton className="h-96 w-full" />}>
+      <QueryView query={order} skeleton={<OrderSkeleton />}>
         {(d) => <OrderDetailView order={d.order} />}
       </QueryView>
     </section>
