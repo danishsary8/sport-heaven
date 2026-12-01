@@ -14,6 +14,7 @@ const ProductsPage = page('ProductsPage');
 const ProductEditPage = page('ProductEditPage');
 const NewProductPage = page('NewProductPage');
 const PromotionsPage = page('PromotionsPage');
+const HomeEditorPage = page('HomeEditorPage');
 const DeliveryPage = page('DeliveryPage');
 const SettingsPage = page('SettingsPage');
 const UsersPage = page('UsersPage');
@@ -35,6 +36,7 @@ export const adminRoutes: RouteObject = {
     { path: 'products/new', element: <NewProductPage /> },
     { path: 'products/:id', element: <ProductEditPage /> },
     { path: 'promotions', element: <PromotionsPage /> },
+    { path: 'home', element: <HomeEditorPage /> },
     { path: 'delivery', element: <DeliveryPage /> },
     { path: 'settings', element: <SettingsPage /> },
     { path: 'users', element: <UsersPage /> },
