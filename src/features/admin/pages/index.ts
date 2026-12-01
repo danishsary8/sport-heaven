@@ -5,4 +5,5 @@ export { NewProductPage, ProductEditPage, ProductsPage } from '../products/Produ
 export { DeliveryPage, PromotionsPage, SettingsPage } from '../config/ConfigPages';
 export { QuestionsPage, ReturnsPage, UsersPage } from '../people/PeoplePages';
 export { HomeEditorPage } from '../home/HomeEditorPage';
+export { TaxonomyPage } from '../taxonomy/TaxonomyPage';
 export { HealthPage, LogsPage } from '../logs/LogsPages';
