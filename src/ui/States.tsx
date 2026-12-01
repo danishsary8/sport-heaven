@@ -1,4 +1,4 @@
-import { CloudOff, RotateCw, WifiOff } from 'lucide-react';
+import { AlertCircle, CloudOff, RotateCw, WifiOff } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { isApiError } from '../lib/api';
 import { useI18n } from '../lib/i18n';
@@ -33,17 +33,26 @@ export function ErrorState({ message, onRetry, className }: { message?: string; 
   const online = useOnline();
   const [retrying, setRetrying] = useState(false);
   const retry = async () => {
-    if (!onRetry || retrying) return;
+    if (retrying) return;
     setRetrying(true);
     const started = Date.now();
     try {
-      await onRetry();
+      await onRetry?.();
     } finally {
       // Keep the spinner up briefly so a fast answer still reads as "it tried".
       const wait = Math.max(0, 500 - (Date.now() - started));
       setTimeout(() => setRetrying(false), wait);
     }
   };
+  // No retry: a form or action message, shown as a compact inline alert.
+  if (!onRetry) {
+    return (
+      <div role="alert" className={cx('flex items-start gap-2.5 rounded-[8px] border border-vermilion/30 bg-vermilion/[0.06] px-3.5 py-3 text-[15px] text-obsidian', className)}>
+        <AlertCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-vermilion" />
+        <p>{message ?? t('common.error')}</p>
+      </div>
+    );
+  }
   const Icon = online ? CloudOff : WifiOff;
   return (
     <div role="alert" className={cx('mx-auto flex w-full max-w-[420px] flex-col items-center px-6 py-12 text-center', className)}>
@@ -52,12 +61,10 @@ export function ErrorState({ message, onRetry, className }: { message?: string; 
       </span>
       <h2 className="mt-5 font-display text-2xl font-bold leading-tight">{online ? t('common.errorTitle') : t('common.offlineTitle')}</h2>
       <p className="mt-2 text-[15px] text-graphite">{online ? (message ?? t('common.errorBody')) : t('common.offlineBody')}</p>
-      {onRetry && (
-        <Button variant="primary" onClick={() => void retry()} disabled={retrying} className="mt-6 min-w-[180px]">
-          <RotateCw aria-hidden className={cx('size-4', retrying && 'animate-spin')} />
-          {retrying ? t('common.retrying') : t('common.retry')}
-        </Button>
-      )}
+      <Button variant="primary" onClick={() => void retry()} disabled={retrying} className="mt-6 min-w-[180px]">
+        <RotateCw aria-hidden className={cx('size-4', retrying && 'animate-spin')} />
+        {retrying ? t('common.retrying') : t('common.retry')}
+      </Button>
     </div>
   );
 }
