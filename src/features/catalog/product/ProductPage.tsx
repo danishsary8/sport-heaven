@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { formatUsd, useI18n } from '../../../lib/i18n';
-import { Availability, EmptyState, JsonLd, Price, QueryView, Seo, Skeleton } from '../../../ui';
+import { Availability, EmptyState, JsonLd, Price, QueryView, Seo, Skeleton, cx } from '../../../ui';
 import { useAddToCart } from '../../cart/api';
 import { AddToBagButton, useAddedAlert } from '../../cart/AddToBagButton';
 import { useProduct, type ProductDetail, type Variant } from '../api';
@@ -246,7 +246,13 @@ function ProductView({ product }: { product: ProductDetail }) {
 
       <QuestionsSection slug={product.slug} />
 
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-stone bg-paper/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(14_17_19/0.18)] backdrop-blur lg:hidden">
+      {/* In the home-screen app the tab bar owns the bottom edge, so the buy bar sits right above it. */}
+      <div
+        className={cx(
+          'fixed inset-x-0 z-30 flex items-center gap-3 border-t border-stone bg-paper/95 px-4 pt-3 shadow-[0_-8px_24px_-12px_rgb(14_17_19/0.18)] backdrop-blur lg:hidden',
+          app ? 'bottom-[calc(49px+env(safe-area-inset-bottom))] pb-3' : 'bottom-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+        )}
+      >
         <div className="min-w-0">
           <Price cents={priceCents} compareAtCents={compareAt} />
           <p className="truncate text-xs text-graphite">{size ?? t('product.chooseSizeShort')}</p>
