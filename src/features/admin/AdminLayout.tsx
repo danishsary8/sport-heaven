@@ -1,9 +1,10 @@
-import { Activity, ArrowLeft, BadgePercent, ChartColumn, FolderTree, History, House, LayoutDashboard, MessageCircleQuestion, PackagePlus, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Star, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { Activity, ArrowLeft, Bell, BellOff, BadgePercent, ChartColumn, FolderTree, History, House, LayoutDashboard, MessageCircleQuestion, PackagePlus, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Star, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { Suspense } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { PageFallback } from '../../app/PageFallback';
 import { useAuth } from '../../lib/auth';
-import { EmptyState, Skeleton, cx } from '../../ui';
+import { EmptyState, Skeleton, cx, useToast } from '../../ui';
+import { BADGE_FOR, useAdminBadges } from './badges/useAdminBadges';
 import { Wordmark } from '../shell/Wordmark';
 
 type AdminLink = { to: string; label: string; adminOnly: boolean; icon: LucideIcon };
@@ -70,6 +71,13 @@ export function AdminLayout() {
       </main>
     );
   }
+  return <StaffShell />;
+}
+
+function StaffShell() {
+  const user = useAuth().user!;
+  const toast = useToast();
+  const { badges, sound, setSound } = useAdminBadges(() => toast.success('New order received'));
   const admin = user.role === 'admin';
   const groups = ADMIN_GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => admin || !l.adminOnly) })).filter((g) => g.links.length > 0);
   return (
@@ -77,7 +85,19 @@ export function AdminLayout() {
       <header className="sticky top-0 z-30 border-b border-stone bg-paper/95 backdrop-blur lg:flex lg:h-dvh lg:flex-col lg:self-start lg:border-b-0 lg:border-r lg:bg-chalk">
         <div className="flex h-14 items-center justify-between gap-3 px-4 lg:h-16 lg:px-5">
           <Wordmark />
-          <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-semibold', admin ? 'bg-obsidian text-paper' : 'bg-cobalt/10 text-cobalt')}>{admin ? 'Admin' : 'Staff'}</span>
+          <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSound(!sound)}
+              aria-pressed={sound}
+              aria-label={sound ? 'Mute new-order sound' : 'Play a sound for new orders'}
+              title={sound ? 'Sound on for new orders' : 'Sound off'}
+              className="grid size-8 place-items-center rounded-full text-graphite hover:bg-stone hover:text-obsidian"
+            >
+              {sound ? <Bell className="size-4" aria-hidden /> : <BellOff className="size-4" aria-hidden />}
+            </button>
+            <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-semibold', admin ? 'bg-obsidian text-paper' : 'bg-cobalt/10 text-cobalt')}>{admin ? 'Admin' : 'Staff'}</span>
+          </span>
         </div>
         <nav aria-label="Admin" className="relative flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:px-3 lg:pb-4 lg:pt-2">
           {groups.map((g) => (
@@ -98,6 +118,15 @@ export function AdminLayout() {
                     >
                       <Icon className="hidden size-4 shrink-0 lg:block" aria-hidden />
                       {label}
+                      {(() => {
+                        const n = BADGE_FOR[to] && badges ? badges[BADGE_FOR[to]] : 0;
+                        return n > 0 ? (
+                          <span className="ml-auto min-w-5 rounded-full bg-vermilion px-1.5 text-center text-xs font-bold leading-5 text-paper tabular">
+                            <span aria-hidden>{n > 99 ? '99+' : n}</span>
+                            <span className="sr-only">, {n} waiting</span>
+                          </span>
+                        ) : null;
+                      })()}
                     </NavLink>
                   </li>
                 ))}

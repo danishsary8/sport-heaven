@@ -7,6 +7,7 @@ export function adminBase(role: 'customer' | 'staff' | 'admin', staffBranchId: s
   return [
     http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor({ ...MEMBER, role, staffBranchId }))),
     http.get(`${API}/v1/cart`, () => HttpResponse.json(cart([]))),
+    http.get(`${API}/v1/admin/badges`, () => HttpResponse.json({ orders: 0, returns: 0, questions: 0, reviews: 0, latestOrderAt: null })),
     http.get(`${API}/v1/branches`, () =>
       HttpResponse.json({
         branches: [

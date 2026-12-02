@@ -5,3 +5,25 @@ The earlier notes in this file described the old demo (Stripe, `/api/...` webhoo
 - What you need to provide, step by step: `sport-backend/docs/superpowers/OWNER-TODO.md`
 - Deploying the API: `sport-backend/docs/DEPLOYMENT.md`
 - Hosting the shop: `docs/HOSTING.md`
+
+## Checklist after the December 2026 admin update
+
+All of these are free.
+
+1. **Backend deploy:** redeploy the API so the new tables are created (`customer_notes`, `audit_log`, `product_reviews`). The migrate step runs on start; check the deploy log for "migrations applied".
+2. **Firebase → Authentication → Sign-in method:** turn on **Email/Password**.
+3. **Vercel → Settings → Environment Variables:** add `VITE_AUTH_PHONE=false` (hides SMS sign-in until Firebase billing is on), then redeploy.
+4. **Try it on your phone:**
+   - Sign up with an email, sign out, and sign back in. Try "Forgot your password?".
+   - Open a product, check the stars and reviews section, and tap **Add to bag**. The bar should sit above the bottom tabs in the home-screen app.
+   - Switch off Wi-Fi and open a page. You should see the "You're offline" panel with **Try again**.
+5. **Try the admin (as an admin):**
+   - Home page: hide a section and check the shop updates.
+   - Brands & categories: upload a brand logo.
+   - Reports: Last 30 days, then **Orders CSV**.
+   - Reorder: check the suggested amounts look right.
+   - Activity: your changes from above are listed.
+   - Reviews: publish one review.
+   - Products: tick two products, **Sale, move, labels** → 10% sale, then **End sale**.
+   - The bell in the admin header turns the new-order sound on or off. Menu badges show orders, returns, questions and reviews waiting.
+6. **Later, when you're ready to pay:** turn on Firebase's Blaze plan for SMS codes, then remove `VITE_AUTH_PHONE` and redeploy.
