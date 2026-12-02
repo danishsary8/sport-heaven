@@ -100,6 +100,21 @@ describe('admin products', () => {
     expect(await screen.findByText('2 products set to draft')).toBeTruthy();
   });
 
+  it('starts a % sale on the selected products', async () => {
+    server.use(
+      http.post(`${API}/v1/admin/products/bulk`, async ({ request }) => (await rec(request), HttpResponse.json({ action: 'sale', products: 2, changed: 4 }))),
+      http.get(`${API}/v1/admin/taxonomy`, () => HttpResponse.json({ brands: [{ slug: 'adidas', name: 'Adidas' }], categories: [{ slug: 'boots', name: { en: 'Boots' } }] })),
+    );
+    renderRoutes(routes, '/admin/products', { signedIn: true });
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Predator Elite FG' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select Copa Pure FG' }));
+    fireEvent.click(within(screen.getByRole('region', { name: '2 selected' })).getByRole('button', { name: 'Sale, move, labels' }));
+    fireEvent.change(await screen.findByLabelText('Percent off'), { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start sale' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/v1/admin/products/bulk', body: { action: 'sale', percent: 25, ids: [PID, PID2] } }));
+    expect(await screen.findByText('25% off 2 products')).toBeTruthy();
+  });
+
   it('after a bulk change, keeps only the rows that failed ticked', async () => {
     server.use(
       http.patch(`${API}/v1/admin/products/${PID2}`, () => HttpResponse.json({ error: { code: 'invalid', message: 'Needs a price' } }, { status: 422 })),
