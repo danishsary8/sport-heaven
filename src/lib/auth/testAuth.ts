@@ -48,6 +48,12 @@ export function createTestAdapter(): AuthAdapter {
       emit();
     },
     async sendPasswordReset() {},
+    async resendVerification() {
+      if (!token) throw new Error('auth/no-current-user');
+    },
+    async emailVerified() {
+      return token !== null;
+    },
     async testSignIn(t: string) {
       token = t;
       emit();

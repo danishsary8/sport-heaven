@@ -1,6 +1,6 @@
-import { ArrowLeft, CircleAlert, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router';
+import { ArrowLeft, Check, CircleAlert, Eye, EyeOff, MailCheck, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth, type PhoneConfirmation } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { Button, Picture, Seo, cx } from '../../ui';
@@ -8,33 +8,57 @@ import { Wordmark } from '../shell/Wordmark';
 import { GoogleMark } from '../../ui/GoogleMark';
 import { SIGN_IN_PHOTO } from '../../lib/siteImages';
 import { toE164 } from './phone';
+import { Turnstile, TURNSTILE_ON, verifyHuman } from '../../lib/turnstile';
 
-function friendly(e: unknown, t: ReturnType<typeof useI18n>['t']): string {
+type Flow = 'email' | 'phone' | 'google';
+
+/** Turns a Firebase or security-check error into plain words. `flow` keeps an email problem from showing the SMS message. */
+export function friendly(e: unknown, t: ReturnType<typeof useI18n>['t'], flow: Flow = 'email'): string {
   const msg = e instanceof Error ? e.message : String(e);
+  if (/human-check-missing/.test(msg)) return t('signIn.err.human');
+  if (/human-check-failed/.test(msg)) return t('signIn.err.humanFailed');
   if (/invalid-verification-code|code-expired/.test(msg)) return t('signIn.err.code');
   if (/too-many-requests|quota/.test(msg)) return t('signIn.err.tooMany');
   if (/invalid-phone-number/.test(msg)) return t('signIn.err.phone');
-  if (/popup-closed|cancelled-popup/.test(msg)) return t('signIn.err.popup');
-  if (/billing-not-enabled|operation-not-allowed|admin-restricted|captcha-check-failed/.test(msg)) return t('signIn.err.phoneOff');
+  if (/popup-closed|cancelled-popup|popup-blocked/.test(msg)) return t('signIn.err.popup');
+  if (/user-disabled/.test(msg)) return t('signIn.err.disabled');
+  if (/billing-not-enabled|captcha-check-failed/.test(msg)) return t('signIn.err.phoneOff');
+  if (/operation-not-allowed|admin-restricted/.test(msg)) return t(flow === 'phone' ? 'signIn.err.phoneOff' : flow === 'email' ? 'signIn.err.emailOff' : 'signIn.err.notSetUp');
+  if (/missing-password/.test(msg)) return t('signIn.err.missingPassword');
   if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(msg)) return t('signIn.err.wrong');
   if (/email-already-in-use/.test(msg)) return t('signIn.err.emailUsed');
   if (/weak-password/.test(msg)) return t('signIn.err.weak');
-  if (/invalid-email/.test(msg)) return t('signIn.err.email');
+  if (/invalid-email|missing-email/.test(msg)) return t('signIn.err.email');
   if (/account-exists-with-different-credential/.test(msg)) return t('signIn.err.otherMethod');
   if (/not set up/.test(msg)) return t('signIn.err.notSetUp');
   if (/network/.test(msg)) return t('signIn.err.network');
   return msg && !msg.startsWith('auth/') ? msg : t('common.error');
 }
 
+/** Counts down from `seconds` after `start()`; used to space out "resend" taps. */
+function useCooldown(seconds: number): [number, () => void] {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    if (left <= 0) return;
+    const id = window.setTimeout(() => setLeft((n) => n - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [left]);
+  return [left, useCallback(() => setLeft(seconds), [seconds])];
+}
+
+const RESEND_SECONDS = 60;
+
 /** Phone (SMS) needs Firebase's paid plan; VITE_AUTH_PHONE=false hides the tab until it is on. */
 const PHONE_ON = import.meta.env.VITE_AUTH_PHONE !== 'false';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Tab = 'phone' | 'email';
 type EmailMode = 'signin' | 'register' | 'reset';
+const modeFrom = (v: string | null): EmailMode => (v === 'register' || v === 'reset' ? v : 'signin');
 
 export function SignInPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { status, adapter } = useAuth();
+  const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
   const from = ((location.state as { from?: string } | null)?.from ?? '/account').startsWith('/') ? ((location.state as { from?: string } | null)?.from ?? '/account') : '/account';
@@ -42,12 +66,18 @@ export function SignInPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [confirmation, setConfirmation] = useState<PhoneConfirmation | null>(null);
-  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | 'email' | null>(null);
+  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | 'email' | 'resend' | null>(null);
   const [tab, setTab] = useState<Tab>('email');
   const tabId = useId();
-  const [mode, setMode] = useState<EmailMode>('signin');
+  const [mode, setMode] = useState<EmailMode>(() => modeFrom(params.get('mode')));
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [verifyFor, setVerifyFor] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [human, setHuman] = useState<string | null>(null);
+  const [humanReset, setHumanReset] = useState(0);
+  const [cooldown, startCooldown] = useCooldown(RESEND_SECONDS);
   const [name, setName] = useState('');
   const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +87,18 @@ export function SignInPage() {
     if (signedIn && status === 'member') void navigate(from, { replace: true });
   }, [signedIn, status, from, navigate]);
 
-  if (status === 'member' && !signedIn) return <Navigate to={from} replace />;
+  // Stay on the page while an account is being created and while the "check your email" step shows.
+  if (status === 'member' && !signedIn && !verifyFor && busy !== 'email') return <Navigate to={from} replace />;
+
+  /** Runs the Cloudflare check (when on), then `action`; a token works once, so a fresh one is asked for afterwards. */
+  const withHuman = async (action: () => Promise<void>) => {
+    try {
+      await verifyHuman(human);
+      await action();
+    } finally {
+      if (TURNSTILE_ON) setHumanReset((n) => n + 1);
+    }
+  };
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,9 +107,10 @@ export function SignInPage() {
     setError(null);
     setBusy('send');
     try {
-      setConfirmation(await adapter.startPhone(e164, 'recaptcha'));
+      await withHuman(async () => setConfirmation(await adapter.startPhone(e164, 'recaptcha')));
+      startCooldown();
     } catch (err) {
-      const message = friendly(err, t);
+      const message = friendly(err, t, 'phone');
       setError(message);
       // SMS is off on the server: send people straight to a way that works.
       if (message === t('signIn.err.phoneOff')) setTab('email');
@@ -87,7 +129,7 @@ export function SignInPage() {
       await confirmation.confirm(code.trim());
       setSignedIn(true);
     } catch (err) {
-      setError(friendly(err, t));
+      setError(friendly(err, t, 'phone'));
     } finally {
       setBusy(null);
     }
@@ -98,22 +140,64 @@ export function SignInPage() {
     const addr = email.trim();
     if (!EMAIL_RE.test(addr)) return setError(t('signIn.err.email'));
     if (mode === 'register' && !name.trim()) return setError(t('signIn.err.name'));
-    if (mode !== 'reset' && (mode === 'register' ? password.length < 8 : !password)) return setError(t(mode === 'register' ? 'signIn.err.weak' : 'signIn.err.wrong'));
+    if (mode === 'signin' && !password) return setError(t('signIn.err.missingPassword'));
+    if (mode === 'register' && password.length < 8) return setError(t('signIn.err.weak'));
+    if (mode === 'register' && password !== confirmPw) return setError(t('signIn.err.match'));
     setError(null);
+    setNotice(null);
     setBusy('email');
     try {
-      if (mode === 'reset') {
-        await adapter.sendPasswordReset(addr);
-        setResetSentTo(addr);
-      } else {
-        if (mode === 'register') await adapter.emailRegister(name.trim(), addr, password);
-        else await adapter.emailSignIn(addr, password);
-        setSignedIn(true);
-      }
+      await withHuman(async () => {
+        if (mode === 'reset') {
+          try {
+            await adapter.sendPasswordReset(addr);
+          } catch (err) {
+            // Don't reveal whether an account exists when resetting.
+            if (!/user-not-found/.test(err instanceof Error ? err.message : '')) throw err;
+          }
+          setResetSentTo(addr);
+          startCooldown();
+        } else if (mode === 'register') {
+          await adapter.emailRegister(name.trim(), addr, password);
+          setVerifyFor(addr);
+          startCooldown();
+        } else {
+          await adapter.emailSignIn(addr, password);
+          setSignedIn(true);
+        }
+      });
     } catch (err) {
-      // Don't reveal whether an account exists when resetting.
-      if (mode === 'reset' && /user-not-found/.test(err instanceof Error ? err.message : '')) setResetSentTo(addr);
-      else setError(friendly(err, t));
+      setError(friendly(err, t, 'email'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** "Resend" for the verification email, the reset link or the SMS code. */
+  const resend = async (what: 'verify' | 'reset' | 'code') => {
+    if (cooldown > 0) return;
+    setError(null);
+    setNotice(null);
+    setBusy('resend');
+    try {
+      if (what === 'verify') await adapter.resendVerification();
+      else
+        await withHuman(async () => {
+          if (what === 'reset' && resetSentTo) {
+            await adapter.sendPasswordReset(resetSentTo).catch((err: unknown) => {
+              if (!/user-not-found/.test(err instanceof Error ? err.message : '')) throw err;
+            });
+          } else if (what === 'code') {
+            const e164 = toE164(phone);
+            if (!e164) throw new Error('auth/invalid-phone-number');
+            setConfirmation(await adapter.startPhone(e164, 'recaptcha'));
+            setCode('');
+          }
+        });
+      startCooldown();
+      setNotice(t('signIn.resent'));
+    } catch (err) {
+      setError(friendly(err, t, what === 'code' ? 'phone' : 'email'));
     } finally {
       setBusy(null);
     }
@@ -122,8 +206,10 @@ export function SignInPage() {
   const goMode = (m: EmailMode) => {
     setMode(m);
     setError(null);
+    setNotice(null);
     setResetSentTo(null);
     setPassword('');
+    setConfirmPw('');
   };
 
   const signInWithGoogle = async () => {
@@ -133,7 +219,7 @@ export function SignInPage() {
       await adapter.google();
       setSignedIn(true);
     } catch (err) {
-      setError(friendly(err, t));
+      setError(friendly(err, t, 'google'));
     } finally {
       setBusy(null);
     }
@@ -157,9 +243,9 @@ export function SignInPage() {
 
         <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center pt-7 sm:py-10 lg:py-8">
         <h1 id="sign-in-heading" className="text-balance font-sans text-[clamp(1.75rem,5vw,2.625rem)] font-bold leading-tight tracking-[-0.025em] text-obsidian">
-          {mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
+          {verifyFor ? t('signIn.verifyTitle') : mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
         </h1>
-        <p className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite sm:text-base">{mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
+        <p className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite sm:text-base">{verifyFor ? t('signIn.verifyBody', { email: verifyFor }) : mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
 
         {error && (
           <p role="alert" className="mt-6 flex gap-2.5 rounded-[10px] bg-vermilion/[0.07] px-3.5 py-3 text-[15px] font-medium text-vermilion">
@@ -167,8 +253,27 @@ export function SignInPage() {
             {error}
           </p>
         )}
+        {notice && !error && (
+          <p role="status" className="mt-6 flex gap-2.5 rounded-[10px] bg-success/10 px-3.5 py-3 text-[15px] font-medium">
+            <Check className="mt-0.5 size-[18px] shrink-0 text-success" aria-hidden />
+            {notice}
+          </p>
+        )}
 
-        {PHONE_ON && mode === 'signin' && (
+        {verifyFor && (
+          <div className="mt-6 flex flex-col gap-4">
+            <div className="flex items-start gap-3 rounded-[10px] border border-stone bg-chalk px-4 py-3.5">
+              <MailCheck className="mt-0.5 size-5 shrink-0 text-obsidian" aria-hidden />
+              <p className="text-[15px] leading-relaxed text-graphite">{t('signIn.spamTip')}</p>
+            </div>
+            <Button type="button" variant="primary" size="lg" block onClick={() => setSignedIn(true)} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
+              {t('signIn.continue')}
+            </Button>
+            <ResendButton label={t('signIn.resendEmail')} left={cooldown} busy={busy === 'resend'} onClick={() => void resend('verify')} />
+          </div>
+        )}
+
+        {!verifyFor && PHONE_ON && mode === 'signin' && (
           <div role="tablist" aria-label={t('signIn.title')} className="mt-5 grid grid-cols-2 rounded-lg border border-stone bg-chalk p-1">
             {(['email', 'phone'] as const).map((k) => (
               <button
@@ -199,10 +304,11 @@ export function SignInPage() {
           <div key={k} id={`${tabId}-${k}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${k}`} hidden />
         ))}
 
-        <div id={`${tabId}-${tab}-panel`} role={PHONE_ON && mode === 'signin' ? 'tabpanel' : undefined} aria-labelledby={PHONE_ON && mode === 'signin' ? `${tabId}-${tab}` : undefined}>
+        <div hidden={!!verifyFor} id={`${tabId}-${tab}-panel`} role={PHONE_ON && mode === 'signin' ? 'tabpanel' : undefined} aria-labelledby={PHONE_ON && mode === 'signin' ? `${tabId}-${tab}` : undefined}>
         {tab === 'phone' && !confirmation && (
           <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-4">
             <PhoneField value={phone} onChange={setPhone} invalid={!!error && error === t('signIn.err.phone')} />
+            <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
             <Button type="submit" variant="primary" size="lg" block loading={busy === 'send'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.send')}
             </Button>
@@ -228,15 +334,22 @@ export function SignInPage() {
             <Button type="submit" variant="primary" size="lg" block loading={busy === 'confirm'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.confirm')}
             </Button>
+            <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+            <ResendButton label={t('signIn.resendCode')} left={cooldown} busy={busy === 'resend'} onClick={() => void resend('code')} />
           </form>
         )}
 
         {tab === 'email' && (
           <form onSubmit={submitEmail} noValidate className="mt-6 flex flex-col gap-4">
             {mode === 'reset' && resetSentTo ? (
-              <p role="status" className="rounded-[10px] bg-success/10 px-3.5 py-3 text-[15px]">
-                {t('signIn.resetSent', { email: resetSentTo })}
-              </p>
+              <>
+                <p role="status" className="rounded-[10px] bg-success/10 px-3.5 py-3 text-[15px]">
+                  {t('signIn.resetSent', { email: resetSentTo })}
+                </p>
+                <p className="text-sm text-graphite">{t('signIn.spamTip')}</p>
+                <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+                <ResendButton label={t('signIn.resendLink')} left={cooldown} busy={busy === 'resend'} onClick={() => void resend('reset')} />
+              </>
             ) : (
               <>
                 {mode === 'register' && <TextInput label={t('signIn.name')} value={name} onChange={setName} autoComplete="name" />}
@@ -250,11 +363,22 @@ export function SignInPage() {
                     hint={mode === 'register' ? t('signIn.passwordHint') : undefined}
                   />
                 )}
+                {mode === 'register' && (
+                  <PasswordInput
+                    label={t('signIn.confirmPassword')}
+                    value={confirmPw}
+                    onChange={setConfirmPw}
+                    autoComplete="new-password"
+                    invalid={confirmPw.length > 0 && confirmPw !== password}
+                    hint={confirmPw.length === 0 ? undefined : confirmPw === password ? t('signIn.matchOk') : t('signIn.err.match')}
+                  />
+                )}
                 {mode === 'signin' && (
                   <button type="button" onClick={() => goMode('reset')} className="-my-2.5 inline-flex min-h-11 items-center self-end text-sm font-semibold text-obsidian underline decoration-stone underline-offset-4 hover:decoration-current">
                     {t('signIn.forgot')}
                   </button>
                 )}
+                <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
                 <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
                   {t(mode === 'register' ? 'signIn.register' : mode === 'reset' ? 'signIn.resetSend' : 'signIn.emailSubmit')}
                 </Button>
@@ -270,7 +394,7 @@ export function SignInPage() {
         <div id="recaptcha" />
         </div>
 
-        {mode !== 'reset' && (
+        {mode !== 'reset' && !verifyFor && (
           <>
             <div className="my-4 flex items-center gap-3 text-xs font-medium uppercase tracking-widest text-graphite" aria-hidden>
               <span className="h-px flex-1 bg-stone" />
@@ -285,7 +409,7 @@ export function SignInPage() {
           </>
         )}
 
-        {tab === 'email' && mode !== 'reset' && (
+        {tab === 'email' && mode !== 'reset' && !verifyFor && (
           <p className="mt-5 text-center text-[15px]">
             {t(mode === 'register' ? 'signIn.haveAccount' : 'signIn.newHere')}{' '}
             <button type="button" onClick={() => goMode(mode === 'register' ? 'signin' : 'register')} className="font-semibold underline underline-offset-4">
@@ -293,7 +417,7 @@ export function SignInPage() {
             </button>
           </p>
         )}
-        {tab === 'phone' && (
+        {tab === 'phone' && !verifyFor && (
           <p className="mt-5 text-center text-[15px]">
             {t('signIn.newHere')}{' '}
             <button type="button" onClick={() => (setTab('email'), goMode('register'))} className="font-semibold underline underline-offset-4">
@@ -428,7 +552,7 @@ function TextInput({ label, value, onChange, type = 'text', autoComplete, inputM
   );
 }
 
-function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: string; value: string; onChange(v: string): void; autoComplete: string; hint?: string }) {
+function PasswordInput({ label, value, onChange, autoComplete, hint, invalid }: { label: string; value: string; onChange(v: string): void; autoComplete: string; hint?: string; invalid?: boolean }) {
   const { t } = useI18n();
   const id = useId();
   const [show, setShow] = useState(false);
@@ -437,10 +561,12 @@ function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: 
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
-      <div className={INPUT_BOX}>
+      <div className={cx(INPUT_BOX, invalid && 'border-vermilion hover:border-vermilion')}>
         <input
           id={id}
           type={show ? 'text' : 'password'}
+          aria-invalid={invalid || undefined}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
@@ -451,7 +577,29 @@ function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: 
           {show ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
         </button>
       </div>
-      {hint && <p className="text-sm text-graphite">{hint}</p>}
+      {hint && (
+        <p id={`${id}-hint`} className={cx('text-sm', invalid ? 'text-vermilion' : 'text-graphite')}>
+          {hint}
+        </p>
+      )}
     </div>
+  );
+}
+
+/** A quiet "resend" link that counts down so people don't tap it ten times. */
+function ResendButton({ label, left, busy, onClick }: { label: string; left: number; busy: boolean; onClick(): void }) {
+  const { t } = useI18n();
+  const waiting = left > 0;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={waiting || busy}
+      aria-live="polite"
+      className="inline-flex min-h-11 items-center justify-center self-center text-sm font-semibold text-obsidian underline underline-offset-4 disabled:cursor-not-allowed disabled:text-graphite disabled:no-underline"
+    >
+      {busy ? <span aria-hidden className="mr-2 size-4 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" /> : null}
+      {waiting ? t('signIn.resendIn', { s: left }) : label}
+    </button>
   );
 }

@@ -17,9 +17,18 @@ export function createFirebaseAdapter(config: FirebaseWebConfig, opts: { faceboo
   let loaded: ReturnType<typeof load> | null = null;
   const firebase = () => (loaded ??= load());
 
+  // One invisible reCAPTCHA at a time: making a second one in the same box (e.g. "Resend code") throws.
+  let current: { clear(): void } | null = null;
   const verifier = async (containerId: string) => {
     const { auth, authMod } = await firebase();
-    return new authMod.RecaptchaVerifier(auth, containerId, { size: 'invisible' });
+    try {
+      current?.clear();
+    } catch {
+      /* already gone */
+    }
+    const next = new authMod.RecaptchaVerifier(auth, containerId, { size: 'invisible' });
+    current = next;
+    return next;
   };
 
   return {
@@ -74,6 +83,18 @@ export function createFirebaseAdapter(config: FirebaseWebConfig, opts: { faceboo
     async sendPasswordReset(email) {
       const { auth, authMod } = await firebase();
       await authMod.sendPasswordResetEmail(auth, email);
+    },
+    async resendVerification() {
+      const { auth, authMod } = await firebase();
+      if (!auth.currentUser) throw new Error('auth/no-current-user');
+      await authMod.sendEmailVerification(auth.currentUser);
+    },
+    async emailVerified() {
+      const { auth } = await firebase();
+      const user = auth.currentUser;
+      if (!user) return false;
+      await user.reload().catch(() => undefined);
+      return user.emailVerified || !user.email;
     },
     ...(opts.facebook
       ? {

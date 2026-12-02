@@ -6,6 +6,8 @@ import { configureApi } from '../../lib/api';
 import { BRANCHES, MENU, MEMBER, cart, sessionFor } from '../../test/fixtures';
 import { API, server, setupMsw } from '../../test/msw';
 import { renderRoutes } from '../../test/render';
+import { friendly } from './SignInPage';
+import { accountEn } from './i18n';
 
 setupMsw();
 
@@ -77,6 +79,12 @@ describe('sign in', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Use a password with at least 8 characters.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longenough' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'longenougX' } });
+    expect(screen.getByLabelText('Confirm password')).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("The passwords don't match.");
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'longenough' } });
+    expect(screen.getByText('Passwords match.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(auths).toHaveLength(1));
   });
@@ -110,5 +118,70 @@ describe('sign in', () => {
   it('sends a signed-in member straight to their account', async () => {
     const { router } = renderRoutes(routes, '/sign-in', { signedIn: true });
     await waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+  });
+});
+
+describe('create account', () => {
+  it('opens straight on the register form from ?mode=register', async () => {
+    renderRoutes(routes, '/sign-in?mode=register');
+    expect(await screen.findByRole('heading', { name: 'Create your account' })).toBeTruthy();
+    expect(screen.getByLabelText('Confirm password')).toBeTruthy();
+  });
+
+  it('asks the new member to check their email, offers a resend, then continues', async () => {
+    const { router } = renderRoutes(routes, '/sign-in?mode=register', { state: { from: '/checkout' } });
+    fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Dara' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longenough' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'longenough' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('heading', { name: 'Check your email' })).toBeTruthy();
+    expect(screen.getByText(/We sent a link to dara@example.com/)).toBeTruthy();
+    // Just sent, so resending waits a minute.
+    expect(screen.getByRole('button', { name: /Resend in \d+s/ })).toBeDisabled();
+    expect(router.state.location.pathname).toBe('/sign-in');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
+  });
+});
+
+describe('reset and resend', () => {
+  it('waits before a reset link can be sent again', async () => {
+    renderRoutes(routes, '/sign-in?mode=reset');
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(await screen.findByText('Check dara@example.com for a link to reset your password.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Resend in \d+s/ })).toBeDisabled();
+  });
+
+  it('offers to resend the SMS code after a wait', async () => {
+    renderRoutes(routes, '/sign-in');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Phone' }));
+    fireEvent.change(await screen.findByLabelText('Phone number'), { target: { value: '012 345 678' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    await screen.findByLabelText('6-digit code');
+    expect(screen.getByRole('button', { name: /Resend in \d+s/ })).toBeDisabled();
+  });
+
+  it('asks for the password instead of saying it is wrong when it is empty', async () => {
+    renderRoutes(routes, '/sign-in');
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Enter your password.');
+  });
+});
+
+describe('error messages', () => {
+  const t = (k: string) => (accountEn as Record<string, string>)[k] ?? k;
+  it('never shows the SMS message for an email problem', () => {
+    const off = new Error('Firebase: Error (auth/operation-not-allowed).');
+    expect(friendly(off, t as never, 'email')).toBe(accountEn['signIn.err.emailOff']);
+    expect(friendly(off, t as never, 'phone')).toBe(accountEn['signIn.err.phoneOff']);
+    expect(friendly(new Error('auth/admin-restricted-operation'), t as never, 'email')).toBe(accountEn['signIn.err.emailOff']);
+  });
+
+  it('explains a turned-off account and a failed security check', () => {
+    expect(friendly(new Error('auth/user-disabled'), t as never)).toBe(accountEn['signIn.err.disabled']);
+    expect(friendly(new Error('human-check-failed'), t as never)).toBe(accountEn['signIn.err.humanFailed']);
   });
 });
