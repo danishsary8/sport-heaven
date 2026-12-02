@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, BadgePercent, ChartColumn, FolderTree, History, House, LayoutDashboard, MessageCircleQuestion, PackagePlus, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { Activity, ArrowLeft, BadgePercent, ChartColumn, FolderTree, History, House, LayoutDashboard, MessageCircleQuestion, PackagePlus, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Star, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { Suspense } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { PageFallback } from '../../app/PageFallback';
@@ -33,6 +33,7 @@ export const ADMIN_GROUPS: { title: string; links: AdminLink[] }[] = [
     title: 'Customers',
     links: [
       { to: '/admin/returns', label: 'Returns', adminOnly: false, icon: RotateCcw },
+      { to: '/admin/reviews', label: 'Reviews', adminOnly: false, icon: Star },
       { to: '/admin/questions', label: 'Questions', adminOnly: false, icon: MessageCircleQuestion },
       { to: '/admin/users', label: 'Users', adminOnly: true, icon: Users },
     ],

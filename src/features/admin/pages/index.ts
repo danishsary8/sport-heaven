@@ -10,4 +10,5 @@ export { CustomerPage } from '../customers/CustomerPage';
 export { ReportsPage } from '../reports/ReportsPage';
 export { ActivityPage } from '../activity/ActivityPage';
 export { ReorderPage } from '../reorder/ReorderPage';
+export { ReviewsAdminPage } from '../reviews/ReviewsAdminPage';
 export { HealthPage, LogsPage } from '../logs/LogsPages';
