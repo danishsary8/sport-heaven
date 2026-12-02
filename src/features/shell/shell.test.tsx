@@ -5,6 +5,7 @@ import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { API, server, setupMsw } from '../../test/msw';
 import { renderRoutes } from '../../test/render';
+import { MEMBER, sessionFor } from '../../test/fixtures';
 
 setupMsw();
 
@@ -113,5 +114,49 @@ describe('app shell', () => {
     expect(within(dialog).getByRole('button', { name: 'ខ្មែរ' })).toBeTruthy();
     // The name matches the visible label (WCAG 2.5.3, label in name).
     expect(within(dialog).getByRole('button', { name: 'EN' })).toBeTruthy();
+  });
+});
+
+describe('account menu', () => {
+  it('welcomes a guest and sends them to sign in or register', async () => {
+    const { router } = renderRoutes(routes, '/shop');
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    const panel = screen.getByRole('region', { name: 'Sign in' });
+    expect(within(panel).getByText('Welcome to Sport Heaven')).toBeTruthy();
+    expect(within(panel).getByText('Order history')).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'Track an order' })).toHaveAttribute('href', '/track');
+    expect(within(panel).queryByRole('button', { name: 'Sign out' })).toBeNull();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Membership & benefits' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));
+    expect(router.state.location.search).toBe('?mode=register');
+  });
+
+  it('closes on Escape and gives focus back to the icon', async () => {
+    renderRoutes(routes, '/shop');
+    const icon = await screen.findByRole('button', { name: 'Account menu' });
+    fireEvent.click(icon);
+    expect(icon).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(icon).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(icon);
+  });
+
+  it('lets a member sign out from the menu', async () => {
+    server.use(http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor({ ...MEMBER, fullName: 'Sok Dara' }))));
+    const { router } = renderRoutes(routes, '/help', { signedIn: true });
+    const icon = await screen.findByRole('button', { name: 'Account menu' });
+    // The green dot shows once the session is ready.
+    await waitFor(() => expect(icon.querySelector('.bg-success')).not.toBeNull());
+    fireEvent.click(icon);
+    const panel = screen.getByRole('region', { name: 'Account' });
+    expect(within(panel).getByText('Hi, Sok')).toBeTruthy();
+    expect(within(panel).getByRole('link', { name: 'Order history' })).toHaveAttribute('href', '/account/orders');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // Signed out: the same icon now opens the guest welcome.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Account menu' }).querySelector('.bg-success')).toBeNull());
+    const again = screen.getByRole('button', { name: 'Account menu' });
+    if (again.getAttribute('aria-expanded') !== 'true') fireEvent.click(again);
+    expect(await screen.findByText('Welcome to Sport Heaven', {}, { timeout: 3000 })).toBeTruthy();
   });
 });

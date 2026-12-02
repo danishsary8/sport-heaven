@@ -47,7 +47,9 @@ export function Turnstile({ onToken, resetKey, lang = 'en' }: { onToken(token: s
   const box = useRef<HTMLDivElement>(null);
   const widget = useRef<string | null>(null);
   const report = useRef(onToken);
-  report.current = onToken;
+  useEffect(() => {
+    report.current = onToken;
+  }, [onToken]);
 
   useEffect(() => {
     if (!TURNSTILE_ON) return;

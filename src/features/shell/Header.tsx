@@ -1,7 +1,6 @@
-import { ChevronDown, Menu, Search, ShoppingBag, User } from 'lucide-react';
+import { ChevronDown, Menu, Search, ShoppingBag } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
 import { cx } from '../../ui';
 import { inTopMenu } from './topMenu';
@@ -12,6 +11,7 @@ import { LangSwitch } from './LangSwitch';
 import { useMegaMenu } from './useMegaMenu';
 import { Wordmark } from './Wordmark';
 import { BackButton } from './BackButton';
+import { AccountMenu } from './AccountMenu';
 import { useStandalone } from '../../lib/standalone';
 
 // Only needed once someone opens a category, so it loads then (keeps the first page light).
@@ -24,7 +24,7 @@ const iconButton = 'relative grid size-11 place-items-center rounded-full hover:
 
 export function Header() {
   const { t } = useI18n();
-  const { status } = useAuth();
+
   const menu = useMenu();
   const count = useBagCount();
   const [open, setOpen] = useState(false);
@@ -145,9 +145,7 @@ export function Header() {
           >
             <Search className="size-[22px]" aria-hidden />
           </button>
-          <Link to={status === 'member' ? '/account' : '/sign-in'} className={iconButton} aria-label={status === 'member' ? t('nav.account') : t('nav.signIn')}>
-            <User className="size-[22px]" aria-hidden />
-          </Link>
+          <AccountMenu className={iconButton} />
           <Link
             to="/bag"
             className={cx(iconButton, '-mr-2')}
