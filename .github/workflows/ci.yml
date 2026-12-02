@@ -94,6 +94,13 @@ jobs:
         env:
           CI: 'true'
           BACKEND_DIR: ../sport-backend
+      - name: Rehearse one-branch cash pickup
+        run: npx playwright test pickup-pilot.spec.ts --trace off
+        working-directory: sport-heaven
+        env:
+          CI: 'true'
+          BACKEND_DIR: ../sport-backend
+          E2E_PICKUP_PILOT_BRANCH_ID: sonthormuk
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

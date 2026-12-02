@@ -99,10 +99,19 @@ function CheckoutForm({ cart }: { cart: Cart }) {
       : { fulfillment, ...(provinceCode ? { provinceCode } : {}), ...(shippingMethodId ? { shippingMethodId } : {}) };
   const quote = useQuote(quoteBody);
   const q: Quote | undefined = quote.data;
+  const pickupOnly = q?.pickupOnly === true;
+  const pilotBranchId = pickupOnly ? (q.pickupBranches[0]?.id ?? '') : '';
+  const pilotQuotePending = pickupOnly && (quote.isPlaceholderData || fulfillment !== 'pickup' || pickupBranchId !== pilotBranchId);
+  const pilotUnavailable = pickupOnly && !pilotQuotePending && !q.cart.checkoutReady;
+  useEffect(() => {
+    if (!pickupOnly) return;
+    setFulfillment('pickup');
+    setPickup(pilotBranchId);
+  }, [pickupOnly, pilotBranchId]);
   // Store credit comes off the final total, so it shows once delivery is chosen and the quote is in.
   const balanceCents = credit.data?.balanceCents ?? 0;
   const totalBeforeCredit = q?.cart.pricing.totalCents ?? 0;
-  const creditCents = useCredit && q && (fulfillment === 'pickup' || !!shippingMethodId) ? creditFor(balanceCents, totalBeforeCredit) : 0;
+  const creditCents = !pickupOnly && useCredit && q && (fulfillment === 'pickup' || !!shippingMethodId) ? creditFor(balanceCents, totalBeforeCredit) : 0;
 
   const available = (q?.shippingOptions ?? []).filter((o) => o.available);
   // Keep choices valid when the options change (province or fulfilment changed).
@@ -112,8 +121,10 @@ function CheckoutForm({ cart }: { cart: Cart }) {
     else if (!shippingMethodId && available.length === 1) setShipping(available[0]!.methodId);
   }, [q, fulfillment, provinceCode, shippingMethodId, available]);
   useEffect(() => {
-    if (q && paymentMethod && !q.paymentMethods.includes(paymentMethod)) setPayment('');
-  }, [q, paymentMethod]);
+    if (!q || quote.isPlaceholderData) return;
+    if (pickupOnly && q.paymentMethods.includes('cash_on_pickup')) setPayment('cash_on_pickup');
+    else if (paymentMethod && !q.paymentMethods.includes(paymentMethod)) setPayment('');
+  }, [q, paymentMethod, pickupOnly, quote.isPlaceholderData]);
 
   const validate = (): Errors => {
     const e: Errors = {};
@@ -144,7 +155,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    if (place.isPending) return;
+    if (place.isPending || pilotQuotePending || pilotUnavailable) return;
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) {
@@ -255,8 +266,8 @@ function CheckoutForm({ cart }: { cart: Cart }) {
 
         <Step n={2} done={placeDone} title={t('co.howToGet')}>
           <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label={t('co.howToGet')}>
-            <BigChoice name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} icon={<Truck className="size-5" aria-hidden />} title={t('co.delivery')} body={t('co.deliveryBody')} />
-            <BigChoice name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} icon={<Store className="size-5" aria-hidden />} title={t('co.pickup')} body={t('co.pickupBody')} />
+            {!pickupOnly && <BigChoice name="fulfillment" checked={fulfillment === 'delivery'} onChange={() => setFulfillment('delivery')} icon={<Truck className="size-5" aria-hidden />} title={t('co.delivery')} body={t('co.deliveryBody')} />}
+            <BigChoice name="fulfillment" checked={fulfillment === 'pickup'} onChange={() => setFulfillment('pickup')} icon={<Store className="size-5" aria-hidden />} title={t('co.pickup')} body={t(pickupOnly ? 'co.pickupOnlyBody' : 'co.pickupBody')} />
           </div>
 
           {fulfillment === 'delivery' ? (
@@ -342,7 +353,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                 </Option>
               ))}
               {/* Shown so shoppers know they are coming; they cannot be chosen until the shop turns them on. */}
-              {q &&
+              {q && !pickupOnly &&
                 SOON.filter((m) => !(q.paymentMethods as string[]).includes(m.id)).map((m) => (
                   <div key={m.id} aria-disabled="true" className="flex items-center gap-3 rounded-[12px] border border-dashed border-[#DEDAD0] bg-chalk/40 p-3.5 opacity-80">
                     <span aria-hidden className="size-5 shrink-0 rounded-full border-2 border-[#DEDAD0]" />
@@ -358,7 +369,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                 ))}
               {quote.isPending && <Skeleton className="h-16 w-full rounded-[12px]" />}
               {/* No way to pay for this kind of order (e.g. the shop takes cash at pickup only for now). */}
-              {q && q.paymentMethods.length === 0 && (
+              {q && !pilotQuotePending && q.paymentMethods.length === 0 && (
                 <div role="status" className="rounded-[12px] border border-cobalt/25 bg-cobalt/[0.05] p-4">
                   <p className="font-semibold text-cobalt">{t('co.noPay.title')}</p>
                   <p className="mt-1 text-[15px] text-obsidian/90">{fulfillment === 'delivery' ? t('co.noPay.delivery') : t('co.noPay.other')}</p>
@@ -409,7 +420,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             ))}
           </ul>
           <PromoField cart={q?.cart ?? cart} />
-          {balanceCents > 0 && (
+          {!pickupOnly && balanceCents > 0 && (
             <label className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-success/30 bg-success/[0.06] p-3 text-[15px]">
               <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-obsidian" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} />
               <span>
@@ -429,13 +440,14 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             </span>
           </label>
           {errors.acceptTerms && <p className="-mt-2 text-sm font-medium text-vermilion">{errors.acceptTerms}</p>}
-          <Button type="submit" variant="buy" size="lg" block loading={place.isPending} className="rounded-[10px]">
+          {pilotUnavailable && pilotBranchId && <p role="status" className="text-sm font-medium text-vermilion">{t('co.pickupStockUnavailable')}</p>}
+          <Button type="submit" variant="buy" size="lg" block loading={place.isPending} disabled={pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
             {!place.isPending && <Lock className="size-4" aria-hidden />}
             {t('co.place')}
           </Button>
           <p className="flex items-start gap-2 text-sm text-graphite">
             <Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden />
-            {t('co.holdNote')}
+            {t(paymentMethod === 'cash_on_pickup' || pickupOnly ? 'co.pickupHoldNote' : 'co.holdNote')}
           </p>
         </div>
       </aside>

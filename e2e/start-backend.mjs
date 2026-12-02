@@ -8,6 +8,7 @@ const backend = resolve(process.env.BACKEND_DIR ?? '../sport-backend');
 const admin = process.env.E2E_PG_ADMIN_URL ?? 'postgres://postgres:postgres@localhost:5432/postgres';
 const dbUrl = process.env.E2E_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/sport_e2e';
 const port = process.env.E2E_API_PORT ?? '3100';
+const pilotBranch = process.env.E2E_PICKUP_PILOT_BRANCH_ID ?? '';
 
 const adminTarget = new URL(admin);
 const testTarget = new URL(dbUrl);
@@ -41,7 +42,9 @@ const env = {
   PORT: port,
   PUBLIC_API_URL: `http://localhost:${port}`,
   LOG_LEVEL: 'warn',
-  PAYMENT_METHODS_CASH_ONLY: 'false',
+  PAYMENT_METHODS_CASH_ONLY: pilotBranch ? 'true' : 'false',
+  PICKUP_PILOT_BRANCH_ID: pilotBranch,
+  ...(pilotBranch ? { JOBS_ENABLED: 'true' } : {}),
   PAYWAY_MERCHANT_ID: '',
   PAYWAY_API_KEY: '',
   BAKONG_TOKEN: '',
