@@ -15,6 +15,7 @@ import { useStandalone } from '../../../lib/standalone';
 import { ProductDetails } from './ProductDetails';
 import { QuestionsSection } from './Questions';
 import { ReviewsSection } from './Reviews';
+import { NotifyMe } from './NotifyMe';
 import { SizeGuideButton } from './SizeGuide';
 import { StoreAvailability } from './StoreAvailability';
 import { WishlistButton } from './WishlistButton';
@@ -218,6 +219,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                 <p className="text-sm text-graphite">{t('product.chooseSize')}</p>
               )}
             </div>
+            <NotifyMe key={color} outSizes={variants.filter((v) => v.availability === 'out').map((v) => ({ size: v.size, variantId: v.id }))} />
           </div>
 
           {product.isCustomizable && <PrintStudio value={print} onChange={setPrint} />}

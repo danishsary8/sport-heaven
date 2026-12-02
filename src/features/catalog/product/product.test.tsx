@@ -116,6 +116,23 @@ describe('product page', () => {
     expect(await within(section).findByText(/Thanks! Your review will appear/)).toBeTruthy();
   });
 
+  it('offers a Telegram alert for a sold-out size and opens the bot link', async () => {
+    const opened: string[] = [];
+    const realOpen = window.open;
+    window.open = ((url: string) => (opened.push(url), null)) as typeof window.open;
+    server.use(
+      http.post(`${API}/v1/catalog/variants/33333333-3333-4333-8333-333333333333/alert`, () =>
+        HttpResponse.json({ available: true, url: 'https://t.me/SportHeavenBot?start=a_x' }, { status: 201 }),
+      ),
+    );
+    renderRoutes(routes, '/p/f50');
+    fireEvent.click(await screen.findByRole('button', { name: /Sold out in your size\?/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Notify me on Telegram (EU 42)' }));
+    await waitFor(() => expect(opened).toEqual(['https://t.me/SportHeavenBot?start=a_x']));
+    expect((await screen.findByRole('link', { name: 'Open Telegram' })).getAttribute('href')).toBe('https://t.me/SportHeavenBot?start=a_x');
+    window.open = realOpen;
+  });
+
   it('goes back to the page the shopper came from', async () => {
     const { router } = renderRoutes(routes, '/shop?brand=adidas');
     await router.navigate('/p/f50');

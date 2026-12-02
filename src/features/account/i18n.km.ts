@@ -62,6 +62,9 @@ export const accountKm: Record<keyof typeof accountEn, string> = {
   'signIn.err.otherMethod': 'អ៊ីមែលនេះបានចុះឈ្មោះតាមវិធីផ្សេង។ សូមសាកល្បង Google។',
 
   'acc.title': 'គណនីរបស់អ្នក',
+  'acc.credit': 'ឥណទានហាង',
+  'acc.creditBody': 'ប្រើវានៅពេលទូទាត់។ វាមិនផុតកំណត់ទេ។',
+  'acc.creditEmpty': 'អ្នកមិនទាន់មានឥណទានហាងទេ។ អ្នកទទួលបានឥណទាន នៅពេលការប្ដូរយកមកវិញត្រូវបានសងជាឥណទាន។',
   'acc.nav': 'គណនី',
   'acc.nav.overview': 'ទិដ្ឋភាពទូទៅ',
   'acc.nav.orders': 'ការបញ្ជាទិញ',
