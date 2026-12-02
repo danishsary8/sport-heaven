@@ -1,0 +1,64 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { routes } from '../../../app/routes';
+import { configureApi } from '../../../lib/api';
+import { adminBase } from '../../../test/admin';
+import { API, server, setupMsw } from '../../../test/msw';
+import { renderRoutes } from '../../../test/render';
+import { presetRange, type SalesReport } from './ReportsPage';
+
+setupMsw();
+
+const REPORT: SalesReport = {
+  from: '2026-11-01',
+  to: '2026-11-30',
+  totals: { orders: 4, revenueCents: 24000, merchandiseCents: 23000, discountCents: 500, shippingCents: 1500, units: 6, customers: 3, averageOrderCents: 6000, refunds: 1, refundedCents: 3000 },
+  days: [
+    { date: '2026-11-29', orders: 1, revenueCents: 6000 },
+    { date: '2026-11-30', orders: 3, revenueCents: 18000 },
+  ],
+  byBranch: [{ id: 'bkk1', name: 'BKK1', units: 6, revenueCents: 23000 }],
+  byPaymentMethod: [{ method: 'aba_khqr', orders: 4, revenueCents: 24000 }],
+  byCategory: [{ slug: 'boots', name: 'Boots', units: 2, revenueCents: 18000 }],
+  byBrand: [{ slug: 'nike', name: 'Nike', units: 2, revenueCents: 18000 }],
+  topProducts: [{ productId: 'p1', slug: 'mercurial', name: 'Mercurial', units: 2, revenueCents: 18000 }],
+};
+
+let queries: URLSearchParams[] = [];
+beforeEach(() => {
+  queries = [];
+  configureApi({ baseUrl: API });
+  server.use(
+    ...adminBase('admin'),
+    http.get(`${API}/v1/admin/reports/sales`, ({ request }) => {
+      queries.push(new URL(request.url).searchParams);
+      return HttpResponse.json(REPORT);
+    }),
+  );
+});
+
+describe('presetRange', () => {
+  it('turns presets into Phnom Penh date ranges', () => {
+    const now = new Date('2026-03-10T20:00:00Z'); // 11 March in Phnom Penh
+    expect(presetRange('today', now)).toEqual({ from: '2026-03-11', to: '2026-03-11' });
+    expect(presetRange('7d', now)).toEqual({ from: '2026-03-05', to: '2026-03-11' });
+    expect(presetRange('month', now)).toEqual({ from: '2026-03-01', to: '2026-03-11' });
+    expect(presetRange('lastMonth', now)).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(presetRange('lastMonth', new Date('2026-01-15T00:00:00Z'))).toEqual({ from: '2025-12-01', to: '2025-12-31' });
+    expect(presetRange('year', now)).toEqual({ from: '2026-01-01', to: '2026-03-11' });
+  });
+});
+
+describe('admin sales reports', () => {
+  it('shows totals, breakdowns and best sellers, and refetches on a new range', async () => {
+    renderRoutes(routes, '/admin/reports', { signedIn: true });
+    expect((await screen.findAllByText('$240.00')).length).toBeGreaterThan(0);
+    expect(screen.getByText('$30.00')).toBeTruthy();
+    const store = screen.getByRole('listitem', { name: 'By store: BKK1' });
+    expect(within(store).getByText(/100% · 6 items/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Mercurial' }).getAttribute('href')).toBe('/admin/products/p1');
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    await waitFor(() => expect(queries.at(-1)?.get('from')).toBe(queries.at(-1)?.get('to')));
+  });
+});

@@ -7,4 +7,5 @@ export { QuestionsPage, ReturnsPage, UsersPage } from '../people/PeoplePages';
 export { HomeEditorPage } from '../home/HomeEditorPage';
 export { TaxonomyPage } from '../taxonomy/TaxonomyPage';
 export { CustomerPage } from '../customers/CustomerPage';
+export { ReportsPage } from '../reports/ReportsPage';
 export { HealthPage, LogsPage } from '../logs/LogsPages';
