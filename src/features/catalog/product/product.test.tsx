@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../../app/routes';
 import { configureApi } from '../../../lib/api';
-import { BRANCHES, MENU, product } from '../../../test/fixtures';
+import { BRANCHES, MEMBER, MENU, product, sessionFor } from '../../../test/fixtures';
 import { API, server, setupMsw } from '../../../test/msw';
 import { renderRoutes } from '../../../test/render';
 
@@ -53,10 +53,12 @@ const DETAIL = {
 const CART_LINE = { id: 'l1', qty: 1 };
 let added: unknown[] = [];
 let asked: unknown[] = [];
+let reviewed: unknown[] = [];
 
 beforeEach(() => {
   added = [];
   asked = [];
+  reviewed = [];
   configureApi({ baseUrl: API });
   server.use(
     http.get(`${API}/v1/catalog/menu`, () => HttpResponse.json(MENU)),
@@ -67,6 +69,18 @@ beforeEach(() => {
     http.get(`${API}/v1/catalog/products/f50/questions`, () =>
       HttpResponse.json({ questions: [{ id: 'q1', authorName: 'Dara', question: 'Do they run small?', answer: 'True to size.', answeredAt: '2026-11-20T00:00:00Z', createdAt: '2026-11-19T00:00:00Z' }] }),
     ),
+    http.get(`${API}/v1/catalog/products/f50/reviews`, () =>
+      HttpResponse.json({
+        summary: { average: 4.5, count: 2, distribution: [{ stars: 5, count: 1 }, { stars: 4, count: 1 }, { stars: 3, count: 0 }, { stars: 2, count: 0 }, { stars: 1, count: 0 }] },
+        reviews: [{ id: 'r1', rating: 5, title: 'Perfect', body: 'Light and grippy on the pitch.', size: 'EU 42', author: 'Sok C.', reply: 'Thanks Sok!', createdAt: '2026-11-20T00:00:00Z' }],
+      }),
+    ),
+    http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor(MEMBER))),
+    http.get(`${API}/v1/me/reviews/f50`, () => HttpResponse.json({ canReview: true, review: null })),
+    http.put(`${API}/v1/me/reviews/f50`, async ({ request }) => {
+      reviewed.push(await request.json());
+      return HttpResponse.json({ review: { id: 'r2', rating: 4, title: null, body: 'x', status: 'pending', createdAt: '2026-12-01T00:00:00Z' } });
+    }),
     http.post(`${API}/v1/catalog/products/f50/questions`, async ({ request }) => {
       asked.push(await request.json());
       return HttpResponse.json({ status: 'pending' }, { status: 201 });
@@ -79,6 +93,29 @@ beforeEach(() => {
 });
 
 describe('product page', () => {
+  it('shows the review summary and reviews, and asks guests to sign in to review', async () => {
+    renderRoutes(routes, '/p/f50');
+    const section = await screen.findByRole('region', { name: 'Reviews' });
+    expect(await within(section).findByText('4.5')).toBeTruthy();
+    expect(within(section).getByText('Light and grippy on the pitch.')).toBeTruthy();
+    expect(within(section).getByText(/Bought size EU 42/)).toBeTruthy();
+    expect(within(section).getByText('Thanks Sok!')).toBeTruthy();
+    expect(within(section).getByRole('link', { name: 'Sign in to review this product' })).toBeTruthy();
+  });
+
+  it('lets a customer who bought it send a review', async () => {
+    renderRoutes(routes, '/p/f50', { signedIn: true });
+    const section = await screen.findByRole('region', { name: 'Reviews' });
+    fireEvent.click(await within(section).findByRole('button', { name: 'Write a review' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Send review' }));
+    expect(await within(section).findByText('Choose a star rating.')).toBeTruthy();
+    fireEvent.click(within(section).getByLabelText('4 stars'));
+    fireEvent.change(within(section).getByLabelText('Your review'), { target: { value: 'Great boots, true to size.' } });
+    fireEvent.click(within(section).getByRole('button', { name: 'Send review' }));
+    await waitFor(() => expect(reviewed).toEqual([{ rating: 4, body: 'Great boots, true to size.' }]));
+    expect(await within(section).findByText(/Thanks! Your review will appear/)).toBeTruthy();
+  });
+
   it('goes back to the page the shopper came from', async () => {
     const { router } = renderRoutes(routes, '/shop?brand=adidas');
     await router.navigate('/p/f50');

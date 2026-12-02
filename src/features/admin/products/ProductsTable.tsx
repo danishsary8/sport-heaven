@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Archive, Download, Eye, EyeOff, ImageOff, PackagePlus, Trash2, X } from 'lucide-react';
+import { Archive, Download, Eye, EyeOff, ImageOff, MoreHorizontal, PackagePlus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
@@ -9,6 +9,7 @@ import { patch, put } from '../api';
 import type { AdminProductListRow } from '../types';
 import { usePriceRounding } from './usePriceRounding';
 import { RestockDialog } from './RestockDialog';
+import { BulkMoreSheet } from './BulkMoreSheet';
 
 type Status = AdminProductListRow['status'];
 
@@ -66,6 +67,7 @@ export function ProductsTable({ products }: { products: AdminProductListRow[] })
   // Deleting is for good, so it asks first. The server refuses products that have orders (archive those).
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [restockOpen, setRestockOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const deleteProducts = async (ids: string[]) => {
     setBusy('bulk');
     const results = await Promise.allSettled(ids.map((id) => apiFetch(`/v1/admin/products/${id}`, { method: 'DELETE' })));
@@ -244,6 +246,10 @@ export function ProductsTable({ products }: { products: AdminProductListRow[] })
               Set price
             </Button>
           </form>
+          <Button size="sm" variant="ghost" className="text-paper hover:bg-paper/10" disabled={busy !== null} onClick={() => setMoreOpen(true)}>
+            <MoreHorizontal className="size-4" aria-hidden />
+            Sale, move, labels
+          </Button>
           <Button size="sm" variant="ghost" className="text-[#FF8A80] hover:bg-[#FF8A80]/15" disabled={busy !== null} onClick={() => setConfirmDelete(true)}>
             <Trash2 className="size-4" aria-hidden />
             Delete
@@ -253,6 +259,16 @@ export function ProductsTable({ products }: { products: AdminProductListRow[] })
           </button>
         </section>
       )}
+      <BulkMoreSheet
+        open={moreOpen}
+        ids={[...selected]}
+        onClose={() => setMoreOpen(false)}
+        onDone={() => {
+          setMoreOpen(false);
+          setSelected(new Set());
+          void refresh();
+        }}
+      />
       <RestockDialog
         open={restockOpen}
         productIds={[...selected]}

@@ -50,6 +50,8 @@ export interface AdminOrderEvent {
 }
 export interface AdminOrderDetail {
   order: OrderView;
+  /** The customer's profile, when the order belongs to (or matches the phone of) an account. */
+  customerId?: string | null;
   needsRefund: boolean;
   events: AdminOrderEvent[];
   payments: { attempt: number; method: string; status: string; amountCents: number; tranId: string; createdAt: string; updatedAt: string }[];
