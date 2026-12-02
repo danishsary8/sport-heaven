@@ -79,7 +79,7 @@ export function AdminLayout() {
           <Wordmark />
           <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-semibold', admin ? 'bg-obsidian text-paper' : 'bg-cobalt/10 text-cobalt')}>{admin ? 'Admin' : 'Staff'}</span>
         </div>
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:px-3 lg:pb-4 lg:pt-2">
+        <nav aria-label="Admin" className="relative flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:px-3 lg:pb-4 lg:pt-2">
           {groups.map((g) => (
             <div key={g.title} className="flex shrink-0 items-center gap-1 lg:flex-col lg:items-stretch">
               <h2 className="sr-only lg:not-sr-only lg:px-3 lg:pb-1 lg:text-xs lg:font-semibold lg:text-graphite">{g.title}</h2>
