@@ -19,6 +19,10 @@ export interface AuthAdapter {
   /** Creates the account, sets the name and sends a verification email. */
   emailRegister(name: string, email: string, password: string): Promise<void>;
   sendPasswordReset(email: string): Promise<void>;
+  /** Sends the signed-in person's email verification link again. */
+  resendVerification(): Promise<void>;
+  /** True when the signed-in person's email is confirmed (or they signed in without an email). */
+  emailVerified(): Promise<boolean>;
   /** Present only when Facebook sign-in is set up (VITE_AUTH_FACEBOOK=true). */
   facebook?(): Promise<void>;
   linkPhone?(e164: string, recaptchaContainerId: string): Promise<PhoneConfirmation>;

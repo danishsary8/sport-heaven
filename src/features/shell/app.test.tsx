@@ -62,7 +62,7 @@ describe('home-screen app', () => {
     expect(within(tabs).getByRole('link', { name: 'Shop' })).toHaveAttribute('href', '/shop');
     expect(within(tabs).getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search');
     // The header leaves search, account and bag to the tabs.
-    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' }).closest('div')).toHaveClass('max-lg:hidden');
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: 'Your account' }).closest('div.ml-auto')).toHaveClass('max-lg:hidden');
     // Opened straight on this page: back goes to the page above it.
     fireEvent.click(back);
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));

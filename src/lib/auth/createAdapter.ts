@@ -21,6 +21,8 @@ function unconfiguredAdapter(): AuthAdapter {
     emailSignIn: refuse,
     emailRegister: refuse,
     sendPasswordReset: refuse,
+    resendVerification: refuse,
+    emailVerified: async () => false,
   };
 }
 

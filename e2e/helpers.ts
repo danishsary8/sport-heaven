@@ -17,7 +17,8 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 /** Signs in through the real page with the test code (e2e builds only). Ends on the page sign-in returns to. */
 export async function signIn(page: Page, phone: string, from?: string): Promise<void> {
   if (from) await page.goto(from);
-  await page.getByRole('link', { name: 'Sign in' }).first().click();
+  await page.getByRole('banner').getByRole('button', { name: 'Your account' }).click();
+  await page.getByRole('button', { name: 'Sign in / Register' }).click();
   await page.getByRole('tab', { name: 'Phone' }).click();
   await page.getByLabel('Phone number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
