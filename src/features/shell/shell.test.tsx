@@ -120,7 +120,7 @@ describe('app shell', () => {
 describe('account menu', () => {
   it('welcomes a guest and sends them to sign in or register', async () => {
     const { router } = renderRoutes(routes, '/shop');
-    fireEvent.click(await screen.findByRole('button', { name: 'Account menu' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Your account' }));
     const panel = screen.getByRole('region', { name: 'Sign in' });
     expect(within(panel).getByText('Welcome to Sport Heaven')).toBeTruthy();
     expect(within(panel).getByText('Order history')).toBeTruthy();
@@ -133,7 +133,7 @@ describe('account menu', () => {
 
   it('closes on Escape and gives focus back to the icon', async () => {
     renderRoutes(routes, '/shop');
-    const icon = await screen.findByRole('button', { name: 'Account menu' });
+    const icon = await screen.findByRole('button', { name: 'Your account' });
     fireEvent.click(icon);
     expect(icon).toHaveAttribute('aria-expanded', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
@@ -144,7 +144,7 @@ describe('account menu', () => {
   it('lets a member sign out from the menu', async () => {
     server.use(http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor({ ...MEMBER, fullName: 'Sok Dara' }))));
     const { router } = renderRoutes(routes, '/help', { signedIn: true });
-    const icon = await screen.findByRole('button', { name: 'Account menu' });
+    const icon = await screen.findByRole('button', { name: 'Your account' });
     // The green dot shows once the session is ready.
     await waitFor(() => expect(icon.querySelector('.bg-success')).not.toBeNull());
     fireEvent.click(icon);
@@ -154,8 +154,8 @@ describe('account menu', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     // Signed out: the same icon now opens the guest welcome.
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Account menu' }).querySelector('.bg-success')).toBeNull());
-    const again = screen.getByRole('button', { name: 'Account menu' });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Your account' }).querySelector('.bg-success')).toBeNull());
+    const again = screen.getByRole('button', { name: 'Your account' });
     if (again.getAttribute('aria-expanded') !== 'true') fireEvent.click(again);
     expect(await screen.findByText('Welcome to Sport Heaven', {}, { timeout: 3000 })).toBeTruthy();
   });

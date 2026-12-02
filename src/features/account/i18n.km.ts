@@ -197,7 +197,7 @@ export const accountKm: Record<keyof typeof accountEn, string> = {
   'signIn.resent': 'បានផ្ញើម្តងទៀត។ វាអាចចំណាយពេលមួយនាទី។',
   'signIn.continue': 'បន្ត',
   'signIn.matchOk': 'ពាក្យសម្ងាត់ដូចគ្នា។',
-  'acctMenu.label': 'ម៉ឺនុយគណនី',
+  'acctMenu.label': 'គណនីរបស់អ្នក',
   'acctMenu.welcome': 'សូមស្វាគមន៍មកកាន់ Sport Heaven',
   'acctMenu.join': 'ចូលរួមជាមួយយើងឥឡូវនេះ',
   'acctMenu.joinBody': 'ទទួលពិន្ទុរាល់ការបញ្ជាទិញ រក្សាទុកអាសយដ្ឋាន និងតាមដានទំនិញរបស់អ្នក។',

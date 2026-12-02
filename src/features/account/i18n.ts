@@ -193,7 +193,7 @@ export const accountEn = {
   'signIn.resent': 'Sent again. It can take a minute to arrive.',
   'signIn.continue': 'Continue',
   'signIn.matchOk': 'Passwords match.',
-  'acctMenu.label': 'Account menu',
+  'acctMenu.label': 'Your account',
   'acctMenu.welcome': 'Welcome to Sport Heaven',
   'acctMenu.join': 'Join us now',
   'acctMenu.joinBody': 'Earn points on every order, save addresses and track your kit.',
