@@ -18,6 +18,9 @@ function unconfiguredAdapter(): AuthAdapter {
     signOut: async () => {},
     startPhone: refuse,
     google: refuse,
+    emailSignIn: refuse,
+    emailRegister: refuse,
+    sendPasswordReset: refuse,
   };
 }
 
@@ -36,5 +39,5 @@ export function createAuthAdapter(env: Env = import.meta.env): AuthAdapter {
     authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
     projectId: env.VITE_FIREBASE_PROJECT_ID as string | undefined,
     appId: env.VITE_FIREBASE_APP_ID as string | undefined,
-  });
+  }, { facebook: env.VITE_AUTH_FACEBOOK === 'true' });
 }

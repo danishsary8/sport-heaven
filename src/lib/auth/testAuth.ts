@@ -37,6 +37,17 @@ export function createTestAdapter(): AuthAdapter {
       };
     },
     google: notReal,
+    /** Test builds: any email signs in with the password "password1". */
+    async emailSignIn(email: string, password: string) {
+      if (password !== 'password1') throw new Error('auth/invalid-credential');
+      token = `test:email-${email.replace(/\W/g, '')}:-:${email}`;
+      emit();
+    },
+    async emailRegister(_name: string, email: string) {
+      token = `test:email-${email.replace(/\W/g, '')}:-:${email}`;
+      emit();
+    },
+    async sendPasswordReset() {},
     async testSignIn(t: string) {
       token = t;
       emit();

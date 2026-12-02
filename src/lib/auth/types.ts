@@ -14,6 +14,13 @@ export interface AuthAdapter {
   signOut(): Promise<void>;
   startPhone(e164: string, recaptchaContainerId: string): Promise<PhoneConfirmation>;
   google(): Promise<void>;
+  /** Email and password (free on Firebase, unlike SMS). */
+  emailSignIn(email: string, password: string): Promise<void>;
+  /** Creates the account, sets the name and sends a verification email. */
+  emailRegister(name: string, email: string, password: string): Promise<void>;
+  sendPasswordReset(email: string): Promise<void>;
+  /** Present only when Facebook sign-in is set up (VITE_AUTH_FACEBOOK=true). */
+  facebook?(): Promise<void>;
   linkPhone?(e164: string, recaptchaContainerId: string): Promise<PhoneConfirmation>;
   /** End-to-end tests only; present only when VITE_AUTH_TEST_MODE=true at build time. */
   testSignIn?(token: string): Promise<void>;

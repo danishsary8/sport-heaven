@@ -39,6 +39,45 @@ async function signInWithPhone(code = '123456') {
 }
 
 describe('sign in', () => {
+  it('signs in with email and password from the Email tab', async () => {
+    const { router } = renderRoutes(routes, '/sign-in', { state: { from: '/checkout' } });
+    fireEvent.click(await screen.findByRole('tab', { name: 'Email' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nope' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText('Enter an email like name@example.com.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'dara@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/checkout'));
+    expect(auths[0]).toBe('Bearer test:email-daraexamplecom:-:dara@example.com');
+  });
+
+  it('says when the password is wrong, and offers reset and register', async () => {
+    renderRoutes(routes, '/sign-in');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Email' }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'dara@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/don't match/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot your password?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
+    expect(await screen.findByText('Check dara@example.com for a link to reset your password.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByRole('heading', { name: 'Create your account' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Dara' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText('Use a password with at least 8 characters.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'longenough' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() => expect(auths).toHaveLength(1));
+  });
+
   it('signs in with a phone code and returns to where the shopper came from', async () => {
     const { router } = renderRoutes(routes, '/sign-in', { state: { from: '/checkout' } });
     await signInWithPhone();
