@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORT_TEMPLATE, checkImport, parseCsv, planImport } from './productImport';
+import { IMPORT_TEMPLATE, checkImport, parseCsv, planImport } from './productImportData';
 
 const BRANDS = [{ id: 'b1', slug: 'adidas', name: 'Adidas' }];
 const CATEGORIES = [{ id: 'c1', slug: 'boots', nameI18n: { en: 'Football Boots' } }];

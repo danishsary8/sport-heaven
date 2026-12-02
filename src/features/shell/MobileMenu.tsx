@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useI18n } from '../../lib/i18n';
 import { Picture, Sheet, Skeleton, cx } from '../../ui';
 import { useFilters, useMenu } from '../catalog/api';
-import { buildMegaMenu, inTopMenu } from './megaMenu';
+import { buildMegaMenu, inTopMenu } from './megaMenuData';
 import { LangSwitch } from './LangSwitch';
 
 export function MobileMenu({ open, onClose }: { open: boolean; onClose(): void }) {

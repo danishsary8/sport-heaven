@@ -114,6 +114,8 @@ The dev server proxies `/v1` to the API on `localhost:3000`, so the shop and API
 | `npm run typecheck` · `npm run lint` | Type and lint checks |
 | `npm run build` | Production build into `dist/`, with a bundle-size check |
 
+Use Node.js 24. Browser tests need Chromium (`npx playwright install chromium`), a sibling `sport-backend` checkout with dependencies installed, and a local PostgreSQL test server. The runner recreates `sport_e2e` on that server. If the default connection does not work, set `E2E_PG_ADMIN_URL` for `postgres` and `E2E_DATABASE_URL` for `sport_e2e` on the same loopback host and port.
+
 ## Project layout
 
 ```

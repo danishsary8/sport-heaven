@@ -4,6 +4,7 @@
 .claude/
 .env
 .env.*
+!.env.e2e
 coverage
 dist
 node_modules

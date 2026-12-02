@@ -5,7 +5,7 @@ import { Picture, cx } from '../../ui';
 import { useFilters, useMenu } from '../catalog/api';
 import { useQueries } from '@tanstack/react-query';
 import { apiFetch } from '../../lib/api';
-import { buildMegaMenu, type MenuTile } from './megaMenu';
+import { buildMegaMenu, type MenuTile } from './megaMenuData';
 import type { ProductList } from '../catalog/api';
 
 /**
