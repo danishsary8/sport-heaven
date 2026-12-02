@@ -13,6 +13,7 @@ test('a member gets their guest bag, orders to a saved address and returns an it
 
   // Sign in: the guest bag is merged.
   await page.getByRole('banner').getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('tab', { name: 'Phone' }).click();
   await page.getByLabel('Phone number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('6-digit code').fill('123456');

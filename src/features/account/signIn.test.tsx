@@ -32,6 +32,7 @@ beforeEach(() => {
 });
 
 async function signInWithPhone(code = '123456') {
+  fireEvent.click(await screen.findByRole('tab', { name: 'Phone' }));
   fireEvent.change(await screen.findByLabelText('Phone number'), { target: { value: '012 345 678' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
   fireEvent.change(await screen.findByLabelText('6-digit code'), { target: { value: code } });
@@ -41,12 +42,14 @@ async function signInWithPhone(code = '123456') {
 describe('sign in', () => {
   it('signs in with email and password from the Email tab', async () => {
     const { router } = renderRoutes(routes, '/sign-in', { state: { from: '/checkout' } });
-    fireEvent.click(await screen.findByRole('tab', { name: 'Email' }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'nope' } });
+    expect(await screen.findByRole('tab', { name: 'Email' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Continue with Google' })).toHaveTextContent('Continue with Google');
+    expect(screen.queryByRole('button', { name: /Facebook/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'nope' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText('Enter an email like name@example.com.')).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'dara@example.com' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
     expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -57,7 +60,7 @@ describe('sign in', () => {
   it('says when the password is wrong, and offers reset and register', async () => {
     renderRoutes(routes, '/sign-in');
     fireEvent.click(await screen.findByRole('tab', { name: 'Email' }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'dara@example.com' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong' } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText(/don't match/)).toBeTruthy();

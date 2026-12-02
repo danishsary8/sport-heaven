@@ -35,7 +35,7 @@ describe('home page', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Wear your nation' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Go to slide 7' }));
     expect(screen.getByRole('heading', { name: 'Matchday gear for Phnom Penh' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Shop new arrivals' })).toHaveAttribute('href', '/collections/new-arrivals');
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Shop new arrivals' })).toHaveAttribute('href', '/collections/new-arrivals');
 
     const rail = await screen.findByRole('region', { name: 'New arrivals' });
     expect(within(rail).getByRole('link', { name: /Product 2/ })).toHaveAttribute('href', '/p/product-2');

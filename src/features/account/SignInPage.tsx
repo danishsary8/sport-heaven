@@ -1,5 +1,5 @@
 import { ArrowLeft, CircleAlert, Eye, EyeOff, ShieldCheck } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth, type PhoneConfirmation } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -42,8 +42,9 @@ export function SignInPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [confirmation, setConfirmation] = useState<PhoneConfirmation | null>(null);
-  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | 'facebook' | 'email' | null>(null);
-  const [tab, setTab] = useState<Tab>(PHONE_ON ? 'phone' : 'email');
+  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | 'email' | null>(null);
+  const [tab, setTab] = useState<Tab>('email');
+  const tabId = useId();
   const [mode, setMode] = useState<EmailMode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -125,12 +126,11 @@ export function SignInPage() {
     setPassword('');
   };
 
-  const social = async (which: 'google' | 'facebook') => {
+  const signInWithGoogle = async () => {
     setError(null);
-    setBusy(which);
+    setBusy('google');
     try {
-      if (which === 'facebook') await adapter.facebook?.();
-      else await adapter.google();
+      await adapter.google();
       setSignedIn(true);
     } catch (err) {
       setError(friendly(err, t));
@@ -140,27 +140,26 @@ export function SignInPage() {
   };
 
   return (
-    <div className="grid min-h-dvh bg-paper lg:h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:overflow-hidden">
+    <main className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <Seo title={t('signIn.title')} noindex />
-      <section className="flex min-h-dvh flex-col px-5 pb-8 pt-4 sm:px-8 lg:min-h-0 lg:overflow-y-auto lg:px-12 lg:pb-6 lg:pt-5">
-        <div className="flex items-center justify-between">
+      <section aria-labelledby="sign-in-heading" className="flex min-w-0 flex-col px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:px-8 lg:min-h-dvh lg:px-12 lg:pt-7">
+        <div className="grid grid-cols-[2.75rem_1fr_2.75rem] items-center justify-items-center">
           <button
             type="button"
-            onClick={() => (window.history.length > 1 ? void navigate(-1) : void navigate('/'))}
+            onClick={() => (location.key !== 'default' && window.history.state?.idx > 0 ? void navigate(-1) : void navigate('/'))}
             aria-label={t('signIn.backToShop')}
-            className="-ml-2 grid size-10 place-items-center rounded-full text-obsidian transition-colors hover:bg-stone"
+            className="grid size-11 place-items-center justify-self-start rounded-full text-obsidian transition-colors hover:bg-stone active:bg-stone"
           >
             <ArrowLeft className="size-6" aria-hidden />
           </button>
           <Wordmark />
-          <span aria-hidden className="size-10" />
         </div>
 
-        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-6 lg:py-4">
-        <h1 className="font-sans text-[34px] font-bold leading-tight tracking-[-0.01em] text-obsidian sm:text-[40px]">
+        <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center pt-7 sm:py-10 lg:py-8">
+        <h1 id="sign-in-heading" className="text-balance font-sans text-[clamp(1.75rem,5vw,2.625rem)] font-bold leading-tight tracking-[-0.025em] text-obsidian">
           {mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
         </h1>
-        <p className="mt-2 text-[16px] text-graphite">{mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
+        <p className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite sm:text-base">{mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
 
         {error && (
           <p role="alert" className="mt-6 flex gap-2.5 rounded-[10px] bg-vermilion/[0.07] px-3.5 py-3 text-[15px] font-medium text-vermilion">
@@ -170,22 +169,37 @@ export function SignInPage() {
         )}
 
         {PHONE_ON && mode === 'signin' && (
-          <div role="tablist" aria-label={t('signIn.title')} className="mx-auto mt-7 grid w-full max-w-[300px] grid-cols-2">
-            {(['phone', 'email'] as const).map((k) => (
+          <div role="tablist" aria-label={t('signIn.title')} className="mt-5 grid grid-cols-2 rounded-lg border border-stone bg-chalk p-1">
+            {(['email', 'phone'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
                 role="tab"
+                id={`${tabId}-${k}`}
+                aria-controls={`${tabId}-${k}-panel`}
                 aria-selected={tab === k}
+                tabIndex={tab === k ? 0 : -1}
                 onClick={() => (setTab(k), setError(null))}
-                className={cx('border-b-2 pb-2.5 text-[17px] font-semibold transition-colors', tab === k ? 'border-obsidian text-obsidian' : 'border-transparent text-graphite hover:text-obsidian')}
+                onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'email' : event.key === 'End' ? 'phone' : k === 'email' ? 'phone' : 'email';
+                  setTab(next);
+                  setError(null);
+                  document.getElementById(`${tabId}-${next}`)?.focus();
+                }}
+                className={cx('min-h-11 rounded-md px-2 text-sm font-semibold transition-colors', tab === k ? 'bg-obsidian text-white' : 'text-graphite hover:bg-stone hover:text-obsidian')}
               >
                 {t(k === 'phone' ? 'signIn.tabPhone' : 'signIn.tabEmail')}
               </button>
             ))}
           </div>
         )}
+        {PHONE_ON && mode === 'signin' && (['email', 'phone'] as const).filter((k) => k !== tab).map((k) => (
+          <div key={k} id={`${tabId}-${k}-panel`} role="tabpanel" aria-labelledby={`${tabId}-${k}`} hidden />
+        ))}
 
+        <div id={`${tabId}-${tab}-panel`} role={PHONE_ON && mode === 'signin' ? 'tabpanel' : undefined} aria-labelledby={PHONE_ON && mode === 'signin' ? `${tabId}-${tab}` : undefined}>
         {tab === 'phone' && !confirmation && (
           <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-4">
             <PhoneField value={phone} onChange={setPhone} invalid={!!error && error === t('signIn.err.phone')} />
@@ -237,7 +251,7 @@ export function SignInPage() {
                   />
                 )}
                 {mode === 'signin' && (
-                  <button type="button" onClick={() => goMode('reset')} className="-mt-1 self-end text-sm font-semibold text-vermilion underline-offset-4 hover:underline">
+                  <button type="button" onClick={() => goMode('reset')} className="-my-2.5 inline-flex min-h-11 items-center self-end text-sm font-semibold text-obsidian underline decoration-stone underline-offset-4 hover:decoration-current">
                     {t('signIn.forgot')}
                   </button>
                 )}
@@ -254,16 +268,22 @@ export function SignInPage() {
           </form>
         )}
         <div id="recaptcha" />
+        </div>
 
-        <div className="my-5 flex items-center gap-4 text-sm uppercase tracking-[0.08em] text-graphite">
-          <span className="h-px flex-1 bg-[#DEDAD0]" />
-          {t('signIn.or')}
-          <span className="h-px flex-1 bg-[#DEDAD0]" />
-        </div>
-        <div className="flex justify-center gap-4">
-          <SocialButton onClick={() => void social('google')} busy={busy === 'google'} icon={<GoogleMark className="size-6" />} label={t('signIn.google')} />
-          {adapter.facebook && <SocialButton onClick={() => void social('facebook')} busy={busy === 'facebook'} icon={<FacebookMark className="size-6" />} label={t('signIn.continueFacebook')} />}
-        </div>
+        {mode !== 'reset' && (
+          <>
+            <div className="my-4 flex items-center gap-3 text-xs font-medium uppercase tracking-widest text-graphite" aria-hidden>
+              <span className="h-px flex-1 bg-stone" />
+              {t('signIn.or')}
+              <span className="h-px flex-1 bg-stone" />
+            </div>
+            <button type="button" onClick={() => void signInWithGoogle()} disabled={busy !== null} aria-busy={busy === 'google' || undefined}
+              className="grid min-h-[50px] w-full grid-cols-[1.5rem_1fr_1.5rem] items-center gap-3 rounded-lg border border-graphite/45 bg-white px-4 py-2 text-sm font-semibold text-obsidian shadow-sm transition-colors hover:bg-chalk active:bg-stone disabled:opacity-60 sm:text-base">
+              {busy === 'google' ? <span aria-hidden className="mx-auto size-5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" /> : <GoogleMark className="mx-auto size-5" />}
+              <span>{t('signIn.google')}</span>
+            </button>
+          </>
+        )}
 
         {tab === 'email' && mode !== 'reset' && (
           <p className="mt-5 text-center text-[15px]">
@@ -288,14 +308,14 @@ export function SignInPage() {
           </Link>
         )}
         </div>
-        <p className="mx-auto flex max-w-[480px] items-start gap-2 text-xs leading-relaxed text-graphite [@media(max-height:760px)]:hidden">
+        {tab === 'phone' && <p className="mx-auto mt-4 flex max-w-[460px] items-start gap-2 text-xs leading-relaxed text-graphite">
           <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {t('signIn.why')}
-        </p>
+        </p>}
       </section>
 
       {/* Desktop: the photo fills the right half, edge to edge. */}
-      <div aria-hidden className="relative hidden bg-obsidian lg:block">
+      <div aria-hidden className="sticky top-0 hidden h-dvh overflow-hidden bg-obsidian lg:block">
         <Picture src={SIGN_IN_PHOTO} alt="" sizes="50vw" width={1440} height={1920} className="absolute inset-0" imgClassName="object-[50%_58%]" />
         <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(14_17_19/0.55)_0%,transparent_35%)]" />
         <div className="absolute inset-x-10 bottom-9 text-paper">
@@ -303,7 +323,7 @@ export function SignInPage() {
           <p className="max-w-[20ch] font-display text-[40px] font-bold leading-[0.95]">{t('signIn.panelTitle')}</p>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -433,31 +453,5 @@ function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: 
       </div>
       {hint && <p className="text-sm text-graphite">{hint}</p>}
     </div>
-  );
-}
-
-/** A square icon button, as on most shop sign-in pages; the label is spoken and shown on hover. */
-function SocialButton({ onClick, busy, icon, label }: { onClick(): void; busy: boolean; icon: ReactNode; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      aria-busy={busy || undefined}
-      aria-label={label}
-      title={label}
-      className="grid size-[60px] place-items-center rounded-[10px] border border-[#E2DED5] bg-white shadow-[0_2px_8px_-2px_rgb(14_17_19/0.12)] transition-[border-color,box-shadow,transform] hover:border-[#A29E94] hover:shadow-[0_8px_18px_-8px_rgb(14_17_19/0.35)] active:scale-[0.97] disabled:opacity-60"
-    >
-      {busy ? <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : icon}
-    </button>
-  );
-}
-
-function FacebookMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden className={className}>
-      <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z" />
-      <path fill="#fff" d="m16.67 15.56.53-3.49h-3.33V9.82c0-.96.46-1.89 1.95-1.89h1.51V4.96s-1.37-.24-2.68-.24c-2.74 0-4.53 1.67-4.53 4.69v2.66H7.08v3.49h3.05V24a12.2 12.2 0 0 0 3.74 0v-8.44h2.8Z" />
-    </svg>
   );
 }
