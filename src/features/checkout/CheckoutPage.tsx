@@ -17,6 +17,7 @@ import { AddressFields } from './AddressFields';
 import { EMPTY_ADDRESS, looksLikePhone, type AddressDraft } from './address';
 import { usePlaceOrder, useQuote, type OrderBody, type Quote, type QuoteBody } from './api';
 import { saveOrderAccess } from './orderAccess';
+import { creditFor, useStoreCredit } from '../credit/api';
 
 type Method = OrderBody['paymentMethod'];
 type Channel = OrderBody['contact']['channel'];
@@ -55,6 +56,8 @@ export function CheckoutPage() {
 function CheckoutForm({ cart }: { cart: Cart }) {
   const { t, lang } = useI18n();
   const { status, user } = useAuth();
+  const credit = useStoreCredit();
+  const [useCredit, setUseCredit] = useState(true);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const addresses = useAddresses();
@@ -95,6 +98,10 @@ function CheckoutForm({ cart }: { cart: Cart }) {
       : { fulfillment, ...(provinceCode ? { provinceCode } : {}), ...(shippingMethodId ? { shippingMethodId } : {}) };
   const quote = useQuote(quoteBody);
   const q: Quote | undefined = quote.data;
+  // Store credit comes off the final total, so it shows once delivery is chosen and the quote is in.
+  const balanceCents = credit.data?.balanceCents ?? 0;
+  const totalBeforeCredit = q?.cart.pricing.totalCents ?? 0;
+  const creditCents = useCredit && q && (fulfillment === 'pickup' || !!shippingMethodId) ? creditFor(balanceCents, totalBeforeCredit) : 0;
 
   const available = (q?.shippingOptions ?? []).filter((o) => o.available);
   // Keep choices valid when the options change (province or fulfilment changed).
@@ -150,6 +157,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
       fulfillment,
       paymentMethod: paymentMethod as Method,
       acceptTerms: true,
+      ...(creditCents > 0 ? { useStoreCredit: true } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
     };
     if (fulfillment === 'pickup') body.pickupBranchId = pickupBranchId;
@@ -400,7 +408,16 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             ))}
           </ul>
           <PromoField cart={q?.cart ?? cart} />
-          <Totals quote={q} cart={cart} known={fulfillment === 'pickup' || !!shippingMethodId} />
+          {balanceCents > 0 && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-[10px] border border-success/30 bg-success/[0.06] p-3 text-[15px]">
+              <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-obsidian" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} />
+              <span>
+                <span className="font-semibold">{t('co.useCredit', { amount: formatUsd(balanceCents) })}</span>
+                {creditCents > 0 && creditCents === totalBeforeCredit && <span className="block text-sm text-graphite">{t('co.creditCovers')}</span>}
+              </span>
+            </label>
+          )}
+          <Totals quote={q} cart={cart} known={fulfillment === 'pickup' || !!shippingMethodId} creditCents={creditCents} />
           <label data-field="acceptTerms" className={cx('flex cursor-pointer items-start gap-3 rounded-[10px] p-3 text-[15px] transition-colors', errors.acceptTerms ? 'bg-vermilion/[0.07]' : 'bg-paper')}>
             <input id="acceptTerms" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-obsidian" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={errors.acceptTerms ? true : undefined} />
             <span>
@@ -425,7 +442,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   );
 }
 
-function Totals({ quote, cart, known }: { quote: Quote | undefined; cart: Cart; known: boolean }) {
+function Totals({ quote, cart, known, creditCents = 0 }: { quote: Quote | undefined; cart: Cart; known: boolean; creditCents?: number }) {
   const { t, lang } = useI18n();
   const p = quote?.cart.pricing ?? cart.pricing;
   const { itemsCents, printingCents } = bagParts((quote?.cart ?? cart).lines);
@@ -463,11 +480,19 @@ function Totals({ quote, cart, known }: { quote: Quote | undefined; cart: Cart; 
           )}
         </dd>
       </div>
+      {creditCents > 0 && (
+        <div className="flex justify-between text-success">
+          <dt>{t('co.credit')}</dt>
+          <dd className="tabular">−{formatUsd(creditCents)}</dd>
+        </div>
+      )}
       <div className="mt-2 flex items-baseline justify-between border-t border-dashed border-[#C9C5BB] pt-3">
         <dt className="text-[15px] font-semibold">{known && quote ? t('co.total') : t('bag.total')}</dt>
         <dd className="text-right">
-          <span className="tabular block font-display text-[34px] font-bold leading-none">{formatUsd(p.totalCents)}</span>
-          {known && quote && p.totalKhr > 0 && <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(p.totalKhr, lang)}</span>}
+          <span className="tabular block font-display text-[34px] font-bold leading-none">{formatUsd(p.totalCents - creditCents)}</span>
+          {known && quote && p.totalKhr > 0 && p.totalCents - creditCents > 0 && (
+            <span className="tabular mt-1 block text-sm text-graphite">{formatKhr(creditCents ? Math.round((p.totalKhr * (p.totalCents - creditCents)) / p.totalCents / 100) * 100 : p.totalKhr, lang)}</span>
+          )}
         </dd>
       </div>
     </dl>

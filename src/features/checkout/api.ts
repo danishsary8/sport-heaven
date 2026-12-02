@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 
@@ -22,7 +22,10 @@ export function useQuote(body: QuoteBody | null) {
 
 export function usePlaceOrder() {
   const { lang } = useI18n();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ body, key }: { body: OrderBody; key: string }) => apiFetch<OrderResponse>('/v1/orders', { method: 'POST', body: { ...body, lang }, headers: { 'idempotency-key': key } }),
+    // Spending store credit changes the balance shown elsewhere.
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ['me', 'credit'] }),
   });
 }

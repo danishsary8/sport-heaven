@@ -2903,6 +2903,7 @@ export interface paths {
                         /** @enum {string} */
                         paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                         note?: string;
+                        useStoreCredit?: boolean;
                         /** @constant */
                         acceptTerms: true;
                         /**
@@ -2962,6 +2963,7 @@ export interface paths {
                                     merchandiseCents: number;
                                     discountCents: number;
                                     shippingCents: number;
+                                    creditCents: number;
                                     totalCents: number;
                                     totalKhr: number;
                                     discounts: {
@@ -3150,6 +3152,7 @@ export interface paths {
                                     merchandiseCents: number;
                                     discountCents: number;
                                     shippingCents: number;
+                                    creditCents: number;
                                     totalCents: number;
                                     totalKhr: number;
                                     discounts: {
@@ -3529,6 +3532,7 @@ export interface paths {
                                     merchandiseCents: number;
                                     discountCents: number;
                                     shippingCents: number;
+                                    creditCents: number;
                                     totalCents: number;
                                     totalKhr: number;
                                     discounts: {
@@ -3719,6 +3723,7 @@ export interface paths {
                                     merchandiseCents: number;
                                     discountCents: number;
                                     shippingCents: number;
+                                    creditCents: number;
                                     totalCents: number;
                                     totalKhr: number;
                                     discounts: {
@@ -3937,6 +3942,7 @@ export interface paths {
                                     merchandiseCents: number;
                                     discountCents: number;
                                     shippingCents: number;
+                                    creditCents: number;
                                     totalCents: number;
                                     totalKhr: number;
                                     discounts: {

@@ -36,6 +36,8 @@ beforeEach(() => {
     http.get(`${API}/v1/admin/customers/u1`, () => HttpResponse.json(PROFILE)),
     http.post(`${API}/v1/admin/customers/u1/notes`, rec(201)),
     http.patch(`${API}/v1/admin/customers/u1/notes/:id`, rec()),
+    http.get(`${API}/v1/admin/customers/u1/credit`, () => HttpResponse.json({ balanceCents: 1500, history: [{ id: 1, deltaCents: 1500, label: 'Return', note: 'Return RMA-1', orderNumber: null, createdAt: '2026-11-21T00:00:00Z' }] })),
+    http.post(`${API}/v1/admin/customers/u1/credit`, rec()),
   );
 });
 
@@ -65,5 +67,26 @@ describe('admin customer profile', () => {
     fireEvent.change(screen.getByLabelText('New note'), { target: { value: 'Wears EU 42' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
     await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/v1/admin/customers/u1/notes', body: { body: 'Wears EU 42' } }));
+  });
+
+  it('shows store credit; only admins can change it, with a reason', async () => {
+    server.use(...adminBase('admin'));
+    renderRoutes(routes, '/admin/customers/u1', { signedIn: true });
+    const card = (await screen.findByRole('heading', { name: 'Store credit' })).closest('section')!;
+    expect(await within(card).findByText('$15.00')).toBeTruthy();
+    expect(within(card).getByText('+$15.00')).toBeTruthy();
+    fireEvent.change(within(card).getByLabelText(/Add credit/), { target: { value: '-5' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Save credit' }));
+    expect(await within(card).findByText(/Say why/)).toBeTruthy();
+    fireEvent.change(within(card).getByLabelText('Reason'), { target: { value: 'Mistake' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Save credit' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/v1/admin/customers/u1/credit', body: { deltaCents: -500, note: 'Mistake' } }));
+  });
+
+  it('staff see the credit but cannot change it', async () => {
+    renderRoutes(routes, '/admin/customers/u1', { signedIn: true });
+    const card = (await screen.findByRole('heading', { name: 'Store credit' })).closest('section')!;
+    expect(await within(card).findByText('$15.00')).toBeTruthy();
+    expect(within(card).queryByRole('button', { name: 'Save credit' })).toBeNull();
   });
 });

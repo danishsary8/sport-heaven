@@ -1,7 +1,8 @@
+import { useStoreCredit } from '../../credit/api';
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../../../lib/auth';
-import { useI18n } from '../../../lib/i18n';
+import { formatUsd, useI18n } from '../../../lib/i18n';
 import { PageTitle, Seo, Skeleton } from '../../../ui';
 import { OrderList } from '../OrderRow';
 import { ACCOUNT_LINKS, useSignOutHome } from '../accountNav';
@@ -12,6 +13,7 @@ export function OverviewPage() {
   const { t } = useI18n();
   const { user } = useAuth();
   const loyalty = useLoyalty();
+  const credit = useStoreCredit();
   const orders = useMyOrders();
   const signOut = useSignOutHome();
   const first = (user?.fullName ?? '').trim().split(/\s+/)[0];
@@ -28,6 +30,15 @@ export function OverviewPage() {
         </p>
       )}
       {loyalty.data ? <TierCard loyalty={loyalty.data} compact /> : <Skeleton className="h-32 w-full" />}
+      {credit.data && (
+        <section aria-labelledby="credit" className="rounded-[12px] border border-stone p-5">
+          <h2 id="credit" className="text-sm font-semibold text-graphite">
+            {t('acc.credit')}
+          </h2>
+          <p className="mt-1 font-display text-4xl font-bold tabular">{formatUsd(credit.data.balanceCents)}</p>
+          <p className="mt-1 text-[15px] text-graphite">{credit.data.balanceCents > 0 ? t('acc.creditBody') : t('acc.creditEmpty')}</p>
+        </section>
+      )}
       <section aria-labelledby="recent">
         <div className="mb-3 flex items-end justify-between">
           <h2 id="recent" className="font-display text-3xl font-bold">

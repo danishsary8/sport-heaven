@@ -229,6 +229,31 @@ describe('checkout', () => {
     expect(orders[0]!.body).toMatchObject({ addressId: ADDRESS.id, contact: { name: 'Dara Sok', phone: '+85512345678' } });
   });
 
+  it('lets a member spend store credit: the total drops, and it can be switched off', async () => {
+    server.use(
+      http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor())),
+      http.get(`${API}/v1/me/addresses`, () => HttpResponse.json({ addresses: [ADDRESS] })),
+      http.get(`${API}/v1/me/credit`, () => HttpResponse.json({ balanceCents: 2000, history: [] })),
+    );
+    renderRoutes(routes, '/checkout', { signedIn: true });
+    fireEvent.click(await screen.findByRole('radio', { name: /Phnom Penh rider/ }));
+    const summary = screen.getByRole('complementary', { name: 'Order summary' });
+    const box = await within(summary).findByRole('checkbox', { name: /Use my store credit \(\$20\.00\)/ });
+    expect(box).toBeChecked();
+    // $97.50 (items + delivery) less $20.00 credit.
+    expect(await within(summary).findByText('$77.50')).toBeTruthy();
+    expect(within(summary).getByText('−$20.00')).toBeTruthy();
+    fireEvent.click(box);
+    expect(await within(summary).findByText('$97.50')).toBeTruthy();
+    fireEvent.click(box);
+    expect(await within(summary).findByText('$77.50')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: /^KHQR/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the terms/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    await waitFor(() => expect(orders.length).toBe(1));
+    expect(orders[0]!.body).toMatchObject({ useStoreCredit: true });
+  });
+
   it('updates the totals when a promo code is applied at checkout', async () => {
     let promoOn = false;
     server.use(

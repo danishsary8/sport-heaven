@@ -87,6 +87,12 @@ export function OrderTotals({ pricing }: { pricing: OrderView['pricing'] }) {
         <dt>{t('bag.delivery')}</dt>
         <dd className="tabular">{pricing.shippingCents ? formatUsd(pricing.shippingCents) : <span className="font-semibold text-success">{t('bag.free')}</span>}</dd>
       </div>
+      {pricing.creditCents > 0 && (
+        <div className="flex justify-between text-success">
+          <dt>{t('co.credit')}</dt>
+          <dd className="tabular">−{formatUsd(pricing.creditCents)}</dd>
+        </div>
+      )}
       <div className="mt-2 flex items-baseline justify-between pt-1">
         <dt className="font-semibold">{t('co.total')}</dt>
         <dd className="text-right">
