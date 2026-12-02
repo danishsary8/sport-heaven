@@ -237,6 +237,11 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
               </a>
             )}
             <p className="text-graphite">Prefers {o.contact?.channel}</p>
+            {d.customerId && (
+              <Link to={`/admin/customers/${d.customerId}`} className="mt-1 inline-block font-semibold underline underline-offset-4">
+                View customer profile
+              </Link>
+            )}
             {o.note && <p className="mt-2 rounded bg-stone px-2 py-1">Customer note: {o.note}</p>}
           </section>
           <section>

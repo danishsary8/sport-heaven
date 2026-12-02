@@ -6,4 +6,5 @@ export { DeliveryPage, PromotionsPage, SettingsPage } from '../config/ConfigPage
 export { QuestionsPage, ReturnsPage, UsersPage } from '../people/PeoplePages';
 export { HomeEditorPage } from '../home/HomeEditorPage';
 export { TaxonomyPage } from '../taxonomy/TaxonomyPage';
+export { CustomerPage } from '../customers/CustomerPage';
 export { HealthPage, LogsPage } from '../logs/LogsPages';

@@ -96,7 +96,9 @@ function UserRow({ user }: { user: AdminUser }) {
     <li aria-label={label} className="rounded-[8px] border border-stone p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p>
-          <span className="font-semibold">{label}</span>
+          <Link to={`/admin/customers/${user.id}`} className="font-semibold underline-offset-4 hover:underline">
+            {label}
+          </Link>
           <span className="block text-sm text-graphite tabular">
             {[user.phone, user.email].filter((x) => x && x !== label).join(', ')}
             {user.phone && !user.phoneVerified && ' (not verified)'}

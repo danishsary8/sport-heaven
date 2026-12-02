@@ -16,6 +16,7 @@ const NewProductPage = page('NewProductPage');
 const PromotionsPage = page('PromotionsPage');
 const HomeEditorPage = page('HomeEditorPage');
 const TaxonomyPage = page('TaxonomyPage');
+const CustomerPage = page('CustomerPage');
 const DeliveryPage = page('DeliveryPage');
 const SettingsPage = page('SettingsPage');
 const UsersPage = page('UsersPage');
@@ -42,6 +43,7 @@ export const adminRoutes: RouteObject = {
     { path: 'delivery', element: <DeliveryPage /> },
     { path: 'settings', element: <SettingsPage /> },
     { path: 'users', element: <UsersPage /> },
+    { path: 'customers/:id', element: <CustomerPage /> },
     { path: 'questions', element: <QuestionsPage /> },
     { path: 'returns', element: <ReturnsPage /> },
     { path: 'health', element: <HealthPage /> },
