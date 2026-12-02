@@ -1,5 +1,5 @@
-import { CircleAlert, MapPin, Package, ShieldCheck, Star } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { CircleAlert, Eye, EyeOff, MapPin, Package, ShieldCheck, Star } from 'lucide-react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth, type PhoneConfirmation } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -14,10 +14,22 @@ function friendly(e: unknown, t: ReturnType<typeof useI18n>['t']): string {
   if (/too-many-requests|quota/.test(msg)) return t('signIn.err.tooMany');
   if (/invalid-phone-number/.test(msg)) return t('signIn.err.phone');
   if (/popup-closed|cancelled-popup/.test(msg)) return t('signIn.err.popup');
+  if (/billing-not-enabled|operation-not-allowed|admin-restricted|captcha-check-failed/.test(msg)) return t('signIn.err.phoneOff');
+  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(msg)) return t('signIn.err.wrong');
+  if (/email-already-in-use/.test(msg)) return t('signIn.err.emailUsed');
+  if (/weak-password/.test(msg)) return t('signIn.err.weak');
+  if (/invalid-email/.test(msg)) return t('signIn.err.email');
+  if (/account-exists-with-different-credential/.test(msg)) return t('signIn.err.otherMethod');
   if (/not set up/.test(msg)) return t('signIn.err.notSetUp');
   if (/network/.test(msg)) return t('signIn.err.network');
   return msg && !msg.startsWith('auth/') ? msg : t('common.error');
 }
+
+/** Phone (SMS) needs Firebase's paid plan; VITE_AUTH_PHONE=false hides the tab until it is on. */
+const PHONE_ON = import.meta.env.VITE_AUTH_PHONE !== 'false';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type Tab = 'phone' | 'email';
+type EmailMode = 'signin' | 'register' | 'reset';
 
 export function SignInPage() {
   const { t } = useI18n();
@@ -29,7 +41,13 @@ export function SignInPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [confirmation, setConfirmation] = useState<PhoneConfirmation | null>(null);
-  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | null>(null);
+  const [busy, setBusy] = useState<'send' | 'confirm' | 'google' | 'facebook' | 'email' | null>(null);
+  const [tab, setTab] = useState<Tab>(PHONE_ON ? 'phone' : 'email');
+  const [mode, setMode] = useState<EmailMode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [resetSentTo, setResetSentTo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signedIn, setSignedIn] = useState(false);
 
@@ -48,7 +66,10 @@ export function SignInPage() {
     try {
       setConfirmation(await adapter.startPhone(e164, 'recaptcha'));
     } catch (err) {
-      setError(friendly(err, t));
+      const message = friendly(err, t);
+      setError(message);
+      // SMS is off on the server: send people straight to a way that works.
+      if (message === t('signIn.err.phoneOff')) setTab('email');
     } finally {
       setBusy(null);
     }
@@ -70,11 +91,45 @@ export function SignInPage() {
     }
   };
 
-  const google = async () => {
+  const submitEmail = async (e: FormEvent) => {
+    e.preventDefault();
+    const addr = email.trim();
+    if (!EMAIL_RE.test(addr)) return setError(t('signIn.err.email'));
+    if (mode === 'register' && !name.trim()) return setError(t('signIn.err.name'));
+    if (mode !== 'reset' && (mode === 'register' ? password.length < 8 : !password)) return setError(t(mode === 'register' ? 'signIn.err.weak' : 'signIn.err.wrong'));
     setError(null);
-    setBusy('google');
+    setBusy('email');
     try {
-      await adapter.google();
+      if (mode === 'reset') {
+        await adapter.sendPasswordReset(addr);
+        setResetSentTo(addr);
+      } else {
+        if (mode === 'register') await adapter.emailRegister(name.trim(), addr, password);
+        else await adapter.emailSignIn(addr, password);
+        setSignedIn(true);
+      }
+    } catch (err) {
+      // Don't reveal whether an account exists when resetting.
+      if (mode === 'reset' && /user-not-found/.test(err instanceof Error ? err.message : '')) setResetSentTo(addr);
+      else setError(friendly(err, t));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const goMode = (m: EmailMode) => {
+    setMode(m);
+    setError(null);
+    setResetSentTo(null);
+    setPassword('');
+  };
+
+  const social = async (which: 'google' | 'facebook') => {
+    setError(null);
+    setBusy(which);
+    try {
+      if (which === 'facebook') await adapter.facebook?.();
+      else await adapter.google();
       setSignedIn(true);
     } catch (err) {
       setError(friendly(err, t));
@@ -104,15 +159,33 @@ export function SignInPage() {
           </p>
         )}
 
-        {!confirmation ? (
-          <form onSubmit={send} noValidate className="mt-7 flex flex-col gap-5">
+        {PHONE_ON && mode === 'signin' && (
+          <div role="tablist" aria-label={t('signIn.title')} className="mt-7 grid grid-cols-2 border-b border-[#DEDAD0]">
+            {(['phone', 'email'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => (setTab(k), setError(null))}
+                className={cx('-mb-px border-b-2 pb-3 text-[16px] font-semibold transition-colors', tab === k ? 'border-obsidian text-obsidian' : 'border-transparent text-graphite hover:text-obsidian')}
+              >
+                {t(k === 'phone' ? 'signIn.tabPhone' : 'signIn.tabEmail')}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tab === 'phone' && !confirmation && (
+          <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-5">
             <PhoneField value={phone} onChange={setPhone} invalid={!!error && error === t('signIn.err.phone')} />
             <Button type="submit" variant="primary" size="lg" block loading={busy === 'send'} className="rounded-[10px]">
               {t('signIn.send')}
             </Button>
           </form>
-        ) : (
-          <form onSubmit={confirm} noValidate className="mt-7 flex flex-col gap-5">
+        )}
+        {tab === 'phone' && confirmation && (
+          <form onSubmit={confirm} noValidate className="mt-6 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-3 rounded-[10px] bg-stone/70 px-3.5 py-3">
               <p className="text-[15px]">{t('signIn.sent', { phone: toE164(phone) ?? phone })}</p>
               <button
@@ -133,6 +206,49 @@ export function SignInPage() {
             </Button>
           </form>
         )}
+
+        {tab === 'email' && (
+          <form onSubmit={submitEmail} noValidate className="mt-6 flex flex-col gap-4">
+            {mode !== 'signin' && (
+              <div>
+                <h2 className="text-xl font-semibold">{t(mode === 'register' ? 'signIn.registerTitle' : 'signIn.resetTitle')}</h2>
+                {mode === 'reset' && <p className="mt-1 text-[15px] text-graphite">{t('signIn.resetBody')}</p>}
+              </div>
+            )}
+            {mode === 'reset' && resetSentTo ? (
+              <p role="status" className="rounded-[10px] bg-success/10 px-3.5 py-3 text-[15px]">
+                {t('signIn.resetSent', { email: resetSentTo })}
+              </p>
+            ) : (
+              <>
+                {mode === 'register' && <TextInput label={t('signIn.name')} value={name} onChange={setName} autoComplete="name" />}
+                <TextInput label={t('signIn.email')} value={email} onChange={setEmail} type="email" autoComplete="email" inputMode="email" />
+                {mode !== 'reset' && (
+                  <PasswordInput
+                    label={t('signIn.password')}
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                    hint={mode === 'register' ? t('signIn.passwordHint') : undefined}
+                  />
+                )}
+                {mode === 'signin' && (
+                  <button type="button" onClick={() => goMode('reset')} className="-mt-1 self-end text-sm font-semibold text-vermilion underline-offset-4 hover:underline">
+                    {t('signIn.forgot')}
+                  </button>
+                )}
+                <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="rounded-[10px]">
+                  {t(mode === 'register' ? 'signIn.register' : mode === 'reset' ? 'signIn.resetSend' : 'signIn.emailSubmit')}
+                </Button>
+              </>
+            )}
+            {mode !== 'signin' && (
+              <button type="button" onClick={() => goMode('signin')} className="self-center text-sm font-semibold underline underline-offset-4">
+                {t('signIn.back')}
+              </button>
+            )}
+          </form>
+        )}
         <div id="recaptcha" />
 
         <div className="my-7 flex items-center gap-4 text-sm text-graphite">
@@ -140,16 +256,27 @@ export function SignInPage() {
           {t('signIn.or')}
           <span className="h-px flex-1 bg-[#DEDAD0]" />
         </div>
-        <button
-          type="button"
-          onClick={() => void google()}
-          disabled={busy === 'google'}
-          aria-busy={busy === 'google' || undefined}
-          className="inline-flex h-13 w-full items-center justify-center gap-3 rounded-[10px] border border-[#D6D2C8] bg-white text-base font-semibold text-[#1F1F1F] shadow-[0_1px_2px_rgb(14_17_19/0.05)] transition-[border-color,box-shadow] hover:border-[#A29E94] hover:shadow-[0_6px_16px_-10px_rgb(14_17_19/0.35)] disabled:opacity-60"
-        >
-          {busy === 'google' ? <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : <GoogleMark className="size-5" />}
-          {t('signIn.google')}
-        </button>
+        <div className={cx('grid gap-3', adapter.facebook ? 'grid-cols-2' : 'grid-cols-1')}>
+          <SocialButton onClick={() => void social('google')} busy={busy === 'google'} icon={<GoogleMark className="size-5" />} label={adapter.facebook ? t('signIn.googleShort') : t('signIn.google')} />
+          {adapter.facebook && <SocialButton onClick={() => void social('facebook')} busy={busy === 'facebook'} icon={<FacebookMark className="size-5" />} label={t('signIn.facebook')} />}
+        </div>
+
+        {tab === 'email' && mode !== 'reset' && (
+          <p className="mt-6 text-center text-[15px]">
+            {t(mode === 'register' ? 'signIn.haveAccount' : 'signIn.newHere')}{' '}
+            <button type="button" onClick={() => goMode(mode === 'register' ? 'signin' : 'register')} className="font-semibold underline underline-offset-4">
+              {t(mode === 'register' ? 'signIn.emailSubmit' : 'signIn.register')}
+            </button>
+          </p>
+        )}
+        {tab === 'phone' && (
+          <p className="mt-6 text-center text-[15px]">
+            {t('signIn.newHere')}{' '}
+            <button type="button" onClick={() => (setTab('email'), goMode('register'))} className="font-semibold underline underline-offset-4">
+              {t('signIn.register')}
+            </button>
+          </p>
+        )}
 
         {from === '/checkout' && (
           <Link to="/checkout" className="mt-6 block text-center font-semibold underline underline-offset-4">
@@ -269,5 +396,74 @@ function CodeField({ value, onChange }: { value: string; onChange(v: string): vo
         />
       </div>
     </div>
+  );
+}
+
+const INPUT_BOX =
+  'flex h-13 items-center overflow-hidden rounded-[10px] border border-[#C9C5BB] bg-paper transition-[border-color,box-shadow] hover:border-[#A29E94] focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgb(14_17_19/0.08)]';
+
+function TextInput({ label, value, onChange, type = 'text', autoComplete, inputMode }: { label: string; value: string; onChange(v: string): void; type?: string; autoComplete?: string; inputMode?: 'email' | 'text' }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <div className={INPUT_BOX}>
+        <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={autoComplete} inputMode={inputMode} maxLength={120} className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[17px] outline-none" />
+      </div>
+    </div>
+  );
+}
+
+function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: string; value: string; onChange(v: string): void; autoComplete: string; hint?: string }) {
+  const { t } = useI18n();
+  const id = useId();
+  const [show, setShow] = useState(false);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <div className={INPUT_BOX}>
+        <input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          autoComplete={autoComplete}
+          maxLength={100}
+          className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[17px] outline-none"
+        />
+        <button type="button" onClick={() => setShow(!show)} aria-label={t(show ? 'signIn.hidePassword' : 'signIn.showPassword')} aria-pressed={show} className="grid h-full w-12 place-items-center text-graphite hover:text-obsidian">
+          {show ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
+        </button>
+      </div>
+      {hint && <p className="text-sm text-graphite">{hint}</p>}
+    </div>
+  );
+}
+
+function SocialButton({ onClick, busy, icon, label }: { onClick(): void; busy: boolean; icon: ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy}
+      aria-busy={busy || undefined}
+      className="inline-flex h-13 w-full items-center justify-center gap-3 rounded-[10px] border border-[#D6D2C8] bg-white text-base font-semibold text-[#1F1F1F] shadow-[0_1px_2px_rgb(14_17_19/0.05)] transition-[border-color,box-shadow] hover:border-[#A29E94] hover:shadow-[0_6px_16px_-10px_rgb(14_17_19/0.35)] disabled:opacity-60"
+    >
+      {busy ? <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : icon}
+      {label}
+    </button>
+  );
+}
+
+function FacebookMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.95.93-1.95 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07Z" />
+      <path fill="#fff" d="m16.67 15.56.53-3.49h-3.33V9.82c0-.96.46-1.89 1.95-1.89h1.51V4.96s-1.37-.24-2.68-.24c-2.74 0-4.53 1.67-4.53 4.69v2.66H7.08v3.49h3.05V24a12.2 12.2 0 0 0 3.74 0v-8.44h2.8Z" />
+    </svg>
   );
 }

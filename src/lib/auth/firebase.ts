@@ -7,8 +7,8 @@ export interface FirebaseWebConfig {
   appId?: string;
 }
 
-/** Firebase phone (SMS) and Google sign-in. Firebase is loaded on first use, keeping it out of the first page load. */
-export function createFirebaseAdapter(config: FirebaseWebConfig): AuthAdapter {
+/** Firebase phone (SMS), email/password, Google and (optionally) Facebook sign-in. Firebase is loaded on first use, keeping it out of the first page load. */
+export function createFirebaseAdapter(config: FirebaseWebConfig, opts: { facebook?: boolean } = {}): AuthAdapter {
   const load = async () => {
     const [{ getApp, getApps, initializeApp }, authMod] = await Promise.all([import('firebase/app'), import('firebase/auth')]);
     const app = getApps().length ? getApp() : initializeApp(config);
@@ -59,5 +59,29 @@ export function createFirebaseAdapter(config: FirebaseWebConfig): AuthAdapter {
       provider.setCustomParameters({ prompt: 'select_account' });
       await authMod.signInWithPopup(auth, provider);
     },
+    async emailSignIn(email, password) {
+      const { auth, authMod } = await firebase();
+      await authMod.signInWithEmailAndPassword(auth, email, password);
+    },
+    async emailRegister(name, email, password) {
+      const { auth, authMod } = await firebase();
+      const { user } = await authMod.createUserWithEmailAndPassword(auth, email, password);
+      if (name) await authMod.updateProfile(user, { displayName: name });
+      // The shop saves the email once it is verified; the account works straight away either way.
+      await authMod.sendEmailVerification(user).catch(() => undefined);
+      await user.getIdToken(true);
+    },
+    async sendPasswordReset(email) {
+      const { auth, authMod } = await firebase();
+      await authMod.sendPasswordResetEmail(auth, email);
+    },
+    ...(opts.facebook
+      ? {
+          async facebook() {
+            const { auth, authMod } = await firebase();
+            await authMod.signInWithPopup(auth, new authMod.FacebookAuthProvider());
+          },
+        }
+      : {}),
   };
 }
