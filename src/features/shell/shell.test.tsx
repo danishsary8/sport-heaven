@@ -121,7 +121,7 @@ describe('account menu', () => {
   it('welcomes a guest and sends them to sign in or register', async () => {
     const { router } = renderRoutes(routes, '/shop');
     fireEvent.click(await screen.findByRole('button', { name: 'Your account' }));
-    const panel = screen.getByRole('region', { name: 'Sign in' });
+    const panel = await screen.findByRole('region', { name: 'Sign in' });
     expect(within(panel).getByText('Welcome to Sport Heaven')).toBeTruthy();
     expect(within(panel).getByText('Order history')).toBeTruthy();
     expect(within(panel).getByRole('link', { name: 'Track an order' })).toHaveAttribute('href', '/track');
@@ -148,7 +148,7 @@ describe('account menu', () => {
     // The green dot shows once the session is ready.
     await waitFor(() => expect(icon.querySelector('.bg-success')).not.toBeNull());
     fireEvent.click(icon);
-    const panel = screen.getByRole('region', { name: 'Account' });
+    const panel = await screen.findByRole('region', { name: 'Account' });
     expect(within(panel).getByText('Hi, Sok')).toBeTruthy();
     expect(within(panel).getByRole('link', { name: 'Order history' })).toHaveAttribute('href', '/account/orders');
     fireEvent.click(within(panel).getByRole('button', { name: 'Sign out' }));
