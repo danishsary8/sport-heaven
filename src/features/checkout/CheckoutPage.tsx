@@ -18,6 +18,7 @@ import { EMPTY_ADDRESS, looksLikePhone, type AddressDraft } from './address';
 import { usePlaceOrder, useQuote, type OrderBody, type Quote, type QuoteBody } from './api';
 import { saveOrderAccess } from './orderAccess';
 import { creditFor, useStoreCredit } from '../credit/api';
+import { CheckoutSkeleton } from '../shell/skeletons';
 
 type Method = OrderBody['paymentMethod'];
 type Channel = OrderBody['contact']['channel'];
@@ -46,7 +47,7 @@ export function CheckoutPage() {
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 lg:px-8 lg:pt-8">
       <Seo title={t('co.title')} noindex />
       <PageTitle>{t('co.title')}</PageTitle>
-      <QueryView query={cart} skeleton={<Skeleton className="mt-6 h-96 w-full" />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
+      <QueryView query={cart} skeleton={<CheckoutSkeleton />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
         {({ cart: c }) => <CheckoutForm cart={c} />}
       </QueryView>
     </div>

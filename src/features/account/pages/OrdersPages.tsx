@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { formatDate, useI18n } from '../../../lib/i18n';
-import { Button, EmptyState, PageTitle, QueryView, Seo, Skeleton } from '../../../ui';
+import { Button, EmptyState, PageTitle, QueryView, Seo } from '../../../ui';
 import { OrderDetailView } from '../../orders/OrderPage';
 import { OrderList } from '../OrderRow';
 import { useMyOrder, useMyOrders } from '../api';
 import { canReturn } from '../returns';
+import { CardListSkeleton, OrderSkeleton } from '../../shell/skeletons';
 
 export function MyOrdersPage() {
   const { t } = useI18n();
@@ -17,7 +18,7 @@ export function MyOrdersPage() {
       <PageTitle>{t('acc.nav.orders')}</PageTitle>
       <QueryView
         query={orders}
-        skeleton={<Skeleton className="h-48 w-full" />}
+        skeleton={<CardListSkeleton n={3} />}
         isEmpty={(d) => d.orders.length === 0}
         empty={<EmptyState title={t('acc.noOrders')} action={<Link to="/shop" className="font-semibold underline underline-offset-4">{t('listing.shopAll')}</Link>} />}
       >
@@ -50,7 +51,7 @@ export function MyOrderPage() {
   return (
     <>
       <Seo title={t('order.title', { number })} noindex />
-      <QueryView query={order} skeleton={<Skeleton className="h-96 w-full" />}>
+      <QueryView query={order} skeleton={<OrderSkeleton />}>
         {(d) => (
           <div className="flex flex-col gap-6">
             <OrderDetailView order={d.order} backTo={{ href: '/account/orders', label: t('acc.nav.orders') }} />

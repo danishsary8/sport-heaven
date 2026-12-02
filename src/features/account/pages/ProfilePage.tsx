@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { useAuth, type PhoneConfirmation } from '../../../lib/auth';
 import { useI18n } from '../../../lib/i18n';
-import { Button, Field, PageTitle, QueryView, Select, Seo, Sheet, Skeleton, useToast } from '../../../ui';
+import { Button, Field, PageTitle, QueryView, Select, Seo, Sheet, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { toE164 } from '../phone';
 import { useDeleteMe, useMe, useUpdateMe, type Me, type MeBody } from '../api';
+import { FormSkeleton } from '../../shell/skeletons';
 
 const JERSEY_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'] as const;
 const BOOT_SIZES = ['EU 38', 'EU 39', 'EU 40', 'EU 40.5', 'EU 41', 'EU 42', 'EU 42.5', 'EU 43', 'EU 44', 'EU 44.5', 'EU 45', 'EU 46'];
@@ -18,7 +19,7 @@ export function ProfilePage() {
     <div className="flex flex-col gap-8">
       <Seo title={t('acc.nav.profile')} noindex />
       <PageTitle>{t('acc.nav.profile')}</PageTitle>
-      <QueryView query={me} skeleton={<Skeleton className="h-80 w-full" />}>
+      <QueryView query={me} skeleton={<FormSkeleton fields={4} />}>
         {(d) => (
           <>
             <ProfileForm user={d.user} />

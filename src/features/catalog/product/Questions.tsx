@@ -4,6 +4,7 @@ import { apiFetch, isApiError } from '../../../lib/api';
 import { formatDate, useI18n } from '../../../lib/i18n';
 import { Button, ErrorState, Field, TextArea } from '../../../ui';
 import { useQuestions } from '../api';
+import { TextListSkeleton } from '../../shell/skeletons';
 
 /** Published questions with the shop's answers, and a form to ask (questions appear once answered). */
 export function QuestionsSection({ slug }: { slug: string }) {
@@ -38,7 +39,7 @@ export function QuestionsSection({ slug }: { slug: string }) {
           {questions.isError ? (
             <ErrorState onRetry={() => void questions.refetch()} />
           ) : list.length === 0 ? (
-            <p className="text-graphite">{questions.isPending ? t('common.loading') : t('qa.none')}</p>
+            questions.isPending ? <TextListSkeleton n={2} /> : <p className="text-graphite">{t('qa.none')}</p>
           ) : (
             <ul className="divide-y divide-stone">
               {list.map((q) => (

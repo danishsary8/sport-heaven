@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
-import { Skeleton, cx } from '../../ui';
+import { cx } from '../../ui';
 import { ACCOUNT_LINKS, useSignOutHome } from './accountNav';
+import { AccountSkeleton } from '../shell/skeletons';
 
 /** Members only: guests go to sign in and come back here afterwards. */
 export function AccountLayout() {
@@ -14,7 +15,7 @@ export function AccountLayout() {
   // A member who signs out (or deletes the account) here goes home, not to the sign-in page.
   const [wasMember, setWasMember] = useState(false);
   if (status === 'member' && !wasMember) setWasMember(true);
-  if (status === 'loading') return <Skeleton className="mx-auto my-10 h-64 max-w-[1120px]" />;
+  if (status === 'loading') return <AccountSkeleton />;
   if (status === 'guest') return wasMember ? <Navigate to="/" replace /> : <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />;
   return (
     <div className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 lg:px-8 lg:pt-10">
