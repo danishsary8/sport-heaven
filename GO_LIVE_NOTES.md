@@ -27,3 +27,15 @@ All of these are free.
    - Products: tick two products, **Sale, move, labels** → 10% sale, then **End sale**.
    - The bell in the admin header turns the new-order sound on or off. Menu badges show orders, returns, questions and reviews waiting.
 6. **Later, when you're ready to pay:** turn on Firebase's Blaze plan for SMS codes, then remove `VITE_AUTH_PHONE` and redeploy.
+
+## Uptime monitoring (UptimeRobot, free)
+
+UptimeRobot checks the shop every 5 minutes and alerts you when it's down. The free plan is enough.
+
+1. Sign up at uptimerobot.com (free plan).
+2. **Monitor 1, the shop:** New monitor → type **HTTP(s)** → name `Sport Heaven shop` → URL `https://sport-castle.vercel.app` → interval **5 minutes** → Create.
+3. **Monitor 2, the API and database:** New monitor → type **Keyword** → name `Sport Heaven API` → URL `https://<your Render API address>/ready` → keyword `ready` → alert when the keyword is **not found** → 5 minutes → Create.
+   - Find your API address in Render → **sport-castle-api** → the URL at the top of the page.
+   - `/ready` answers `{"status":"ready"}` only when the server can reach the database, so this one check covers both.
+4. **Alerts:** My Settings → Alert contacts → add your email. Install the UptimeRobot phone app for push alerts. Add Telegram as a contact too, if your plan offers it.
+5. **Optional status page:** Status pages → New → add both monitors. You can share the link with staff.

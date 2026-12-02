@@ -3,6 +3,11 @@ import type { accountEn } from './i18n';
 /** Khmer copy for this feature, loaded only when the shop is shown in Khmer. */
 export const accountKm: Record<keyof typeof accountEn, string> = {
   'signIn.title': 'ចូលគណនី',
+  'signIn.welcome': 'សូមស្វាគមន៍ការត្រឡប់មកវិញ!',
+  'signIn.welcomeBody': 'ចូលគណនីសម្រាប់ពិន្ទុ អាសយដ្ឋាន និងការបញ្ជាទិញរបស់អ្នក។',
+  'signIn.registerBody': 'ចំណាយពេលតែមួយនាទី។ ទទួលពិន្ទុចាប់ពីការបញ្ជាទិញដំបូង។',
+  'signIn.backToShop': 'ត្រឡប់ទៅហាង',
+  'signIn.continueFacebook': 'បន្តជាមួយ Facebook',
   'signIn.body': 'ចូលគណនីដោយលេខទូរស័ព្ទ អ៊ីមែល ឬ Google។ ពិន្ទុ អាសយដ្ឋាន និងការបញ្ជាទិញរបស់អ្នកកំពុងរង់ចាំ។',
   'signIn.phoneHint': 'លេខកម្ពុជាដូចជា 012 345 678។ យើងនឹងផ្ញើលេខកូដតាមសារ។',
   'signIn.send': 'ផ្ញើលេខកូដ',
@@ -42,6 +47,7 @@ export const accountKm: Record<keyof typeof accountEn, string> = {
   'signIn.forgot': 'ភ្លេចពាក្យសម្ងាត់?',
   'signIn.emailSubmit': 'ចូលគណនី',
   'signIn.register': 'បង្កើតគណនី',
+  'signIn.registerLink': 'ចុះឈ្មោះ',
   'signIn.registerTitle': 'បង្កើតគណនីរបស់អ្នក',
   'signIn.newHere': 'ថ្មីនៅ Sport Heaven?',
   'signIn.haveAccount': 'មានគណនីរួចហើយ?',

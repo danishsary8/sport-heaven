@@ -3,11 +3,12 @@ import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAuth } from '../../../lib/auth';
 import { formatUsd, useI18n } from '../../../lib/i18n';
-import { PageTitle, Seo, Skeleton } from '../../../ui';
+import { PageTitle, Seo } from '../../../ui';
 import { OrderList } from '../OrderRow';
 import { ACCOUNT_LINKS, useSignOutHome } from '../accountNav';
 import { useLoyalty, useMyOrders } from '../api';
 import { TierCard } from './PointsPage';
+import { CardListSkeleton, TierCardSkeleton } from '../../shell/skeletons';
 
 export function OverviewPage() {
   const { t } = useI18n();
@@ -29,7 +30,7 @@ export function OverviewPage() {
           </Link>
         </p>
       )}
-      {loyalty.data ? <TierCard loyalty={loyalty.data} compact /> : <Skeleton className="h-32 w-full" />}
+      {loyalty.data ? <TierCard loyalty={loyalty.data} compact /> : <TierCardSkeleton />}
       {credit.data && (
         <section aria-labelledby="credit" className="rounded-[12px] border border-stone p-5">
           <h2 id="credit" className="text-sm font-semibold text-graphite">
@@ -49,7 +50,7 @@ export function OverviewPage() {
           </Link>
         </div>
         {orders.isPending ? (
-          <Skeleton className="h-24 w-full" />
+          <CardListSkeleton n={2} />
         ) : orders.data?.orders.length ? (
           <OrderList orders={orders.data.orders.slice(0, 3)} />
         ) : (

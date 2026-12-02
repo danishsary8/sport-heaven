@@ -67,7 +67,7 @@ describe('sign in', () => {
     expect(await screen.findByText('Check dara@example.com for a link to reset your password.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Back to sign in' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Dara' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'short' } });

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { formatUsd, useI18n } from '../../../lib/i18n';
-import { Availability, EmptyState, JsonLd, Price, QueryView, Seo, Skeleton, cx } from '../../../ui';
+import { Availability, EmptyState, JsonLd, Price, QueryView, Seo, cx } from '../../../ui';
 import { useAddToCart } from '../../cart/api';
 import { AddToBagButton, useAddedAlert } from '../../cart/AddToBagButton';
 import { useProduct, type ProductDetail, type Variant } from '../api';
@@ -22,6 +22,7 @@ import { WishlistButton } from './WishlistButton';
 import { PrintStudio } from '../print/PrintStudio';
 import { EMPTY_PRINT, printChoice, type PrintState } from '../print/printState';
 import { sortSizes } from './sizes';
+import { ProductPageSkeleton } from '../../shell/skeletons';
 
 export function ProductPage() {
   const { slug = '' } = useParams();
@@ -44,25 +45,12 @@ export function ProductPage() {
     );
   }
   return (
-    <QueryView query={product} skeleton={<ProductSkeleton />}>
+    <QueryView query={product} skeleton={<ProductPageSkeleton />}>
       {(data) => <ProductView key={data.product.id} product={data.product} />}
     </QueryView>
   );
 }
 
-function ProductSkeleton() {
-  return (
-    <div className="mx-auto grid max-w-[1320px] gap-6 px-4 py-6 lg:grid-cols-[1.3fr_1fr] lg:px-8">
-      <Skeleton className="aspect-[3/4] w-full" />
-      <div className="flex flex-col gap-3">
-        <Skeleton className="h-4 w-24" />
-        <Skeleton className="h-9 w-4/5" />
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="mt-6 h-24 w-full" />
-      </div>
-    </div>
-  );
-}
 
 /** The colour shown first: the one in the URL, else the first with something in stock. */
 function initialColor(product: ProductDetail, fromUrl: string | null): string {

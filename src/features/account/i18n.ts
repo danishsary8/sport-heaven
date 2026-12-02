@@ -1,5 +1,10 @@
 export const accountEn = {
   'signIn.title': 'Sign in',
+  'signIn.welcome': 'Welcome back!',
+  'signIn.welcomeBody': 'Sign in for your points, saved addresses and orders.',
+  'signIn.registerBody': 'It takes a minute. Earn points from your first order.',
+  'signIn.backToShop': 'Back to the shop',
+  'signIn.continueFacebook': 'Continue with Facebook',
   'signIn.body': 'Sign in with your phone, email or Google. Your points, addresses and orders are waiting.',
   'signIn.phoneHint': 'A Cambodian number like 012 345 678. We text you a code.',
   'signIn.send': 'Send code',
@@ -39,6 +44,7 @@ export const accountEn = {
   'signIn.forgot': 'Forgot your password?',
   'signIn.emailSubmit': 'Sign in',
   'signIn.register': 'Create account',
+  'signIn.registerLink': 'Register',
   'signIn.registerTitle': 'Create your account',
   'signIn.newHere': 'New to Sport Heaven?',
   'signIn.haveAccount': 'Already have an account?',

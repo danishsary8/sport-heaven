@@ -2,10 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { formatDate, formatUsd, useI18n, type DictKey } from '../../../lib/i18n';
-import { Button, EmptyState, ErrorState, PageTitle, QueryView, Select, Seo, Skeleton, TextArea, cx, useToast } from '../../../ui';
+import { Button, EmptyState, ErrorState, PageTitle, QueryView, Select, Seo, TextArea, cx, useToast } from '../../../ui';
 import { useProduct } from '../../catalog/api';
 import { useCreateReturn, useMyOrder, useMyReturns, type MyOrder, type ReturnBody } from '../api';
 import { canReturn } from '../returns';
+import { CardListSkeleton, FormSkeleton } from '../../shell/skeletons';
 
 /** Reasons are sent in English whatever the page language, so staff always read them in one language. */
 const REASONS = ['Too small', 'Too big', 'Changed my mind', 'Faulty or damaged', 'Not as pictured', 'Other'] as const;
@@ -25,7 +26,7 @@ export function MyReturnsPage() {
     <div className="flex flex-col gap-6">
       <Seo title={t('acc.nav.returns')} noindex />
       <PageTitle>{t('acc.nav.returns')}</PageTitle>
-      <QueryView query={returns} skeleton={<Skeleton className="h-40 w-full" />} isEmpty={(d) => d.returns.length === 0} empty={<EmptyState title={t('ret.none')} body={t('ret.noneBody')} />}>
+      <QueryView query={returns} skeleton={<CardListSkeleton n={2} />} isEmpty={(d) => d.returns.length === 0} empty={<EmptyState title={t('ret.none')} body={t('ret.noneBody')} />}>
         {(d) => (
           <ul className="flex flex-col gap-3">
             {d.returns.map((r) => (
@@ -70,7 +71,7 @@ export function NewReturnPage() {
       {!number ? (
         <EmptyState title={t('ret.chooseOrder')} action={<Link to="/account/orders" className="font-semibold underline underline-offset-4">{t('acc.nav.orders')}</Link>} />
       ) : (
-        <QueryView query={order} skeleton={<Skeleton className="h-64 w-full" />}>
+        <QueryView query={order} skeleton={<FormSkeleton fields={3} />}>
           {(d) => (canReturn(d.order) ? <ReturnForm order={d.order} /> : <EmptyState title={t('ret.notReturnable')} body={t('ret.notReturnableBody')} />)}
         </QueryView>
       )}

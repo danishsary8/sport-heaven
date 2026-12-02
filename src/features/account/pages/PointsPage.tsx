@@ -1,6 +1,7 @@
 import { formatDate, formatUsd, useI18n, type DictKey } from '../../../lib/i18n';
-import { PageTitle, QueryView, Seo, Skeleton, cx } from '../../../ui';
+import { PageTitle, QueryView, Seo, cx } from '../../../ui';
 import { useLoyalty, type Loyalty } from '../api';
+import { PointsSkeleton } from '../../shell/skeletons';
 
 const fmt = new Intl.NumberFormat('en-US');
 
@@ -44,7 +45,7 @@ export function PointsPage() {
     <div className="flex flex-col gap-6">
       <Seo title={t('acc.nav.points')} noindex />
       <PageTitle>{t('acc.nav.points')}</PageTitle>
-      <QueryView query={loyalty} skeleton={<Skeleton className="h-40 w-full" />}>
+      <QueryView query={loyalty} skeleton={<PointsSkeleton />}>
         {(l) => (
           <>
             <TierCard loyalty={l} />
