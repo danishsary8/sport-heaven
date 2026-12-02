@@ -1,11 +1,12 @@
 import { Link } from 'react-router';
 import { useI18n } from '../../lib/i18n';
-import { EmptyState, PageTitle, PaymentMarks, QueryView, Seo, Skeleton } from '../../ui';
+import { EmptyState, PageTitle, PaymentMarks, QueryView, Seo } from '../../ui';
 import { ShieldCheck } from 'lucide-react';
 import { useMenu } from '../catalog/api';
 import { useCart } from './api';
 import { BagLines, BagTotals, CheckoutButton, PromoField } from './BagContents';
 import { DeliveryEstimate } from './DeliveryEstimate';
+import { BagSkeleton } from '../shell/skeletons';
 
 /**
  * The empty bag: a way back to the shop plus the categories from the menu, so the next step is one tap.
@@ -61,7 +62,7 @@ export function BagPage() {
         <PageTitle size="page">{t('bag.title')}</PageTitle>
         {cart.data && cart.data.cart.lines.length > 0 && <span className="text-graphite">{t('co.itemCount', { n: cart.data.cart.lines.reduce((n, l) => n + l.qty, 0) })}</span>}
       </div>
-      <QueryView query={cart} skeleton={<Skeleton className="mt-6 h-64 w-full" />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
+      <QueryView query={cart} skeleton={<BagSkeleton />} isEmpty={(d) => d.cart.lines.length === 0} empty={<EmptyBag />}>
         {({ cart: c }) => (
           <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
             <div className="min-w-0">

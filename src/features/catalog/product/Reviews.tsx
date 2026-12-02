@@ -6,6 +6,7 @@ import { apiFetch, isApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { formatDate, useI18n } from '../../../lib/i18n';
 import { Button, Field, TextArea, cx } from '../../../ui';
+import { TextListSkeleton } from '../../shell/skeletons';
 
 /** Published reviews with a star summary, and a form for customers who bought the product. */
 
@@ -72,7 +73,7 @@ export function ReviewsSection({ slug }: { slug: string }) {
               </ul>
             </div>
           ) : (
-            <p className="text-graphite">{reviews.isPending ? t('common.loading') : t('rev.none')}</p>
+            reviews.isPending ? <TextListSkeleton n={2} /> : <p className="text-graphite">{t('rev.none')}</p>
           )}
           <WriteReview slug={slug} />
         </div>

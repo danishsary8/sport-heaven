@@ -1,9 +1,10 @@
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { useI18n } from '../../../lib/i18n';
-import { Seo, Skeleton } from '../../../ui';
+import { Seo } from '../../../ui';
 import { ListingView } from '../listing/ListingView';
 import { hasRealFilters, smartHref, useSmartSearch } from './smart';
 import { SearchBody } from './SearchOverlay';
+import { CardGridSkeleton } from '../../shell/skeletons';
 
 export function SearchPage() {
   const { t } = useI18n();
@@ -18,7 +19,7 @@ export function SearchPage() {
       <section className="mx-auto max-w-[1320px] px-4 py-10 lg:px-8" aria-busy="true">
         <Seo title={t('search.results', { q })} noindex />
         <p className="mb-5 text-graphite">{t('search.smartReading')}</p>
-        <Skeleton className="h-72 w-full" />
+        <CardGridSkeleton />
       </section>
     );
   }

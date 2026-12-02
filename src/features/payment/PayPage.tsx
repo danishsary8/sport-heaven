@@ -9,6 +9,7 @@ import { Clock3, CreditCard, Lock, ScanLine } from 'lucide-react';
 import { Button, EmptyState, ErrorState, METHOD_MARKS, PageTitle, PaymentMarks, QueryView, Seo, Skeleton, cx } from '../../ui';
 import { rememberCardReturn } from '../checkout/orderAccess';
 import { invalidateOrder, useOrder, usePaymentStatus, useSwitchPayment, type OrderView, type Payment, type PayMethod } from '../orders/api';
+import { PaySkeleton } from '../shell/skeletons';
 
 const METHODS: PayMethod[] = ['aba_khqr', 'card'];
 
@@ -36,7 +37,7 @@ export function PayPage() {
   return (
     <section className="mx-auto max-w-[1040px] px-4 pb-16 pt-6 lg:px-8 lg:pt-8">
       <Seo title={t('pay.title')} noindex />
-      <QueryView query={order} skeleton={<Skeleton className="h-[480px] w-full" />}>
+      <QueryView query={order} skeleton={<PaySkeleton />}>
         {(d) => <PayView order={d.order} initialPayment={d.payment ?? null} />}
       </QueryView>
     </section>

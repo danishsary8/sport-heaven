@@ -1,5 +1,5 @@
 import { useI18n, type DictKey } from '../../../lib/i18n';
-import { CONTAINER, QueryView, Seo, Skeleton } from '../../../ui';
+import { CONTAINER, QueryView, Seo } from '../../../ui';
 import { useHome, type HomeSection } from '../api';
 import { BrandRow } from './parts/BrandRow';
 import { CategoryGrid } from './parts/CategoryGrid';
@@ -12,6 +12,7 @@ import { lazy, Suspense } from 'react';
 // Loaded after the first screen: only guests see it.
 const SignInNudge = lazy(() => import('../../account/SignInNudge').then((m) => ({ default: m.SignInNudge })));
 import { HERO_FALLBACK, readBrandRow, readCategoryGrid, readHero, readRail } from './sections';
+import { HomeSkeleton } from '../../shell/skeletons';
 
 /** The home page: the sections staff arrange in the admin, in their order, then the stores band. */
 export function HomePage() {
@@ -22,11 +23,7 @@ export function HomePage() {
       <Seo title="Sport Heaven" description={t('home.description')} canonical="/" />
       <QueryView
         query={home}
-        skeleton={
-          <div className={`${CONTAINER} py-6`}>
-            <Skeleton className="h-[52vh] w-full" />
-          </div>
-        }
+        skeleton={<HomeSkeleton />}
       >
         {(data) => (
           // -mb-24 cancels the footer's top margin so the stores band meets it.

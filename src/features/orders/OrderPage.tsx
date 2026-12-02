@@ -4,12 +4,13 @@ import { isApiError } from '../../lib/api';
 import { Copy, Lock } from 'lucide-react';
 import { formatDate, formatUsd, useI18n } from '../../lib/i18n';
 import { CheckoutSteps } from '../checkout/CheckoutSteps';
-import { Button, EmptyState, PageTitle, QueryView, Seo, Sheet, Skeleton, useToast } from '../../ui';
+import { Button, EmptyState, PageTitle, QueryView, Seo, Sheet, useToast } from '../../ui';
 import { useCancelOrder, useOrder, type OrderView } from './api';
 import { Fulfilment, OrderItems, OrderTotals, StatusBadge, Timeline } from './OrderParts';
 import { confirmationMessage } from './confirmation';
 import { TelegramUpdates } from './TelegramUpdates';
 import { SignInNudge } from '../account/SignInNudge';
+import { OrderSkeleton } from '../shell/skeletons';
 
 export function OrderPage() {
   const { number = '' } = useParams();
@@ -34,7 +35,7 @@ export function OrderPage() {
   return (
     <section className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 lg:px-8 lg:pt-10">
       <Seo title={t('order.title', { number })} noindex />
-      <QueryView query={order} skeleton={<Skeleton className="h-96 w-full" />}>
+      <QueryView query={order} skeleton={<OrderSkeleton />}>
         {(d) => <OrderDetailView order={d.order} />}
       </QueryView>
     </section>

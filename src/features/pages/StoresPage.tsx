@@ -1,8 +1,9 @@
 import { Clock, MapPin, Phone, Send } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
-import { PageTitle, QueryView, Seo, Skeleton } from '../../ui';
+import { PageTitle, QueryView, Seo } from '../../ui';
 import { useBranches } from '../catalog/api';
 import { mapsUrl } from './maps';
+import { CardListSkeleton } from '../shell/skeletons';
 
 /** The three stores as a list with "Open in Google Maps" links (an embedded map needs a Maps key: OWNER-TODO). */
 export function StoresPage() {
@@ -13,7 +14,7 @@ export function StoresPage() {
       <Seo title={t('stores.title')} description={t('stores.body')} canonical="/stores" />
       <PageTitle size="page">{t('stores.title')}</PageTitle>
       <p className="mt-2 max-w-prose text-graphite">{t('stores.body')}</p>
-      <QueryView query={branches} skeleton={<Skeleton className="mt-8 h-48 w-full" />}>
+      <QueryView query={branches} skeleton={<div className="mt-8"><CardListSkeleton n={3} tall /></div>}>
         {(d) => (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {d.branches.map((b) => (
