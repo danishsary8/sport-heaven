@@ -63,7 +63,6 @@ export const routes: RouteObject[] = [
           { path: 'bag', element: <BagPage /> },
           { path: 'order/:number', element: <OrderPage /> },
           { path: 'track', element: <TrackPage /> },
-          { path: 'sign-in', element: <SignInPage /> },
           {
             path: 'account',
             element: <AccountLayout />,
@@ -85,6 +84,15 @@ export const routes: RouteObject[] = [
           { path: 'help/:topic', element: <HelpTopicPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
+      },
+      // Sign-in stands alone (no shop menu), so the whole form fits on the first screen.
+      {
+        path: 'sign-in',
+        element: (
+          <Suspense fallback={<PageFallback />}>
+            <SignInPage />
+          </Suspense>
+        ),
       },
       {
         element: (

@@ -1,9 +1,10 @@
-import { CircleAlert, Eye, EyeOff, MapPin, Package, ShieldCheck, Star } from 'lucide-react';
+import { ArrowLeft, CircleAlert, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useAuth, type PhoneConfirmation } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
-import { Button, PageTitle, Picture, Seo, cx } from '../../ui';
+import { Button, Picture, Seo, cx } from '../../ui';
+import { Wordmark } from '../shell/Wordmark';
 import { GoogleMark } from '../../ui/GoogleMark';
 import { SIGN_IN_PHOTO } from '../../lib/siteImages';
 import { toE164 } from './phone';
@@ -139,18 +140,27 @@ export function SignInPage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-[1320px] lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-14 lg:px-8 lg:py-8">
+    <div className="grid min-h-dvh bg-paper lg:h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:overflow-hidden">
       <Seo title={t('signIn.title')} noindex />
-      {/* Phones: the photo as a short banner above the form. */}
-      <div aria-hidden className="relative mx-4 mt-4 h-40 overflow-hidden rounded-[14px] bg-obsidian sm:h-52 lg:hidden">
-        <Picture src={SIGN_IN_PHOTO} alt="" sizes="100vw" width={1440} height={1920} className="absolute inset-0" imgClassName="object-[50%_30%]" />
-        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(14_17_19/0.55),transparent_60%)]" />
-        <span className="flag-rule absolute bottom-4 left-4 block h-2.5 w-14" />
-      </div>
+      <section className="flex min-h-dvh flex-col px-5 pb-8 pt-4 sm:px-8 lg:min-h-0 lg:overflow-y-auto lg:px-12 lg:pb-6 lg:pt-5">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => (window.history.length > 1 ? void navigate(-1) : void navigate('/'))}
+            aria-label={t('signIn.backToShop')}
+            className="-ml-2 grid size-10 place-items-center rounded-full text-obsidian transition-colors hover:bg-stone"
+          >
+            <ArrowLeft className="size-6" aria-hidden />
+          </button>
+          <Wordmark />
+          <span aria-hidden className="size-10" />
+        </div>
 
-      <section className="mx-auto flex w-full max-w-[420px] flex-col justify-center px-4 pb-16 pt-8 lg:px-0 lg:py-10">
-        <PageTitle>{t('signIn.title')}</PageTitle>
-        <p className="mt-3 text-[15px] leading-relaxed text-graphite">{t('signIn.body')}</p>
+        <div className="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-6 lg:py-4">
+        <h1 className="font-sans text-[34px] font-bold leading-tight tracking-[-0.01em] text-obsidian sm:text-[40px]">
+          {mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
+        </h1>
+        <p className="mt-2 text-[16px] text-graphite">{mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
 
         {error && (
           <p role="alert" className="mt-6 flex gap-2.5 rounded-[10px] bg-vermilion/[0.07] px-3.5 py-3 text-[15px] font-medium text-vermilion">
@@ -160,7 +170,7 @@ export function SignInPage() {
         )}
 
         {PHONE_ON && mode === 'signin' && (
-          <div role="tablist" aria-label={t('signIn.title')} className="mt-7 grid grid-cols-2 border-b border-[#DEDAD0]">
+          <div role="tablist" aria-label={t('signIn.title')} className="mx-auto mt-7 grid w-full max-w-[300px] grid-cols-2">
             {(['phone', 'email'] as const).map((k) => (
               <button
                 key={k}
@@ -168,7 +178,7 @@ export function SignInPage() {
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => (setTab(k), setError(null))}
-                className={cx('-mb-px border-b-2 pb-3 text-[16px] font-semibold transition-colors', tab === k ? 'border-obsidian text-obsidian' : 'border-transparent text-graphite hover:text-obsidian')}
+                className={cx('border-b-2 pb-2.5 text-[17px] font-semibold transition-colors', tab === k ? 'border-obsidian text-obsidian' : 'border-transparent text-graphite hover:text-obsidian')}
               >
                 {t(k === 'phone' ? 'signIn.tabPhone' : 'signIn.tabEmail')}
               </button>
@@ -177,15 +187,15 @@ export function SignInPage() {
         )}
 
         {tab === 'phone' && !confirmation && (
-          <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-5">
+          <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-4">
             <PhoneField value={phone} onChange={setPhone} invalid={!!error && error === t('signIn.err.phone')} />
-            <Button type="submit" variant="primary" size="lg" block loading={busy === 'send'} className="rounded-[10px]">
+            <Button type="submit" variant="primary" size="lg" block loading={busy === 'send'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.send')}
             </Button>
           </form>
         )}
         {tab === 'phone' && confirmation && (
-          <form onSubmit={confirm} noValidate className="mt-6 flex flex-col gap-5">
+          <form onSubmit={confirm} noValidate className="mt-6 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-3 rounded-[10px] bg-stone/70 px-3.5 py-3">
               <p className="text-[15px]">{t('signIn.sent', { phone: toE164(phone) ?? phone })}</p>
               <button
@@ -201,7 +211,7 @@ export function SignInPage() {
               </button>
             </div>
             <CodeField value={code} onChange={setCode} />
-            <Button type="submit" variant="primary" size="lg" block loading={busy === 'confirm'} className="rounded-[10px]">
+            <Button type="submit" variant="primary" size="lg" block loading={busy === 'confirm'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.confirm')}
             </Button>
           </form>
@@ -209,12 +219,6 @@ export function SignInPage() {
 
         {tab === 'email' && (
           <form onSubmit={submitEmail} noValidate className="mt-6 flex flex-col gap-4">
-            {mode !== 'signin' && (
-              <div>
-                <h2 className="text-xl font-semibold">{t(mode === 'register' ? 'signIn.registerTitle' : 'signIn.resetTitle')}</h2>
-                {mode === 'reset' && <p className="mt-1 text-[15px] text-graphite">{t('signIn.resetBody')}</p>}
-              </div>
-            )}
             {mode === 'reset' && resetSentTo ? (
               <p role="status" className="rounded-[10px] bg-success/10 px-3.5 py-3 text-[15px]">
                 {t('signIn.resetSent', { email: resetSentTo })}
@@ -237,7 +241,7 @@ export function SignInPage() {
                     {t('signIn.forgot')}
                   </button>
                 )}
-                <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="rounded-[10px]">
+                <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
                   {t(mode === 'register' ? 'signIn.register' : mode === 'reset' ? 'signIn.resetSend' : 'signIn.emailSubmit')}
                 </Button>
               </>
@@ -251,70 +255,58 @@ export function SignInPage() {
         )}
         <div id="recaptcha" />
 
-        <div className="my-7 flex items-center gap-4 text-sm text-graphite">
+        <div className="my-5 flex items-center gap-4 text-sm uppercase tracking-[0.08em] text-graphite">
           <span className="h-px flex-1 bg-[#DEDAD0]" />
           {t('signIn.or')}
           <span className="h-px flex-1 bg-[#DEDAD0]" />
         </div>
-        <div className={cx('grid gap-3', adapter.facebook ? 'grid-cols-2' : 'grid-cols-1')}>
-          <SocialButton onClick={() => void social('google')} busy={busy === 'google'} icon={<GoogleMark className="size-5" />} label={adapter.facebook ? t('signIn.googleShort') : t('signIn.google')} />
-          {adapter.facebook && <SocialButton onClick={() => void social('facebook')} busy={busy === 'facebook'} icon={<FacebookMark className="size-5" />} label={t('signIn.facebook')} />}
+        <div className="flex justify-center gap-4">
+          <SocialButton onClick={() => void social('google')} busy={busy === 'google'} icon={<GoogleMark className="size-6" />} label={t('signIn.google')} />
+          {adapter.facebook && <SocialButton onClick={() => void social('facebook')} busy={busy === 'facebook'} icon={<FacebookMark className="size-6" />} label={t('signIn.continueFacebook')} />}
         </div>
 
         {tab === 'email' && mode !== 'reset' && (
-          <p className="mt-6 text-center text-[15px]">
+          <p className="mt-5 text-center text-[15px]">
             {t(mode === 'register' ? 'signIn.haveAccount' : 'signIn.newHere')}{' '}
             <button type="button" onClick={() => goMode(mode === 'register' ? 'signin' : 'register')} className="font-semibold underline underline-offset-4">
-              {t(mode === 'register' ? 'signIn.emailSubmit' : 'signIn.register')}
+              {t(mode === 'register' ? 'signIn.emailSubmit' : 'signIn.registerLink')}
             </button>
           </p>
         )}
         {tab === 'phone' && (
-          <p className="mt-6 text-center text-[15px]">
+          <p className="mt-5 text-center text-[15px]">
             {t('signIn.newHere')}{' '}
             <button type="button" onClick={() => (setTab('email'), goMode('register'))} className="font-semibold underline underline-offset-4">
-              {t('signIn.register')}
+              {t('signIn.registerLink')}
             </button>
           </p>
         )}
 
         {from === '/checkout' && (
-          <Link to="/checkout" className="mt-6 block text-center font-semibold underline underline-offset-4">
+          <Link to="/checkout" className="mt-3 block text-center font-semibold underline underline-offset-4">
             {t('signIn.guest')}
           </Link>
         )}
-        <p className="mt-8 flex gap-2 text-sm leading-relaxed text-graphite">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
+        </div>
+        <p className="mx-auto flex max-w-[480px] items-start gap-2 text-xs leading-relaxed text-graphite [@media(max-height:760px)]:hidden">
+          <ShieldCheck className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {t('signIn.why')}
         </p>
       </section>
 
-      {/* Desktop: the photo, with what membership gives you. */}
-      <div className="relative hidden overflow-hidden rounded-[18px] bg-obsidian lg:block">
+      {/* Desktop: the photo fills the right half, edge to edge. */}
+      <div aria-hidden className="relative hidden bg-obsidian lg:block">
         <Picture src={SIGN_IN_PHOTO} alt="" sizes="50vw" width={1440} height={1920} className="absolute inset-0" imgClassName="object-[50%_58%]" />
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_top,rgb(14_17_19/0.88)_0%,rgb(14_17_19/0.35)_45%,transparent_70%)]" />
-        <div className="absolute inset-x-8 bottom-8 text-paper xl:inset-x-10 xl:bottom-10">
-          <span aria-hidden className="flag-rule mb-5 block h-2.5 w-14" />
-          <h2 className="max-w-[22ch] font-display text-[44px] font-bold leading-[0.95] xl:text-[52px]">{t('signIn.panelTitle')}</h2>
-          <ul className="mt-6 grid gap-2.5 xl:grid-cols-3">
-            {PERKS.map(({ key, Icon }) => (
-              <li key={key} className="flex items-start gap-2.5 rounded-[12px] bg-paper/10 p-3 text-[14px] leading-snug backdrop-blur-md xl:flex-col">
-                <Icon className="size-5 shrink-0 text-paper/85" aria-hidden />
-                {t(key)}
-              </li>
-            ))}
-          </ul>
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(14_17_19/0.55)_0%,transparent_35%)]" />
+        <div className="absolute inset-x-10 bottom-9 text-paper">
+          <span className="flag-rule mb-4 block h-2 w-12" />
+          <p className="max-w-[20ch] font-display text-[40px] font-bold leading-[0.95]">{t('signIn.panelTitle')}</p>
         </div>
       </div>
     </div>
   );
 }
 
-const PERKS = [
-  { key: 'signIn.perk.points', Icon: Star },
-  { key: 'signIn.perk.addresses', Icon: MapPin },
-  { key: 'signIn.perk.orders', Icon: Package },
-] as const;
 
 /** Phone number with the +855 country code shown as a fixed prefix (typing it, or a leading 0, still works). */
 function PhoneField({ value, onChange, invalid }: { value: string; onChange(v: string): void; invalid: boolean }) {
@@ -327,7 +319,7 @@ function PhoneField({ value, onChange, invalid }: { value: string; onChange(v: s
       </label>
       <div
         className={cx(
-          'flex h-13 items-center overflow-hidden rounded-[10px] border bg-paper transition-[border-color,box-shadow] focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgb(14_17_19/0.08)]',
+          'flex h-12 items-center overflow-hidden rounded-[6px] border bg-paper transition-[border-color,box-shadow] focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgb(14_17_19/0.08)]',
           invalid ? 'border-vermilion' : 'border-[#C9C5BB] hover:border-[#A29E94]',
         )}
       >
@@ -400,7 +392,7 @@ function CodeField({ value, onChange }: { value: string; onChange(v: string): vo
 }
 
 const INPUT_BOX =
-  'flex h-13 items-center overflow-hidden rounded-[10px] border border-[#C9C5BB] bg-paper transition-[border-color,box-shadow] hover:border-[#A29E94] focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgb(14_17_19/0.08)]';
+  'flex h-12 items-center overflow-hidden rounded-[6px] border border-[#C9C5BB] bg-paper transition-[border-color,box-shadow] hover:border-[#A29E94] focus-within:border-obsidian focus-within:shadow-[0_0_0_3px_rgb(14_17_19/0.08)]';
 
 function TextInput({ label, value, onChange, type = 'text', autoComplete, inputMode }: { label: string; value: string; onChange(v: string): void; type?: string; autoComplete?: string; inputMode?: 'email' | 'text' }) {
   const id = useId();
@@ -444,6 +436,7 @@ function PasswordInput({ label, value, onChange, autoComplete, hint }: { label: 
   );
 }
 
+/** A square icon button, as on most shop sign-in pages; the label is spoken and shown on hover. */
 function SocialButton({ onClick, busy, icon, label }: { onClick(): void; busy: boolean; icon: ReactNode; label: string }) {
   return (
     <button
@@ -451,10 +444,11 @@ function SocialButton({ onClick, busy, icon, label }: { onClick(): void; busy: b
       onClick={onClick}
       disabled={busy}
       aria-busy={busy || undefined}
-      className="inline-flex h-13 w-full items-center justify-center gap-3 rounded-[10px] border border-[#D6D2C8] bg-white text-base font-semibold text-[#1F1F1F] shadow-[0_1px_2px_rgb(14_17_19/0.05)] transition-[border-color,box-shadow] hover:border-[#A29E94] hover:shadow-[0_6px_16px_-10px_rgb(14_17_19/0.35)] disabled:opacity-60"
+      aria-label={label}
+      title={label}
+      className="grid size-[60px] place-items-center rounded-[10px] border border-[#E2DED5] bg-white shadow-[0_2px_8px_-2px_rgb(14_17_19/0.12)] transition-[border-color,box-shadow,transform] hover:border-[#A29E94] hover:shadow-[0_8px_18px_-8px_rgb(14_17_19/0.35)] active:scale-[0.97] disabled:opacity-60"
     >
       {busy ? <span aria-hidden className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent" /> : icon}
-      {label}
     </button>
   );
 }
