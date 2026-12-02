@@ -71,6 +71,10 @@ export interface paths {
                                     swatchHex: string | null;
                                 }[];
                                 sizes: string[];
+                                rating: {
+                                    average: number;
+                                    count: number;
+                                } | null;
                                 /** @enum {string} */
                                 availability: "ok" | "low" | "out";
                                 lowStockCount: number | null;
@@ -254,6 +258,10 @@ export interface paths {
                                     swatchHex: string | null;
                                 }[];
                                 sizes: string[];
+                                rating: {
+                                    average: number;
+                                    count: number;
+                                } | null;
                                 /** @enum {string} */
                                 availability: "ok" | "low" | "out";
                                 lowStockCount: number | null;
@@ -309,6 +317,10 @@ export interface paths {
                                         swatchHex: string | null;
                                     }[];
                                     sizes: string[];
+                                    rating: {
+                                        average: number;
+                                        count: number;
+                                    } | null;
                                     /** @enum {string} */
                                     availability: "ok" | "low" | "out";
                                     lowStockCount: number | null;
@@ -535,6 +547,10 @@ export interface paths {
                                             swatchHex: string | null;
                                         }[];
                                         sizes: string[];
+                                        rating: {
+                                            average: number;
+                                            count: number;
+                                        } | null;
                                         /** @enum {string} */
                                         availability: "ok" | "low" | "out";
                                         lowStockCount: number | null;
@@ -699,6 +715,10 @@ export interface paths {
                                     swatchHex: string | null;
                                 }[];
                                 sizes: string[];
+                                rating: {
+                                    average: number;
+                                    count: number;
+                                } | null;
                                 /** @enum {string} */
                                 availability: "ok" | "low" | "out";
                                 lowStockCount: number | null;
@@ -1820,6 +1840,10 @@ export interface paths {
                                     swatchHex: string | null;
                                 }[];
                                 sizes: string[];
+                                rating: {
+                                    average: number;
+                                    count: number;
+                                } | null;
                                 /** @enum {string} */
                                 availability: "ok" | "low" | "out";
                                 lowStockCount: number | null;

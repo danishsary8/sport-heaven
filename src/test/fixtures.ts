@@ -35,6 +35,7 @@ export function product(i: number, over: Record<string, unknown> = {}) {
     sizes: ['EU 40', 'EU 41'],
     availability: 'ok',
     lowStockCount: null,
+    rating: null,
     ...over,
   };
 }

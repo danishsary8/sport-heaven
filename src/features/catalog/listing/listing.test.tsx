@@ -36,6 +36,19 @@ describe('product listing', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Products' })).toBeTruthy();
   });
 
+  it('shows the review rating on product cards that have reviews', async () => {
+    server.use(
+      http.get(`${API}/v1/catalog/products`, () =>
+        HttpResponse.json({ products: [product(1, { name: 'Rated boot', rating: { average: 4.5, count: 12 } }), product(2, { name: 'New boot' })], total: 2, page: 1, pageSize: 24 }),
+      ),
+    );
+    renderRoutes(routes, '/shop');
+    const rated = (await screen.findByRole('link', { name: 'Rated boot' })).closest('article')!;
+    expect(within(rated).getByText('4.5 out of 5, 12 reviews')).toBeTruthy();
+    const unrated = screen.getByRole('link', { name: 'New boot' }).closest('article')!;
+    expect(within(unrated).queryByText(/out of 5/)).toBeNull();
+  });
+
   it('reads filters and sort from the URL and shows the products with the count', async () => {
     renderRoutes(routes, '/c/boots?brand=nike&brand=puma&sort=price_asc');
     expect(await screen.findByRole('heading', { level: 1, name: 'Boots' })).toBeTruthy();
