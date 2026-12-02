@@ -1,4 +1,4 @@
-import { Plus, ShoppingBag } from 'lucide-react';
+import { Plus, ShoppingBag, Star } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { useI18n } from '../../lib/i18n';
@@ -107,6 +107,17 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
             {product.name}
           </Link>
         </h3>
+        {product.rating && product.rating.count > 0 && (
+          <p className="mt-1 flex items-center gap-1 text-[13px] text-graphite">
+            <Star aria-hidden className="size-3.5 fill-obsidian text-obsidian" />
+            <span className="sr-only">
+              {t('rev.outOf', { avg: String(product.rating.average) })}, {product.rating.count === 1 ? t('rev.countOne') : t('rev.count', { n: String(product.rating.count) })}
+            </span>
+            <span aria-hidden>
+              <span className="font-semibold text-obsidian">{product.rating.average.toFixed(1)}</span> ({product.rating.count})
+            </span>
+          </p>
+        )}
         <Price cents={product.priceCents} compareAtCents={product.compareAtCents} size="md" className="mt-1.5 flex-wrap" />
         {product.availability === 'low' && product.lowStockCount ? (
           <p className="mt-1 flex items-center gap-1.5 text-[13px] font-medium text-vermilion">
