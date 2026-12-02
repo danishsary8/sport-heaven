@@ -37,7 +37,7 @@ describe('home page', () => {
     expect(screen.getByRole('heading', { name: 'Matchday gear for Phnom Penh' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Shop new arrivals' })).toHaveAttribute('href', '/collections/new-arrivals');
 
-    const rail = screen.getByRole('region', { name: 'New arrivals' });
+    const rail = await screen.findByRole('region', { name: 'New arrivals' });
     expect(within(rail).getByRole('link', { name: /Product 2/ })).toHaveAttribute('href', '/p/product-2');
     expect(within(rail).getByRole('link', { name: 'See all' })).toHaveAttribute('href', '/shop?tag=new&sort=new');
 
