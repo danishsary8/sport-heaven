@@ -18,6 +18,7 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 export async function signIn(page: Page, phone: string, from?: string): Promise<void> {
   if (from) await page.goto(from);
   await page.getByRole('link', { name: 'Sign in' }).first().click();
+  await page.getByRole('tab', { name: 'Phone' }).click();
   await page.getByLabel('Phone number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('6-digit code').fill('123456');
@@ -64,6 +65,7 @@ export async function nav(page: Page, path: string): Promise<void> {
 /** Signs in, gives the account a role, and signs in again so the new role is in the session. */
 export async function signInAs(page: Page, phone: string, role: 'staff' | 'admin', branch: string | null = null): Promise<void> {
   await page.goto('/sign-in');
+  await page.getByRole('tab', { name: 'Phone' }).click();
   await page.getByLabel('Phone number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('6-digit code').fill('123456');
@@ -71,6 +73,7 @@ export async function signInAs(page: Page, phone: string, role: 'staff' | 'admin
   await expect(page).toHaveURL(/\/account$/);
   await makeRole(phone, role, branch);
   await page.goto('/sign-in'); // a reload ends the in-memory test sign-in
+  await page.getByRole('tab', { name: 'Phone' }).click();
   await page.getByLabel('Phone number').fill(phone);
   await page.getByRole('button', { name: 'Send code' }).click();
   await page.getByLabel('6-digit code').fill('123456');

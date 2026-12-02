@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { PageFallback } from '../PageFallback';
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { HomeAnnouncement } from '../../features/catalog/home/HomeAnnouncement';
 import { Header } from '../../features/shell/Header';
 import { useStandalone } from '../../lib/standalone';
 
@@ -11,8 +12,10 @@ const Footer = lazy(() => import('../../features/shell/Footer').then((m) => ({ d
 
 export function StoreLayout() {
   const app = useStandalone();
+  const { pathname } = useLocation();
   return (
     <div className="flex min-h-dvh flex-col">
+      {pathname === '/' && <HomeAnnouncement />}
       <Header />
       <main id="main" className="min-h-dvh flex-1">
         <Suspense fallback={<PageFallback />}>

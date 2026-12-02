@@ -37,7 +37,8 @@ test('shop pages have no serious accessibility problems', async ({ page }) => {
   found.push(...(await audit(page, 'checkout')));
 
   await page.goto('/sign-in');
-  await expect(page.getByLabel('Phone number')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Email', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible();
   found.push(...(await audit(page, 'sign-in')));
 
   expect(found).toEqual([]);
