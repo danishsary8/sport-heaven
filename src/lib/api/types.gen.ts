@@ -2813,6 +2813,8 @@ export interface paths {
                                 deliveryFromCents: number | null;
                                 notices: string[];
                             };
+                            /** @constant */
+                            pickupOnly?: true;
                             shippingOptions: {
                                 methodId: string;
                                 name: string | null;
