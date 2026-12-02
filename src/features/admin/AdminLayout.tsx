@@ -1,4 +1,4 @@
-import { Activity, ArrowLeft, BadgePercent, LayoutDashboard, MessageCircleQuestion, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
+import { Activity, ArrowLeft, BadgePercent, ChartColumn, FolderTree, History, House, LayoutDashboard, MessageCircleQuestion, PackagePlus, RotateCcw, ScrollText, Settings, Shirt, ShoppingBag, Star, Truck, Users, Warehouse, type LucideIcon } from 'lucide-react';
 import { Suspense } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { PageFallback } from '../../app/PageFallback';
@@ -16,6 +16,8 @@ export const ADMIN_GROUPS: { title: string; links: AdminLink[] }[] = [
       { to: '/admin', label: 'Overview', adminOnly: false, icon: LayoutDashboard },
       { to: '/admin/orders', label: 'Orders', adminOnly: false, icon: ShoppingBag },
       { to: '/admin/stock', label: 'Stock', adminOnly: false, icon: Warehouse },
+      { to: '/admin/reorder', label: 'Reorder', adminOnly: false, icon: PackagePlus },
+      { to: '/admin/reports', label: 'Reports', adminOnly: true, icon: ChartColumn },
     ],
   },
   {
@@ -23,12 +25,15 @@ export const ADMIN_GROUPS: { title: string; links: AdminLink[] }[] = [
     links: [
       { to: '/admin/products', label: 'Products', adminOnly: true, icon: Shirt },
       { to: '/admin/promotions', label: 'Promotions', adminOnly: true, icon: BadgePercent },
+      { to: '/admin/home', label: 'Home page', adminOnly: true, icon: House },
+      { to: '/admin/brands-categories', label: 'Brands & categories', adminOnly: true, icon: FolderTree },
     ],
   },
   {
     title: 'Customers',
     links: [
       { to: '/admin/returns', label: 'Returns', adminOnly: false, icon: RotateCcw },
+      { to: '/admin/reviews', label: 'Reviews', adminOnly: false, icon: Star },
       { to: '/admin/questions', label: 'Questions', adminOnly: false, icon: MessageCircleQuestion },
       { to: '/admin/users', label: 'Users', adminOnly: true, icon: Users },
     ],
@@ -38,6 +43,7 @@ export const ADMIN_GROUPS: { title: string; links: AdminLink[] }[] = [
     links: [
       { to: '/admin/delivery', label: 'Delivery', adminOnly: true, icon: Truck },
       { to: '/admin/settings', label: 'Settings', adminOnly: true, icon: Settings },
+      { to: '/admin/activity', label: 'Activity', adminOnly: true, icon: History },
       { to: '/admin/health', label: 'Health', adminOnly: true, icon: Activity },
       { to: '/admin/logs', label: 'Logs', adminOnly: true, icon: ScrollText },
     ],
@@ -73,7 +79,7 @@ export function AdminLayout() {
           <Wordmark />
           <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-semibold', admin ? 'bg-obsidian text-paper' : 'bg-cobalt/10 text-cobalt')}>{admin ? 'Admin' : 'Staff'}</span>
         </div>
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:px-3 lg:pb-4 lg:pt-2">
+        <nav aria-label="Admin" className="relative flex gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none] lg:flex-1 lg:flex-col lg:gap-5 lg:overflow-y-auto lg:px-3 lg:pb-4 lg:pt-2">
           {groups.map((g) => (
             <div key={g.title} className="flex shrink-0 items-center gap-1 lg:flex-col lg:items-stretch">
               <h2 className="sr-only lg:not-sr-only lg:px-3 lg:pb-1 lg:text-xs lg:font-semibold lg:text-graphite">{g.title}</h2>

@@ -14,6 +14,7 @@ import { ProductBadges, ServiceList } from './BuyBoxExtras';
 import { useStandalone } from '../../../lib/standalone';
 import { ProductDetails } from './ProductDetails';
 import { QuestionsSection } from './Questions';
+import { ReviewsSection } from './Reviews';
 import { SizeGuideButton } from './SizeGuide';
 import { StoreAvailability } from './StoreAvailability';
 import { WishlistButton } from './WishlistButton';
@@ -244,6 +245,7 @@ function ProductView({ product }: { product: ProductDetail }) {
         </section>
       )}
 
+      <ReviewsSection slug={product.slug} />
       <QuestionsSection slug={product.slug} />
 
       {/* In the home-screen app the tab bar owns the bottom edge, so the buy bar sits right above it. */}
