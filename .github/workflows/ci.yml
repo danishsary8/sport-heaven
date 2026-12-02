@@ -10,13 +10,17 @@ concurrency:
 
 jobs:
   checks:
-    name: Typecheck, lint, unit tests, build
-    runs-on: ubuntu-latest
+    name: Typecheck, lint, unit tests, build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - run: npm ci
       - run: npm run typecheck
@@ -24,6 +28,18 @@ jobs:
       - run: npm test
       # The build fails if the test sign-in is bundled or the first-load JavaScript is over budget.
       - run: npm run build
+      - name: Check the bundle with production features enabled
+        if: runner.os == 'Linux'
+        env:
+          VITE_FIREBASE_API_KEY: ci-firebase-placeholder-key
+          VITE_FIREBASE_AUTH_DOMAIN: example.firebaseapp.com
+          VITE_FIREBASE_PROJECT_ID: ci-placeholder
+          VITE_FIREBASE_APP_ID: '1:1234567890:web:0123456789abcdef'
+          VITE_AUTH_FACEBOOK: 'true'
+          VITE_GOOGLE_MAPS_API_KEY: ci-google-maps-placeholder-key
+          VITE_META_PIXEL_ID: '1234567890123456'
+          VITE_SITE_URL: https://sport-castle.vercel.app
+        run: npm run build
 
   e2e:
     name: End-to-end (real backend)
@@ -66,7 +82,7 @@ jobs:
           token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - run: npm ci
         working-directory: sport-backend
       - run: npm ci

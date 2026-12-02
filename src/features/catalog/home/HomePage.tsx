@@ -1,18 +1,15 @@
+import { lazy, Suspense } from 'react';
 import { useI18n, type DictKey } from '../../../lib/i18n';
 import { CONTAINER, QueryView, Seo } from '../../../ui';
 import { useHome, type HomeSection } from '../api';
-import { BrandRow } from './parts/BrandRow';
-import { CategoryGrid } from './parts/CategoryGrid';
 import { HeroCarousel, type HeroSlide } from './parts/HeroCarousel';
 import { API_HERO_PHOTO, CAMPAIGN_SLIDES } from './heroSlides';
-import { ProductRail } from './parts/ProductRail';
-import { StoreStrip } from './parts/StoreStrip';
-import { lazy, Suspense } from 'react';
+import { HERO_FALLBACK, readHero } from './sections';
+import { HomeSectionsSkeleton, HomeSkeleton } from '../../shell/skeletons';
 
 // Loaded after the first screen: only guests see it.
 const SignInNudge = lazy(() => import('../../account/SignInNudge').then((m) => ({ default: m.SignInNudge })));
-import { HERO_FALLBACK, readBrandRow, readCategoryGrid, readHero, readRail } from './sections';
-import { HomeSkeleton } from '../../shell/skeletons';
+const HomeSections = lazy(() => import('./HomeSections').then((m) => ({ default: m.HomeSections })));
 
 /** The home page: the sections staff arrange in the admin, in their order, then the stores band. */
 export function HomePage() {
@@ -36,32 +33,14 @@ export function HomePage() {
                 <SignInNudge />
               </Suspense>
             </div>
-            {data.sections
-              .filter((s) => s.type !== 'hero')
-              .map((s) => (
-                <Section key={s.id} section={s} />
-              ))}
-            {/* Rendered with the sections (not below the skeleton) so the page doesn't jump when they arrive. */}
-            <StoreStrip />
+            <Suspense fallback={<HomeSectionsSkeleton />}>
+              <HomeSections sections={data.sections} />
+            </Suspense>
           </div>
         )}
       </QueryView>
     </>
   );
-}
-
-function Section({ section }: { section: HomeSection }) {
-  switch (section.type) {
-    case 'product_rail':
-      return <ProductRail content={readRail(section.payload)} />;
-    case 'category_grid':
-      return <CategoryGrid content={readCategoryGrid(section.payload)} />;
-    case 'brand_row':
-      return <BrandRow content={readBrandRow(section.payload)} />;
-    default:
-      // A section type this storefront doesn't know yet (newer backend): skip it rather than fail.
-      return null;
-  }
 }
 
 type Translate = (key: DictKey, vars?: Record<string, string | number>) => string;

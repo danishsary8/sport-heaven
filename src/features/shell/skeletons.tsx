@@ -1,5 +1,5 @@
 import { cx } from '../../ui';
-import { ProductCardSkeleton } from '../catalog/ProductCard';
+import { ProductCardSkeleton } from '../catalog/ProductCardSkeleton';
 
 /**
  * Loading placeholders shaped like the page that is coming, so nothing jumps when it arrives.
@@ -40,6 +40,14 @@ export function HomeSkeleton() {
           <div className="mt-2 h-12 w-40 rounded-[8px] bg-paper/60" />
         </div>
       </div>
+      <HomeSectionsSkeleton />
+    </div>
+  );
+}
+
+export function HomeSectionsSkeleton() {
+  return (
+    <div aria-hidden className="flex flex-col gap-10">
       <div className="mx-auto w-full max-w-[1320px] px-4 lg:px-8">
         <Bone className="h-8 w-56" />
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

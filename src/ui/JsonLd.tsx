@@ -1,4 +1,4 @@
-import { serializeJsonLd } from './jsonLd';
+import { serializeJsonLd } from './serializeJsonLd';
 
 /** Structured data for search engines (schema.org), serialised so page content can never close the tag. */
 export function JsonLd({ data }: { data: Record<string, unknown> }) {

@@ -9,7 +9,7 @@ import { post, useAdminQuery } from '../api';
 import type { AdminProduct, Brand, Category } from '../types';
 import { findProducts } from './shopLookup';
 import { usePriceRounding } from './usePriceRounding';
-import { IMPORT_TEMPLATE, checkImport, isPhotoLink, planImport, type ImportPlan, type ImportRow } from './productImport';
+import { IMPORT_TEMPLATE, checkImport, isPhotoLink, planImport, type ImportPlan, type ImportRow } from './productImportData';
 
 type Result = { line: number; ok: true; id: string; kind: 'new' | 'update' } | { line: number; ok: false; message: string };
 

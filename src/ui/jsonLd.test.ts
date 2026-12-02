@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { serializeJsonLd } from './jsonLd';
+import { serializeJsonLd } from './serializeJsonLd';
 
 describe('serializeJsonLd', () => {
   it('escapes characters that could end the script tag', () => {

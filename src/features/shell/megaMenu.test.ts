@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { interpolate } from '../../lib/i18n/I18nProvider';
 import { en } from '../../lib/i18n/dict.en';
 import type { Facet, Menu } from '../catalog/api';
-import { buildMegaMenu, inTopMenu } from './megaMenu';
+import { buildMegaMenu, inTopMenu } from './megaMenuData';
 
 const t = ((key: keyof typeof en, vars?: Record<string, string | number>) => interpolate(en[key], vars)) as Parameters<typeof buildMegaMenu>[3];
 const facet = (key: string, opts: [string, number][]) => ({ key, label: key, type: 'checkbox', options: opts.map(([value, count]) => ({ value, label: value, count })) }) as unknown as Facet;
