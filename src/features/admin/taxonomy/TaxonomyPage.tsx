@@ -4,12 +4,12 @@ import { apiFetch, isApiError } from '../../../lib/api';
 import { Button, ErrorState, Field, QueryView, Select, Sheet, Skeleton, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
-import { slugify } from '../home/HomeEditorPage';
+import { slugify } from '../home/HomeEditorPage.helpers';
 import { AdminPage } from '../ui';
+import { categoryTree, type AdminCategory, type I18n } from './TaxonomyPage.helpers';
 
 /** Brands and categories: names (English/Khmer), web addresses, logos, order, and safe delete. */
 
-type I18n = { en: string; km?: string };
 export interface AdminBrand {
   id: string;
   slug: string;
@@ -18,14 +18,6 @@ export interface AdminBrand {
   logoUrl: string | null;
   products: number;
 }
-export interface AdminCategory {
-  id: string;
-  slug: string;
-  name: I18n;
-  parentSlug: string | null;
-  products: number;
-  children: number;
-}
 interface Taxonomy {
   brands: AdminBrand[];
   categories: AdminCategory[];
@@ -33,23 +25,6 @@ interface Taxonomy {
 
 const errText = (e: unknown) => (isApiError(e) ? e.message : 'Something went wrong.');
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
-/** Categories as a tree, top level first, each followed by its children: [category, depth]. */
-export function categoryTree(list: AdminCategory[]): [AdminCategory, number][] {
-  const out: [AdminCategory, number][] = [];
-  const known = new Set(list.map((c) => c.slug));
-  const walk = (parent: string | null, depth: number) => {
-    for (const c of list) {
-      const p = c.parentSlug && known.has(c.parentSlug) ? c.parentSlug : null;
-      if (p === parent && depth < 10) {
-        out.push([c, depth]);
-        walk(c.slug, depth + 1);
-      }
-    }
-  };
-  walk(null, 0);
-  return out;
-}
 
 export function TaxonomyPage() {
   return (

@@ -7,7 +7,8 @@ import { Button, EmptyState, ErrorState, Field, Picture, Select, Sheet, Skeleton
 import { useBranches, useMenu } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { Movement, StockList, StockSize, StockView } from '../types';
-import { AdminPage, Pager, Pill, dateTime, human } from '../ui';
+import { AdminPage, Pager, Pill } from '../ui';
+import { dateTime, human } from '../ui.helpers';
 
 interface SaleLine {
   variant: StockSize;

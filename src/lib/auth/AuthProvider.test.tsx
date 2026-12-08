@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { API, server, setupMsw } from '../../test/msw';
 import { apiFetch, configureApi } from '../api';
-import { AuthProvider, useAuth } from './AuthProvider';
+import { AuthProvider } from './AuthProvider';
+import { useAuth } from './context';
 import { createAuthAdapter } from './createAdapter';
 import { createTestAdapter } from './testAuth';
 

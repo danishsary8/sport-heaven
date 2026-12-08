@@ -7,23 +7,13 @@ import { useAuth } from '../../../lib/auth';
 import { formatDate, useI18n } from '../../../lib/i18n';
 import { Button, Field, TextArea, cx } from '../../../ui';
 import { TextListSkeleton } from '../../shell/skeletons';
+import { useReviews } from './Reviews.helpers';
 
 /** Published reviews with a star summary, and a form for customers who bought the product. */
 
-export interface ReviewsData {
-  summary: { average: number | null; count: number; distribution: { stars: number; count: number }[] };
-  reviews: { id: string; rating: number; title: string | null; body: string; size: string | null; author: string; reply: string | null; createdAt: string }[];
-}
 interface OwnReview {
   canReview: boolean;
   review: { id: string; rating: number; title: string | null; body: string; status: 'pending' | 'published' | 'hidden' } | null;
-}
-
-export function useReviews(slug: string) {
-  return useQuery({
-    queryKey: ['catalog', 'reviews', slug],
-    queryFn: ({ signal }) => apiFetch<ReviewsData>(`/v1/catalog/products/${encodeURIComponent(slug)}/reviews`, { signal }),
-  });
 }
 
 /** Five stars, filled to the rating (halves rounded to the nearest whole star), with the number for screen readers. */

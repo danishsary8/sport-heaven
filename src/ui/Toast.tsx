@@ -1,8 +1,9 @@
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../lib/i18n';
 import { cx } from './cx';
 import { Picture } from './Picture';
+import { ToastContext, type ToastApi } from './toastContext';
 
 type Tone = 'success' | 'error' | 'info';
 
@@ -29,13 +30,6 @@ interface ToastItem extends Required<Pick<ToastInput, 'tone' | 'title' | 'durati
   leaving: boolean;
 }
 
-interface ToastApi {
-  success(message: string): void;
-  error(message: string): void;
-  show(input: ToastInput): void;
-}
-
-const ToastContext = createContext<ToastApi | null>(null);
 const EXIT_MS = 220;
 
 /**
@@ -171,10 +165,4 @@ function ToastCard({ item, dismiss }: { item: ToastItem; dismiss(id: number): vo
       <span aria-hidden className={cx('toast-timer absolute inset-x-0 bottom-0 block h-[3px]', item.tone === 'error' ? 'bg-vermilion' : 'bg-paper/35')} style={{ animationDuration: `${item.duration}ms` }} />
     </div>
   );
-}
-
-export function useToast(): ToastApi {
-  const ctx = useContext(ToastContext);
-  if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');
-  return ctx;
 }

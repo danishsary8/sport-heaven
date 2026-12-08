@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sectionStatus, slugify } from './HomeEditorPage';
+import { sectionStatus, slugify } from './HomeEditorPage.helpers';
 
 const NOW = Date.parse('2026-12-01T05:00:00Z');
 const day = 86_400_000;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { isApiError } from '../../../lib/api';
 import { Button, ErrorState, Field, Select, Sheet, useToast } from '../../../ui';
 import { post, useAdminQuery } from '../api';
+import { FLAGS } from './BulkMoreSheet.helpers';
 
 /** More bulk changes for the ticked products, each in one all-or-nothing request. */
 
@@ -11,14 +12,6 @@ export type BulkAction =
   | { action: 'category'; category: string }
   | { action: 'brand'; brand: string }
   | { action: 'flag'; flag: string; on: boolean };
-
-export const FLAGS: [string, string][] = [
-  ['newArrival', 'New'],
-  ['bestSeller', 'Best seller'],
-  ['limitedEdition', 'Limited edition'],
-  ['signatureEdition', 'Signature edition'],
-  ['featured', 'Featured'],
-];
 
 interface Taxonomy {
   brands: { slug: string; name: string }[];

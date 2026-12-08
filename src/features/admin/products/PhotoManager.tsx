@@ -4,21 +4,10 @@ import { apiFetch, isApiError } from '../../../lib/api';
 import { Button, cx, useToast } from '../../../ui';
 import { useAdminMutation, put } from '../api';
 import type { AdminProduct } from '../types';
-
-export interface PhotoTile {
-  key: string;
-  path: string | null;
-  url: string;
-  colorId: string | null;
-  alt: string | null;
-  uploading?: boolean;
-}
+import { tilesOf, type PhotoTile } from './PhotoManager.helpers';
 
 const OK_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BYTES = 4 * 1024 * 1024;
-
-export const tilesOf = (product: AdminProduct): PhotoTile[] =>
-  product.images.map((i) => ({ key: i.id, path: i.path, url: i.url ?? `/assets/${i.path}`, colorId: i.colorId, alt: i.alt }));
 
 const signature = (tiles: PhotoTile[]) => JSON.stringify(tiles.map((t) => [t.path, t.colorId]));
 

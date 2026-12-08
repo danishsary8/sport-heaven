@@ -8,7 +8,8 @@ import { useBranches } from '../../catalog/api';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminQuestion, AdminReturn, AdminUser, Role } from '../types';
-import { AdminPage, Pager, Pill, dateTime, human } from '../ui';
+import { AdminPage, Pager, Pill } from '../ui';
+import { dateTime, human } from '../ui.helpers';
 
 const errText = (e: unknown) => (isApiError(e) ? e.message : 'Something went wrong.');
 

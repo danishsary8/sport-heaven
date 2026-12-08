@@ -4,9 +4,10 @@ import { formatUsd } from '../../../lib/i18n';
 import { Button, ErrorState, Field, QueryView, Select, Skeleton, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
-import { toCents } from '../products/ProductsPages';
+import { toCents } from '../products/ProductsPages.helpers';
 import type { Promotion, ShippingRate } from '../types';
-import { AdminPage, Pill, human } from '../ui';
+import { AdminPage, Pill } from '../ui';
+import { human } from '../ui.helpers';
 
 const dollars = (c: number | null) => (c == null ? '' : (c / 100).toFixed(2));
 const errText = (e: unknown) => (isApiError(e) ? e.message : 'Something went wrong.');

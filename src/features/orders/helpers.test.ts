@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpolate } from '../../lib/i18n/I18nProvider';
+import { interpolate } from '../../lib/i18n/lang';
 import { canReturn } from '../account/returns';
 import type { MyOrder } from '../account/api';
 import { legacyHashTarget } from '../../app/legacyHash';
