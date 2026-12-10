@@ -55,7 +55,7 @@ function metrics(thresholdMs: number): SystemHealthMetricsResponse {
       availabilityPercent: 100,
     },
     series: [],
-  } as SystemHealthMetricsResponse;
+  } as unknown as SystemHealthMetricsResponse;
 }
 
 describe('DatabaseLatencyChart', () => {
