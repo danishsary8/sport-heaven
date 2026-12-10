@@ -1,20 +1,20 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import type { SystemHealthMetricsResponse } from "./types";
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { SystemHealthMetricsResponse } from './types';
 
 const calls: {
   thresholdMs?: number;
   resolve: (data: SystemHealthMetricsResponse) => void;
 }[] = [];
 
-vi.mock("./api", () => ({
+vi.mock('./api', () => ({
   fetchSystemHealthMetrics: (params: { thresholdMs?: number }) =>
     new Promise<SystemHealthMetricsResponse>((resolve) =>
       calls.push({ thresholdMs: params.thresholdMs, resolve }),
     ),
 }));
 
-const { DatabaseLatencyChart } = await import("./DatabaseLatencyChart");
+const { DatabaseLatencyChart } = await import('./DatabaseLatencyChart');
 
 beforeAll(() => {
   globalThis.ResizeObserver ??= class {
@@ -26,20 +26,20 @@ beforeAll(() => {
 
 function metrics(thresholdMs: number): SystemHealthMetricsResponse {
   return {
-    service: "api",
-    engine: "postgres",
-    overallStatus: "online",
-    databaseStatus: "connected",
-    checkedAt: "2026-12-10T08:00:00Z",
+    service: 'api',
+    engine: 'postgres',
+    overallStatus: 'online',
+    databaseStatus: 'connected',
+    checkedAt: '2026-12-10T08:00:00Z',
     thresholdMs,
     alert: {
-      severity: "normal",
+      severity: 'normal',
       isAlertActive: false,
       thresholdMs,
       latencyMs: 5,
       excessMs: 0,
-      badgeLabel: "OK",
-      summaryMessage: "OK",
+      badgeLabel: 'OK',
+      summaryMessage: 'OK',
     },
     pool: { total: 1, idle: 1, waiting: 0 },
     summary: {
@@ -58,15 +58,15 @@ function metrics(thresholdMs: number): SystemHealthMetricsResponse {
   } as SystemHealthMetricsResponse;
 }
 
-describe("DatabaseLatencyChart", () => {
-  it("ignores a slow answer for an old threshold that arrives after a newer one", async () => {
+describe('DatabaseLatencyChart', () => {
+  it('ignores a slow answer for an old threshold that arrives after a newer one', async () => {
     const loaded = vi.fn();
     render(
       <DatabaseLatencyChart onMetricsLoaded={loaded} defaultPollSeconds={0} />,
     );
     expect(calls).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "250ms" }));
+    fireEvent.click(screen.getByRole('button', { name: '250ms' }));
     expect(calls).toHaveLength(2);
     expect(calls[1].thresholdMs).toBe(250);
 
