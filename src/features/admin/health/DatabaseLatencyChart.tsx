@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   Activity,
   AlertTriangle,
@@ -7,7 +14,7 @@ import {
   Radio,
   RefreshCw,
   Radar,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   Area,
   CartesianGrid,
@@ -18,7 +25,7 @@ import {
   Tooltip,
   XAxis,
   YAxis,
-} from 'recharts';
+} from "recharts";
 import {
   ANOMALY_SENSITIVITY_PRESETS,
   DEFAULT_ANOMALY_STD_MULTIPLIER,
@@ -30,16 +37,16 @@ import {
   LATENCY_THRESHOLD_PRESETS_MS,
   type LatencyTrendPointWithAnomaly,
   type SystemHealthMetricsResponse,
-} from './types';
-import { fetchSystemHealthMetrics } from './api';
+} from "./types";
+import { fetchSystemHealthMetrics } from "./api";
 
 export type PollIntervalSeconds = 0 | 5 | 15 | 30;
 
 const POLL_OPTIONS: Array<{ value: PollIntervalSeconds; label: string }> = [
-  { value: 5, label: '5s' },
-  { value: 15, label: '15s' },
-  { value: 30, label: '30s' },
-  { value: 0, label: 'Paused' },
+  { value: 5, label: "5s" },
+  { value: 15, label: "15s" },
+  { value: 30, label: "30s" },
+  { value: 0, label: "Paused" },
 ];
 
 export interface DatabaseLatencyChartProps {
@@ -107,16 +114,16 @@ function LatencyTooltip({
   const formattedClock = (() => {
     const parsed = new Date(point.checkedAt);
     if (Number.isNaN(parsed.getTime())) return point.timeLabel;
-    return parsed.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
+    return parsed.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
       hour12: false,
     });
   })();
 
   const isDisconnected =
-    point.databaseStatus !== 'connected' || point.latencyMs === null;
+    point.databaseStatus !== "connected" || point.latencyMs === null;
   const isCriticalPoint =
     !isDisconnected &&
     criticalThresholdMs !== undefined &&
@@ -132,25 +139,25 @@ function LatencyTooltip({
         <span
           className={`font-mono text-[10px] font-bold uppercase ${
             isDisconnected
-              ? 'text-[#F87171]'
+              ? "text-[#F87171]"
               : isCriticalPoint
-                ? 'text-[#C084FC]'
+                ? "text-[#C084FC]"
                 : isStatisticalSpike
-                  ? 'text-[#F87171]'
+                  ? "text-[#F87171]"
                   : point.exceedsThreshold
-                    ? 'text-[#F59E0B]'
-                    : 'text-[#4ADE80]'
+                    ? "text-[#F59E0B]"
+                    : "text-[#4ADE80]"
           }`}
         >
           {isDisconnected
-            ? 'Disconnected'
+            ? "Disconnected"
             : isCriticalPoint
-              ? 'Critical Latency'
+              ? "Critical Latency"
               : isStatisticalSpike
-                ? 'Anomaly Spike'
+                ? "Anomaly Spike"
                 : point.exceedsThreshold
-                  ? 'Above Threshold'
-                  : 'Nominal'}
+                  ? "Above Threshold"
+                  : "Nominal"}
         </span>
       </div>
       <div className="mt-2 space-y-1 font-mono tabular-nums">
@@ -159,10 +166,10 @@ function LatencyTooltip({
           <span
             className={`font-bold ${
               isCriticalPoint
-                ? 'text-[#C084FC]'
+                ? "text-[#C084FC]"
                 : isStatisticalSpike
-                  ? 'text-[#F87171]'
-                  : 'text-[#FDFCF9]'
+                  ? "text-[#F87171]"
+                  : "text-[#FDFCF9]"
             }`}
           >
             {formatLatencyMs(point.latencyMs)}
@@ -184,8 +191,8 @@ function LatencyTooltip({
             <span
               className={
                 isCriticalPoint
-                  ? 'font-bold text-[#C084FC]'
-                  : 'text-[#FDFCF9]/80'
+                  ? "font-bold text-[#C084FC]"
+                  : "text-[#FDFCF9]/80"
               }
             >
               {criticalThresholdMs} ms
@@ -198,12 +205,12 @@ function LatencyTooltip({
             <span
               className={
                 isStatisticalSpike
-                  ? 'font-bold text-[#F87171]'
-                  : 'text-[#FDFCF9]/80'
+                  ? "font-bold text-[#F87171]"
+                  : "text-[#FDFCF9]/80"
               }
             >
               {point.zScore >= 0 ? `+${point.zScore}` : point.zScore}σ
-              {upperFenceMs !== null ? ` (>${upperFenceMs}ms)` : ''}
+              {upperFenceMs !== null ? ` (>${upperFenceMs}ms)` : ""}
             </span>
           </div>
         )}
@@ -273,32 +280,39 @@ export function DatabaseLatencyChart({
     }
   };
 
+  // Each request gets a number; only the newest one may write state, so a
+  // slow answer for an old threshold can't overwrite a newer one.
+  const latestRequest = useRef(0);
   const loadMetrics = useCallback(
-    async (options?: { probe?: boolean; showSpinner?: boolean }) => {
-      const shouldProbe = options?.probe ?? true;
-      if (options?.showSpinner) {
-        setIsSampling(true);
-      }
-      setErrorMessage(null);
-
-      try {
-        const data = await fetchSystemHealthMetrics({
-          limit,
-          thresholdMs: activeThresholdMs,
-          probe: shouldProbe,
+    (options?: { probe?: boolean }) => {
+      const request = ++latestRequest.current;
+      const isLatest = () => request === latestRequest.current;
+      return fetchSystemHealthMetrics({
+        limit,
+        thresholdMs: activeThresholdMs,
+        probe: options?.probe ?? true,
+      })
+        .then(
+          (data) => {
+            if (!isLatest()) return;
+            setErrorMessage(null);
+            setMetrics(data);
+            onMetricsLoaded?.(data);
+          },
+          (error: unknown) => {
+            if (!isLatest()) return;
+            setErrorMessage(
+              error instanceof Error
+                ? error.message
+                : 'Unable to reach the health metrics.',
+            );
+          },
+        )
+        .finally(() => {
+          if (!isLatest()) return;
+          setIsLoading(false);
+          setIsSampling(false);
         });
-        setMetrics(data);
-        onMetricsLoaded?.(data);
-      } catch (error) {
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : 'Unable to reach the health metrics.',
-        );
-      } finally {
-        setIsLoading(false);
-        setIsSampling(false);
-      }
     },
     [activeThresholdMs, limit, onMetricsLoaded],
   );
@@ -334,7 +348,7 @@ export function DatabaseLatencyChart({
     }
   };
 
-  const rawSeries = metrics?.series ?? [];
+  const rawSeries = useMemo(() => metrics?.series ?? [], [metrics]);
   const { stats: anomalyStats, points: annotatedSeries } = useMemo(
     () => detectLatencyAnomalies(rawSeries, activeSigma),
     [rawSeries, activeSigma],
@@ -344,7 +358,7 @@ export function DatabaseLatencyChart({
     () =>
       annotatedSeries.filter(
         (pt) =>
-          pt.databaseStatus === 'connected' &&
+          pt.databaseStatus === "connected" &&
           isCriticalLatency(pt.latencyMs, criticalThresholdMs),
       ).length,
     [annotatedSeries, criticalThresholdMs],
@@ -352,7 +366,7 @@ export function DatabaseLatencyChart({
 
   const summary = metrics?.summary;
   const isAlertActive = Boolean(metrics?.alert.isAlertActive);
-  const isDisconnected = metrics?.databaseStatus === 'disconnected';
+  const isDisconnected = metrics?.databaseStatus === "disconnected";
 
   const yDomainMax = useMemo(() => {
     const observedMax = annotatedSeries.reduce((maxVal, pt) => {
@@ -409,10 +423,10 @@ export function DatabaseLatencyChart({
               <span
                 className={`inline-flex items-center gap-1 border px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                   isDisconnected
-                    ? 'border-[#C8232C]/35 bg-[#C8232C]/10 text-[#C8232C]'
+                    ? "border-[#C8232C]/35 bg-[#C8232C]/10 text-[#C8232C]"
                     : isAlertActive
-                      ? 'border-[#D97706]/35 bg-[#D97706]/10 text-[#B45309]'
-                      : 'border-[#16A34A]/30 bg-[#16A34A]/10 text-[#15803D]'
+                      ? "border-[#D97706]/35 bg-[#D97706]/10 text-[#B45309]"
+                      : "border-[#16A34A]/30 bg-[#16A34A]/10 text-[#15803D]"
                 }`}
               >
                 {isDisconnected || isAlertActive ? (
@@ -445,14 +459,14 @@ export function DatabaseLatencyChart({
             )}
           </div>
           <p className="mt-1 text-xs text-[#5A5D57]">
-            Live round-trip query telemetry from{' '}
+            Live round-trip query telemetry from{" "}
             <code className="font-mono text-[11px] text-[#0E1113]">
               GET /v1/admin/system-health/metrics
             </code>
             {metrics ? (
               <span className="font-mono tabular-nums">
-                {' '}
-               , Pool {metrics.pool.total}/{metrics.pool.idle} idle
+                {" "}
+                , Pool {metrics.pool.total}/{metrics.pool.idle} idle
               </span>
             ) : null}
           </p>
@@ -467,13 +481,13 @@ export function DatabaseLatencyChart({
             data-testid="anomaly-detection-toggle"
             className={`inline-flex items-center gap-1.5 border px-3 py-1.5 font-mono text-[11px] font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
               anomalyEnabled
-                ? 'border-[#DC2626] bg-[#DC2626] text-[#FDFCF9]'
-                : 'border-[#0E1113]/20 bg-[#FDFCF9] text-[#0E1113] hover:border-[#0E1113]'
+                ? "border-[#DC2626] bg-[#DC2626] text-[#FDFCF9]"
+                : "border-[#0E1113]/20 bg-[#FDFCF9] text-[#0E1113] hover:border-[#0E1113]"
             }`}
           >
             <Radar className="h-3.5 w-3.5 shrink-0" />
             <span>
-              {anomalyEnabled ? 'Anomaly Detection: On' : 'Anomaly Detection'}
+              {anomalyEnabled ? "Anomaly Detection: On" : "Anomaly Detection"}
             </span>
           </button>
 
@@ -493,8 +507,8 @@ export function DatabaseLatencyChart({
                     onClick={() => setPollSeconds(opt.value)}
                     className={`px-2.5 py-1 font-mono text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
                       active
-                        ? 'bg-[#0E1113] text-[#FDFCF9]'
-                        : 'text-[#0E1113]/70 hover:text-[#0E1113]'
+                        ? "bg-[#0E1113] text-[#FDFCF9]"
+                        : "text-[#0E1113]/70 hover:text-[#0E1113]"
                     }`}
                   >
                     {opt.label}
@@ -506,12 +520,15 @@ export function DatabaseLatencyChart({
 
           <button
             type="button"
-            onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+            onClick={() => {
+              setIsSampling(true);
+              void loadMetrics({ probe: true });
+            }}
             disabled={isSampling}
             className="inline-flex items-center gap-1.5 bg-[#0E1113] px-3.5 py-1.5 text-xs font-semibold text-[#FDFCF9] transition hover:bg-[#C8232C] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RefreshCw
-              className={`h-3.5 w-3.5 ${isSampling ? 'animate-spin' : ''}`}
+              className={`h-3.5 w-3.5 ${isSampling ? "animate-spin" : ""}`}
             />
             Sample Now
           </button>
@@ -535,61 +552,61 @@ export function DatabaseLatencyChart({
           <p
             className={`mt-1 font-mono text-lg font-bold tabular-nums ${
               isDisconnected
-                ? 'text-[#C8232C]'
+                ? "text-[#C8232C]"
                 : isAlertActive
-                  ? 'text-[#B45309]'
-                  : 'text-[#0E1113]'
+                  ? "text-[#B45309]"
+                  : "text-[#0E1113]"
             }`}
           >
-            {summary ? formatLatencyMs(summary.currentMs) : '—'}
+            {summary ? formatLatencyMs(summary.currentMs) : "—"}
           </p>
         </div>
 
         <div className="px-4 py-3.5 sm:px-5">
           <p className="text-[11px] font-medium text-[#5A5D57]">Average</p>
           <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#0E1113]">
-            {summary ? formatLatencyMs(summary.averageMs) : '—'}
+            {summary ? formatLatencyMs(summary.averageMs) : "—"}
           </p>
         </div>
 
         <div className="px-4 py-3.5 sm:px-5">
           <p className="text-[11px] font-medium text-[#5A5D57]">P95</p>
           <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#0E1113]">
-            {summary ? formatLatencyMs(summary.p95Ms) : '—'}
+            {summary ? formatLatencyMs(summary.p95Ms) : "—"}
           </p>
         </div>
 
         <div className="px-4 py-3.5 sm:px-5">
           <p className="text-[11px] font-medium text-[#5A5D57]">Peak</p>
           <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#0E1113]">
-            {summary ? formatLatencyMs(summary.maxMs) : '—'}
+            {summary ? formatLatencyMs(summary.maxMs) : "—"}
           </p>
         </div>
 
         <div className="col-span-2 px-4 py-3.5 sm:col-span-1 sm:px-5">
           <p className="text-[11px] font-medium text-[#5A5D57]">
             {anomalyEnabled
-              ? `Anomalies (>${anomalyStats.upperFenceMs ?? '—'}ms)`
+              ? `Anomalies (>${anomalyStats.upperFenceMs ?? "—"}ms)`
               : `Breaches (>${activeThresholdMs}ms)`}
           </p>
           <p
             className={`mt-1 font-mono text-lg font-bold tabular-nums ${
               anomalyEnabled
                 ? anomalyStats.anomalyCount > 0
-                  ? 'text-[#DC2626]'
-                  : 'text-[#15803D]'
+                  ? "text-[#DC2626]"
+                  : "text-[#15803D]"
                 : (summary?.thresholdBreaches ?? 0) > 0
-                  ? 'text-[#C8232C]'
-                  : 'text-[#15803D]'
+                  ? "text-[#C8232C]"
+                  : "text-[#15803D]"
             }`}
           >
             {anomalyEnabled
               ? anomalyStats.hasEnoughSamples
                 ? anomalyStats.anomalyCount
-                : '—'
+                : "—"
               : summary
                 ? summary.thresholdBreaches
-                : '—'}
+                : "—"}
           </p>
         </div>
       </div>
@@ -609,20 +626,20 @@ export function DatabaseLatencyChart({
                 <span>Mean: {formatLatencyMs(anomalyStats.meanMs)}</span>
                 <span>σ: {anomalyStats.stdDevMs} ms</span>
                 <span>
-                  Spike Cutoff:{' '}
+                  Spike Cutoff:{" "}
                   <strong>&gt;{anomalyStats.upperFenceMs} ms</strong>
                 </span>
                 <span>
-                  Detected:{' '}
+                  Detected:{" "}
                   <strong
                     className={
                       anomalyStats.anomalyCount > 0
-                        ? 'text-[#DC2626]'
-                        : 'text-[#15803D]'
+                        ? "text-[#DC2626]"
+                        : "text-[#15803D]"
                     }
                   >
-                    {anomalyStats.anomalyCount}{' '}
-                    {anomalyStats.anomalyCount === 1 ? 'spike' : 'spikes'}
+                    {anomalyStats.anomalyCount}{" "}
+                    {anomalyStats.anomalyCount === 1 ? "spike" : "spikes"}
                   </strong>
                 </span>
               </>
@@ -652,8 +669,8 @@ export function DatabaseLatencyChart({
                   aria-pressed={active}
                   className={`border px-2 py-0.5 font-mono text-[11px] tabular-nums transition cursor-pointer ${
                     active
-                      ? 'border-[#DC2626] bg-[#DC2626] font-semibold text-[#FDFCF9]'
-                      : 'border-[#DC2626]/25 bg-[#FDFCF9] text-[#7F1D1D] hover:border-[#DC2626]'
+                      ? "border-[#DC2626] bg-[#DC2626] font-semibold text-[#FDFCF9]"
+                      : "border-[#DC2626]/25 bg-[#FDFCF9] text-[#7F1D1D] hover:border-[#DC2626]"
                   }`}
                 >
                   {sigma}σ
@@ -679,8 +696,8 @@ export function DatabaseLatencyChart({
                 onClick={() => handleSelectThreshold(preset)}
                 className={`border px-2 py-0.5 font-mono text-[11px] tabular-nums transition cursor-pointer ${
                   active
-                    ? 'border-[#C8232C] bg-[#C8232C] font-semibold text-[#FDFCF9]'
-                    : 'border-[#0E1113]/15 bg-[#FDFCF9] text-[#0E1113]/75 hover:border-[#0E1113]'
+                    ? "border-[#C8232C] bg-[#C8232C] font-semibold text-[#FDFCF9]"
+                    : "border-[#0E1113]/15 bg-[#FDFCF9] text-[#0E1113]/75 hover:border-[#0E1113]"
                 }`}
               >
                 {preset}ms
@@ -737,7 +754,10 @@ export function DatabaseLatencyChart({
             </p>
             <button
               type="button"
-              onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+              onClick={() => {
+                setIsSampling(true);
+                void loadMetrics({ probe: true });
+              }}
               className="mt-4 bg-[#0E1113] px-4 py-2 text-xs font-semibold text-[#FDFCF9] hover:bg-[#C8232C] cursor-pointer"
             >
               Retry Metrics Fetch
@@ -757,7 +777,10 @@ export function DatabaseLatencyChart({
             </p>
             <button
               type="button"
-              onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+              onClick={() => {
+                setIsSampling(true);
+                void loadMetrics({ probe: true });
+              }}
               className="mt-4 bg-[#0E1113] px-4 py-2 text-xs font-semibold text-[#FDFCF9] hover:bg-[#C8232C] cursor-pointer"
             >
               Run First Probe
@@ -765,20 +788,14 @@ export function DatabaseLatencyChart({
           </div>
         ) : (
           <div>
-            <div style={{ width: '100%', height: compact ? 240 : 300 }}>
+            <div style={{ width: "100%", height: compact ? 240 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart
                   data={annotatedSeries}
                   margin={{ top: 14, right: 28, left: 0, bottom: 4 }}
                 >
                   <defs>
-                    <linearGradient
-                      id={gradientId}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
+                    <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                       <stop
                         offset="5%"
                         stopColor="#0E1113"
@@ -801,13 +818,13 @@ export function DatabaseLatencyChart({
                   <XAxis
                     dataKey="timeLabel"
                     tick={{
-                      fill: '#5A5D57',
+                      fill: "#5A5D57",
                       fontSize: 11,
                       fontFamily:
-                        'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        "ui-monospace, SFMono-Regular, Menlo, monospace",
                     }}
                     tickLine={false}
-                    axisLine={{ stroke: 'rgba(14, 17, 19, 0.14)' }}
+                    axisLine={{ stroke: "rgba(14, 17, 19, 0.14)" }}
                     minTickGap={28}
                   />
 
@@ -815,10 +832,10 @@ export function DatabaseLatencyChart({
                     domain={[0, yDomainMax]}
                     tickFormatter={(val: number) => `${val}ms`}
                     tick={{
-                      fill: '#5A5D57',
+                      fill: "#5A5D57",
                       fontSize: 11,
                       fontFamily:
-                        'ui-monospace, SFMono-Regular, Menlo, monospace',
+                        "ui-monospace, SFMono-Regular, Menlo, monospace",
                     }}
                     tickLine={false}
                     axisLine={false}
@@ -835,8 +852,8 @@ export function DatabaseLatencyChart({
                       />
                     }
                     cursor={{
-                      stroke: 'rgba(14, 17, 19, 0.25)',
-                      strokeDasharray: '3 3',
+                      stroke: "rgba(14, 17, 19, 0.25)",
+                      strokeDasharray: "3 3",
                     }}
                   />
 
@@ -848,11 +865,11 @@ export function DatabaseLatencyChart({
                       strokeWidth={1.5}
                       label={{
                         value: `Alert ${activeThresholdMs}ms`,
-                        position: 'insideTopRight',
-                        fill: '#B45309',
+                        position: "insideTopRight",
+                        fill: "#B45309",
                         fontSize: 11,
                         fontFamily:
-                          'ui-monospace, SFMono-Regular, Menlo, monospace',
+                          "ui-monospace, SFMono-Regular, Menlo, monospace",
                       }}
                     />
                   )}
@@ -865,11 +882,11 @@ export function DatabaseLatencyChart({
                       strokeWidth={1.75}
                       label={{
                         value: `Critical ${criticalThresholdMs}ms`,
-                        position: 'insideTopLeft',
-                        fill: '#7E22CE',
+                        position: "insideTopLeft",
+                        fill: "#7E22CE",
                         fontSize: 11,
                         fontFamily:
-                          'ui-monospace, SFMono-Regular, Menlo, monospace',
+                          "ui-monospace, SFMono-Regular, Menlo, monospace",
                       }}
                     />
                   )}
@@ -887,11 +904,11 @@ export function DatabaseLatencyChart({
                         strokeWidth={1.75}
                         label={{
                           value: `Spike >${anomalyStats.upperFenceMs}ms (μ+${activeSigma}σ)`,
-                          position: 'insideBottomRight',
-                          fill: '#DC2626',
+                          position: "insideBottomRight",
+                          fill: "#DC2626",
                           fontSize: 11,
                           fontFamily:
-                            'ui-monospace, SFMono-Regular, Menlo, monospace',
+                            "ui-monospace, SFMono-Regular, Menlo, monospace",
                         }}
                       />
                     )}
@@ -913,8 +930,8 @@ export function DatabaseLatencyChart({
                     }) => {
                       const { cx, cy, payload, index } = dotProps;
                       if (
-                        typeof cx !== 'number' ||
-                        typeof cy !== 'number' ||
+                        typeof cx !== "number" ||
+                        typeof cy !== "number" ||
                         !payload ||
                         payload.latencyMs === null
                       ) {
@@ -922,8 +939,11 @@ export function DatabaseLatencyChart({
                       }
 
                       const isCriticalPoint =
-                        payload.databaseStatus === 'connected' &&
-                        isCriticalLatency(payload.latencyMs, criticalThresholdMs);
+                        payload.databaseStatus === "connected" &&
+                        isCriticalLatency(
+                          payload.latencyMs,
+                          criticalThresholdMs,
+                        );
 
                       if (isCriticalPoint) {
                         return (
@@ -974,8 +994,8 @@ export function DatabaseLatencyChart({
                       }
 
                       const fill = payload.exceedsThreshold
-                        ? '#B45309'
-                        : '#0E1113';
+                        ? "#B45309"
+                        : "#0E1113";
                       return (
                         <circle
                           key={`dot-${payload.index}`}
@@ -990,8 +1010,8 @@ export function DatabaseLatencyChart({
                     }}
                     activeDot={{
                       r: 5,
-                      fill: '#9333EA',
-                      stroke: '#FDFCF9',
+                      fill: "#9333EA",
+                      stroke: "#FDFCF9",
                       strokeWidth: 2,
                     }}
                   />
@@ -1058,7 +1078,7 @@ export function DatabaseLatencyChart({
               </div>
               <span className="font-mono text-[11px] tabular-nums text-[#5A5D57]">
                 {annotatedSeries.length} sample
-                {annotatedSeries.length === 1 ? '' : 's'}, Availability{' '}
+                {annotatedSeries.length === 1 ? "" : "s"}, Availability{" "}
                 {summary?.availabilityPercent.toFixed(1)}%
               </span>
             </div>
@@ -1104,8 +1124,8 @@ export function DatabaseLatencyChart({
                     key={`${pt.index}-${pt.checkedAt}`}
                     className={
                       anomalyEnabled && pt.isAnomaly
-                        ? 'bg-[#FEF2F2]/70 hover:bg-[#FEF2F2]'
-                        : 'hover:bg-[#F4F2EC]/50'
+                        ? "bg-[#FEF2F2]/70 hover:bg-[#FEF2F2]"
+                        : "hover:bg-[#F4F2EC]/50"
                     }
                   >
                     <td className="px-5 py-2.5 text-[#5A5D57]">#{pt.index}</td>
@@ -1115,14 +1135,14 @@ export function DatabaseLatencyChart({
                     <td className="px-5 py-2.5 whitespace-nowrap">
                       <span
                         className={
-                          pt.databaseStatus === 'connected'
-                            ? 'font-semibold text-[#15803D]'
-                            : 'font-semibold text-[#C8232C]'
+                          pt.databaseStatus === "connected"
+                            ? "font-semibold text-[#15803D]"
+                            : "font-semibold text-[#C8232C]"
                         }
                       >
-                        {pt.databaseStatus === 'connected'
-                          ? 'Connected'
-                          : 'Disconnected'}
+                        {pt.databaseStatus === "connected"
+                          ? "Connected"
+                          : "Disconnected"}
                       </span>
                     </td>
                     <td className="px-5 py-2.5 text-right font-semibold text-[#0E1113] whitespace-nowrap">
@@ -1134,22 +1154,22 @@ export function DatabaseLatencyChart({
                     <td className="px-5 py-2.5 text-right whitespace-nowrap">
                       <span
                         className={
-                          pt.databaseStatus !== 'connected'
-                            ? 'font-semibold text-[#C8232C]'
+                          pt.databaseStatus !== "connected"
+                            ? "font-semibold text-[#C8232C]"
                             : anomalyEnabled && pt.isAnomaly
-                              ? 'font-semibold text-[#DC2626]'
+                              ? "font-semibold text-[#DC2626]"
                               : pt.exceedsThreshold
-                                ? 'font-semibold text-[#B45309]'
-                                : 'text-[#15803D]'
+                                ? "font-semibold text-[#B45309]"
+                                : "text-[#15803D]"
                         }
                       >
-                        {pt.databaseStatus !== 'connected'
-                          ? 'Unreachable'
+                        {pt.databaseStatus !== "connected"
+                          ? "Unreachable"
                           : anomalyEnabled && pt.isAnomaly
                             ? `Anomaly (+${pt.zScore}σ)`
                             : pt.exceedsThreshold
                               ? `>${activeThresholdMs}ms`
-                              : 'Nominal'}
+                              : "Nominal"}
                       </span>
                     </td>
                   </tr>

@@ -213,6 +213,46 @@ describe('checkout', () => {
     expect(screen.getByRole('button', { name: 'Load the places again' })).toBeTruthy();
   });
 
+  it('picks the only delivery option on its own once the province is known', async () => {
+    renderRoutes(routes, '/checkout');
+    fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Dara Sok' } });
+    await screen.findByRole('option', { name: 'Phnom Penh' });
+    fireEvent.change(screen.getByLabelText('Province or city'), { target: { value: '12' } });
+    // Only the rider is available (the courier is not), so it is chosen without a tap.
+    expect(await screen.findByRole('radio', { name: /Phnom Penh rider/ })).toBeChecked();
+    await waitFor(() => expect(quotes.some((q) => q.shippingMethodId === 'pp_rider')).toBe(true));
+  });
+
+  it('drops a payment method the new quote no longer offers', async () => {
+    let methods = ['aba_khqr', 'card', 'cash_on_pickup'];
+    server.use(
+      http.post(`${API}/v1/checkout/quote`, () => HttpResponse.json({ ...cart([cartLine(1)]), ...QUOTE_EXTRA, paymentMethods: methods })),
+    );
+    renderRoutes(routes, '/checkout');
+    fireEvent.click(await screen.findByRole('radio', { name: /Pick up in store/ }));
+    fireEvent.click(await screen.findByRole('radio', { name: /Cash when you pick up/ }));
+    expect(screen.getByRole('radio', { name: /Cash when you pick up/ })).toBeChecked();
+    methods = ['aba_khqr'];
+    fireEvent.click(screen.getByRole('radio', { name: 'Sen Sok Pitch Hub' }));
+    await waitFor(() => expect(screen.queryByRole('radio', { name: /Cash when you pick up/ })).toBeNull());
+    expect(screen.getByRole('radio', { name: /^KHQR/ })).not.toBeChecked();
+  });
+
+  it('in the pickup-only pilot, sets pickup at the pilot store and cash without asking', async () => {
+    server.use(
+      http.post(`${API}/v1/checkout/quote`, async ({ request }) => {
+        quotes.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ ...cart([cartLine(1)]), ...QUOTE_EXTRA, pickupOnly: true, pickupBranches: [{ id: 'sensok', name: 'Sen Sok Pitch Hub' }], paymentMethods: ['cash_on_pickup'] });
+      }),
+    );
+    renderRoutes(routes, '/checkout');
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Pick up in store/ })).toBeChecked());
+    expect(screen.queryByRole('radio', { name: /Delivery/ })).toBeNull();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Sen Sok Pitch Hub' })).toBeChecked());
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Cash when you pick up/ })).toBeChecked());
+    await waitFor(() => expect(quotes.at(-1)).toMatchObject({ fulfillment: 'pickup', pickupBranchId: 'sensok' }));
+  });
+
   it('lets a member pick a saved address', async () => {
     server.use(
       http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor())),

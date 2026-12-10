@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app/routes';
@@ -86,6 +86,23 @@ describe('app shell', () => {
     expect(within(nav).getByRole('link', { name: 'Shop all Boots' })).toHaveAttribute('href', '/c/boots');
     fireEvent.keyDown(toggle, { key: 'Escape' });
     expect(within(nav).queryByRole('link', { name: 'Shop all Boots' })).toBeNull();
+  });
+
+  it('closes an open mega menu and the account menu when the page changes', async () => {
+    const { router } = renderRoutes(routes, '/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    const toggle = await within(nav).findByRole('button', { name: 'Show Boots categories' });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // The listing page loads lazily; until it is in, React keeps showing the page we came from.
+    await act(() => router.navigate('/c/jerseys'));
+    await waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Show Boots categories' })).toHaveAttribute('aria-expanded', 'false'));
+    expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByRole('link', { name: 'Shop all Boots' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Your account' }));
+    expect(screen.getByRole('button', { name: 'Your account' })).toHaveAttribute('aria-expanded', 'true');
+    await act(() => router.navigate('/help'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Your account' })).toHaveAttribute('aria-expanded', 'false'));
   });
 
   it('still renders the header when the bag cannot be loaded', async () => {

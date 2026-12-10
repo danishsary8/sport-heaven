@@ -502,47 +502,52 @@ export function SystemHealthDashboard({
     setFallbackAttempts((prev) => [...prev, failedSample].slice(-5));
   }, []);
 
-  const runHealthCheck = useCallback(
-    async (isManual = false) => {
-      if (isProbeInFlightRef.current) return;
-      isProbeInFlightRef.current = true;
-
-      if (isManual) {
-        setRefreshing(true);
-      } else {
-        setLoading((prev) => (snapshot ? prev : true));
-      }
-      setErrorMessage(null);
-
-      try {
-        const payload = await apiFetch<Partial<SystemHealthSnapshot>>(endpointUrl);
-        if (payload && payload.database && payload.runtime) {
-          setSnapshot(payload as SystemHealthSnapshot);
-          setFallbackAttempts([]);
-          setMetricsRefreshSignal((prev) => prev + 1);
-        } else {
-          const reason = 'The health check returned an unexpected answer.';
+  // Asks the backend once. State is only written in the promise callbacks,
+  // so the mount effect can call this without a synchronous re-render.
+  const probeHealth = useCallback((): Promise<void> => {
+    if (isProbeInFlightRef.current) return Promise.resolve();
+    isProbeInFlightRef.current = true;
+    return apiFetch<Partial<SystemHealthSnapshot>>(endpointUrl)
+      .then(
+        (payload) => {
+          if (payload && payload.database && payload.runtime) {
+            setErrorMessage(null);
+            setSnapshot(payload as SystemHealthSnapshot);
+            setFallbackAttempts([]);
+            setMetricsRefreshSignal((prev) => prev + 1);
+          } else {
+            const reason = 'The health check returned an unexpected answer.';
+            setErrorMessage(reason);
+            recordClientFailure(reason);
+          }
+        },
+        (e: unknown) => {
+          const reason = isApiError(e) && e.status !== 0 ? e.message : 'Unable to reach the backend health endpoint. Verify the server is running.';
           setErrorMessage(reason);
           recordClientFailure(reason);
-        }
-      } catch (e) {
-        const reason = isApiError(e) && e.status !== 0 ? e.message : 'Unable to reach the backend health endpoint. Verify the server is running.';
-        setErrorMessage(reason);
-        recordClientFailure(reason);
-      } finally {
+        },
+      )
+      .finally(() => {
         isProbeInFlightRef.current = false;
         setLoading(false);
         setRefreshing(false);
-      }
+      });
+  }, [endpointUrl, recordClientFailure]);
+
+  const runHealthCheck = useCallback(
+    (isManual = false) => {
+      if (isProbeInFlightRef.current) return Promise.resolve();
+      if (isManual) setRefreshing(true);
+      setErrorMessage(null);
+      return probeHealth();
     },
-    [endpointUrl, snapshot, recordClientFailure],
+    [probeHealth],
   );
 
   useEffect(() => {
-    void runHealthCheck(false);
-    // Run initial live check once on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endpointUrl]);
+    // Run the first live check on mount (and again if the endpoint changes).
+    void probeHealth();
+  }, [probeHealth]);
 
   // Cleanup-managed 5-second interval when Live Mode is active
   useEffect(() => {

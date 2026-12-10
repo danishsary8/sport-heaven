@@ -82,8 +82,9 @@ export function SearchBody({ onClose, inPage = false }: { onClose(): void; inPag
     staleTime: 5 * 60_000,
   });
 
-  const categories = menu.data?.categories ?? [];
-  const brands = menu.data?.brands ?? [];
+  // Memoized on the query's data so `quick` below doesn't recompute on every render.
+  const categories = useMemo(() => menu.data?.categories ?? [], [menu.data]);
+  const brands = useMemo(() => menu.data?.brands ?? [], [menu.data]);
   // One letter is too little to ask the API, but enough to narrow the shop's own categories and brands.
   const quick = useMemo(() => {
     if (!typed) return [];
