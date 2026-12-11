@@ -6,21 +6,12 @@ import { useAuth } from '../../../lib/auth';
 import { formatUsd } from '../../../lib/i18n';
 import { Button, ErrorState, Field, QueryView, Skeleton, TextArea, cx, useToast } from '../../../ui';
 import { patch, post, useAdminMutation, useAdminQuery } from '../api';
-import type { AdminUser } from '../types';
-import { AdminPage, Pill, dateTime, human } from '../ui';
+import { AdminPage, Pill } from '../ui';
+import { dateTime, human } from '../ui.helpers';
+import { customerBadges, type CustomerProfile } from './CustomerPage.helpers';
 
 /** One page per customer: who they are, what they bought, points, returns, addresses and private staff notes. */
 
-export interface CustomerProfile {
-  user: AdminUser & { createdAt: string; preferredBootSize?: string | null; preferredJerseySize?: string | null };
-  stats: { orders: number; paidOrders: number; spendCents: number; refundedCents: number; averageCents: number; firstOrderAt: string | null; lastOrderAt: string | null; wishlist: number };
-  loyalty: { points: number; lifetimeSpendCents: number; tier: string };
-  ledger: { id: number; delta: number; reason: string; note: string | null; orderNumber: string | null; createdAt: string }[];
-  orders: { number: string; status: string; paymentStatus: string; paymentMethod: string; fulfillment: string; totalCents: number; items: number; guest: boolean; createdAt: string }[];
-  returns: { number: string; status: string; resolution: string; refundCents: number; orderNumber: string; createdAt: string }[];
-  addresses: { id: string; label: string; recipientName: string; phone: string; street: string; landmark: string | null; province: string; isDefault: boolean }[];
-  notes: { id: string; body: string; pinned: boolean; authorId: string | null; author: string | null; createdAt: string }[];
-}
 
 const errText = (e: unknown) => (isApiError(e) ? e.message : 'Something went wrong.');
 const day = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Phnom_Penh' }).format(new Date(iso));
@@ -34,17 +25,6 @@ const STATUS_TONE: Record<string, 'good' | 'warn' | 'bad' | 'info' | 'neutral'> 
   awaiting_pickup_payment: 'warn',
 };
 const REASON: Record<string, string> = { order_paid: 'Order paid', rma_reversal: 'Return', order_cancelled: 'Order cancelled', admin: 'Adjusted by staff' };
-
-/** A short, honest label for how valuable and how recent a customer is. */
-export function customerBadges(p: Pick<CustomerProfile, 'stats' | 'loyalty'>, now = Date.now()): string[] {
-  const out: string[] = [];
-  if (p.stats.paidOrders === 0) out.push('No paid orders yet');
-  else if (p.stats.paidOrders === 1) out.push('First-time buyer');
-  else if (p.stats.paidOrders >= 5) out.push('Regular');
-  if (p.stats.lastOrderAt && now - new Date(p.stats.lastOrderAt).getTime() > 180 * 86_400_000) out.push('Not seen in 6 months');
-  if (p.stats.refundedCents > 0) out.push('Has refunds');
-  return out;
-}
 
 export function CustomerPage() {
   const { id = '' } = useParams();

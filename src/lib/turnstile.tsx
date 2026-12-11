@@ -1,12 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { apiFetch } from './api';
-
-/**
- * Cloudflare Turnstile: a free, privacy-friendly "are you human?" check.
- * On only when VITE_TURNSTILE_SITE_KEY is set; without it the forms work as before (local development).
- */
-const SITE_KEY = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined)?.trim() || '';
-export const TURNSTILE_ON = SITE_KEY !== '';
+import { TURNSTILE_ON, SITE_KEY } from './turnstile.helpers';
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -83,15 +76,4 @@ export function Turnstile({ onToken, resetKey, lang = 'en' }: { onToken(token: s
 
   if (!TURNSTILE_ON) return null;
   return <div ref={box} className="min-h-[65px] w-full" />;
-}
-
-/** Asks the shop API to check the token with Cloudflare. Throws `human-check-failed` when it does not pass. */
-export async function verifyHuman(token: string | null): Promise<void> {
-  if (!TURNSTILE_ON) return;
-  if (!token) throw new Error('human-check-missing');
-  try {
-    await apiFetch<{ ok: true }>('/v1/auth/human', { method: 'POST', body: { token } });
-  } catch {
-    throw new Error('human-check-failed');
-  }
 }

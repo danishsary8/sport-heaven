@@ -3,9 +3,10 @@ import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { Button, EmptyState, QueryView, Select, Skeleton, TextArea, useToast } from '../../../ui';
 import { Stars } from '../../catalog/product/Reviews';
-import { useIsAdmin } from '../AdminLayout';
+import { useIsAdmin } from '../AdminLayout.helpers';
 import { patch, useAdminMutation, useAdminQuery } from '../api';
-import { AdminPage, Pager, Pill, dateTime, human } from '../ui';
+import { AdminPage, Pager, Pill } from '../ui';
+import { dateTime, human } from '../ui.helpers';
 
 /** Customer reviews waiting to be checked, and every review with publish / hide / reply. */
 

@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, CircleAlert, Eye, EyeOff, MailCheck, ShieldCheck } from 'lucide-react';
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useAuth, type PhoneConfirmation } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -8,32 +8,9 @@ import { Wordmark } from '../shell/Wordmark';
 import { GoogleMark } from '../../ui/GoogleMark';
 import { SIGN_IN_PHOTO } from '../../lib/siteImages';
 import { toE164 } from './phone';
-import { Turnstile, TURNSTILE_ON, verifyHuman } from '../../lib/turnstile';
-
-type Flow = 'email' | 'phone' | 'google';
-
-/** Turns a Firebase or security-check error into plain words. `flow` keeps an email problem from showing the SMS message. */
-export function friendly(e: unknown, t: ReturnType<typeof useI18n>['t'], flow: Flow = 'email'): string {
-  const msg = e instanceof Error ? e.message : String(e);
-  if (/human-check-missing/.test(msg)) return t('signIn.err.human');
-  if (/human-check-failed/.test(msg)) return t('signIn.err.humanFailed');
-  if (/invalid-verification-code|code-expired/.test(msg)) return t('signIn.err.code');
-  if (/too-many-requests|quota/.test(msg)) return t('signIn.err.tooMany');
-  if (/invalid-phone-number/.test(msg)) return t('signIn.err.phone');
-  if (/popup-closed|cancelled-popup|popup-blocked/.test(msg)) return t('signIn.err.popup');
-  if (/user-disabled/.test(msg)) return t('signIn.err.disabled');
-  if (/billing-not-enabled|captcha-check-failed/.test(msg)) return t('signIn.err.phoneOff');
-  if (/operation-not-allowed|admin-restricted/.test(msg)) return t(flow === 'phone' ? 'signIn.err.phoneOff' : flow === 'email' ? 'signIn.err.emailOff' : 'signIn.err.notSetUp');
-  if (/missing-password/.test(msg)) return t('signIn.err.missingPassword');
-  if (/invalid-credential|wrong-password|user-not-found|invalid-login/.test(msg)) return t('signIn.err.wrong');
-  if (/email-already-in-use/.test(msg)) return t('signIn.err.emailUsed');
-  if (/weak-password/.test(msg)) return t('signIn.err.weak');
-  if (/invalid-email|missing-email/.test(msg)) return t('signIn.err.email');
-  if (/account-exists-with-different-credential/.test(msg)) return t('signIn.err.otherMethod');
-  if (/not set up/.test(msg)) return t('signIn.err.notSetUp');
-  if (/network/.test(msg)) return t('signIn.err.network');
-  return msg && !msg.startsWith('auth/') ? msg : t('common.error');
-}
+import { Turnstile } from '../../lib/turnstile';
+import { TURNSTILE_ON, verifyHuman } from '../../lib/turnstile.helpers';
+import { friendly } from './SignInPage.helpers';
 
 /** Counts down from `seconds` after `start()`; used to space out "resend" taps. */
 function useCooldown(seconds: number): [number, () => void] {
@@ -75,7 +52,25 @@ export function SignInPage() {
   const [confirmPw, setConfirmPw] = useState('');
   const [verifyFor, setVerifyFor] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [human, setHuman] = useState<string | null>(null);
+  // The check runs as soon as the widget is solved, so a button never waits for it: Google's popup
+  // must open straight from the tap, or browsers block it.
+  const humanCheck = useRef<Promise<void> | null>(null);
+  const [humanOk, setHumanOk] = useState(false);
+  const onHuman = useCallback((token: string | null) => {
+    setHumanOk(false);
+    if (!token) {
+      humanCheck.current = null;
+      return;
+    }
+    const check = verifyHuman(token);
+    humanCheck.current = check;
+    check.then(
+      () => {
+        if (humanCheck.current === check) setHumanOk(true);
+      },
+      () => {}, // reported by the button that awaits it
+    );
+  }, []);
   const [humanReset, setHumanReset] = useState(0);
   const [cooldown, startCooldown] = useCooldown(RESEND_SECONDS);
   const [name, setName] = useState('');
@@ -90,10 +85,13 @@ export function SignInPage() {
   // Stay on the page while an account is being created and while the "check your email" step shows.
   if (status === 'member' && !signedIn && !verifyFor && busy !== 'email') return <Navigate to={from} replace />;
 
-  /** Runs the Cloudflare check (when on), then `action`; a token works once, so a fresh one is asked for afterwards. */
+  /** Waits for the Cloudflare check (when on), then runs `action`; a token works once, so a fresh one is asked for afterwards. */
   const withHuman = async (action: () => Promise<void>) => {
     try {
-      await verifyHuman(human);
+      if (TURNSTILE_ON) {
+        if (!humanCheck.current) throw new Error('human-check-missing');
+        await humanCheck.current;
+      }
       await action();
     } finally {
       if (TURNSTILE_ON) setHumanReset((n) => n + 1);
@@ -214,6 +212,8 @@ export function SignInPage() {
 
   const signInWithGoogle = async () => {
     setError(null);
+    // No waiting before the popup (see onHuman): the check must already have passed.
+    if (TURNSTILE_ON && !humanOk) return setError(t('signIn.err.human'));
     setBusy('google');
     try {
       await adapter.google();
@@ -222,6 +222,7 @@ export function SignInPage() {
       setError(friendly(err, t, 'google'));
     } finally {
       setBusy(null);
+      if (TURNSTILE_ON) setHumanReset((n) => n + 1);
     }
   };
 
@@ -308,7 +309,7 @@ export function SignInPage() {
         {tab === 'phone' && !confirmation && (
           <form onSubmit={send} noValidate className="mt-6 flex flex-col gap-4">
             <PhoneField value={phone} onChange={setPhone} invalid={!!error && error === t('signIn.err.phone')} />
-            <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+            <Turnstile onToken={onHuman} resetKey={humanReset} lang={lang} />
             <Button type="submit" variant="primary" size="lg" block loading={busy === 'send'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.send')}
             </Button>
@@ -334,7 +335,7 @@ export function SignInPage() {
             <Button type="submit" variant="primary" size="lg" block loading={busy === 'confirm'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
               {t('signIn.confirm')}
             </Button>
-            <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+            <Turnstile onToken={onHuman} resetKey={humanReset} lang={lang} />
             <ResendButton label={t('signIn.resendCode')} left={cooldown} busy={busy === 'resend'} onClick={() => void resend('code')} />
           </form>
         )}
@@ -347,7 +348,7 @@ export function SignInPage() {
                   {t('signIn.resetSent', { email: resetSentTo })}
                 </p>
                 <p className="text-sm text-graphite">{t('signIn.spamTip')}</p>
-                <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+                <Turnstile onToken={onHuman} resetKey={humanReset} lang={lang} />
                 <ResendButton label={t('signIn.resendLink')} left={cooldown} busy={busy === 'resend'} onClick={() => void resend('reset')} />
               </>
             ) : (
@@ -378,7 +379,7 @@ export function SignInPage() {
                     {t('signIn.forgot')}
                   </button>
                 )}
-                <Turnstile onToken={setHuman} resetKey={humanReset} lang={lang} />
+                <Turnstile onToken={onHuman} resetKey={humanReset} lang={lang} />
                 <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
                   {t(mode === 'register' ? 'signIn.register' : mode === 'reset' ? 'signIn.resetSend' : 'signIn.emailSubmit')}
                 </Button>

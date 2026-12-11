@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { isApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatKhr, formatUsd, useI18n, type DictKey } from '../../lib/i18n';
 import { Button, Field, METHOD_MARKS, PageTitle, PaymentMarks, type PaymentMarkKind, Picture, QueryView, Seo, Skeleton, TextArea, cx } from '../../ui';
-import { useAddresses } from '../account/api';
+import { useAddresses, type Address } from '../account/api';
 import { useCart, type Cart } from '../cart/api';
 import { PromoField } from '../cart/BagContents';
 import { lineDetails } from '../cart/lineDetails';
@@ -37,6 +37,9 @@ const SOON: { id: string; label: DictKey; marks: PaymentMarkKind[] }[] = [
   { id: 'payway', label: 'co.pay.payway', marks: ['aba'] },
   { id: 'card', label: 'co.pay.card', marks: ['visa', 'mastercard'] },
 ];
+
+/** Shared, so `saved` keeps the same identity while addresses load. */
+const NO_ADDRESSES: Address[] = [];
 
 const newKey = () => (typeof globalThis.crypto?.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
@@ -79,17 +82,19 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Members: fill the contact from the account once it is known.
-  useEffect(() => {
-    if (!user) return;
-    setContact((c) => ({ ...c, name: c.name || user.fullName || '', phone: c.phone || user.phone || '', email: c.email || user.email || '' }));
-  }, [user]);
+  // The choices below are corrected during render (React's "adjust state when inputs change"), so a
+  // stale choice is never painted. Each correction's condition is false once it has run.
 
-  const saved = addresses.data?.addresses ?? [];
+  // Members: fill the contact from the account once it is known.
+  const [filledFor, setFilledFor] = useState<typeof user>(null);
+  if (user && user !== filledFor) {
+    setFilledFor(user);
+    setContact((c) => ({ ...c, name: c.name || user.fullName || '', phone: c.phone || user.phone || '', email: c.email || user.email || '' }));
+  }
+
+  const saved = addresses.data?.addresses ?? NO_ADDRESSES;
   const chosenSaved = addressId && addressId !== 'new' ? saved.find((a) => a.id === addressId) : undefined;
-  useEffect(() => {
-    if (addressId === null && saved.length > 0) setAddressId((saved.find((a) => a.isDefault) ?? saved[0]!).id);
-  }, [saved, addressId]);
+  if (addressId === null && saved.length > 0) setAddressId((saved.find((a) => a.isDefault) ?? saved[0]!).id);
   const useSaved = status === 'member' && saved.length > 0 && addressId !== 'new';
 
   const provinceCode = useSaved ? chosenSaved?.province.code : address.provinceCode;
@@ -103,11 +108,10 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const pilotBranchId = pickupOnly ? (q.pickupBranches[0]?.id ?? '') : '';
   const pilotQuotePending = pickupOnly && (quote.isPlaceholderData || fulfillment !== 'pickup' || pickupBranchId !== pilotBranchId);
   const pilotUnavailable = pickupOnly && !pilotQuotePending && !q.cart.checkoutReady;
-  useEffect(() => {
-    if (!pickupOnly) return;
+  if (pickupOnly && (fulfillment !== 'pickup' || pickupBranchId !== pilotBranchId)) {
     setFulfillment('pickup');
     setPickup(pilotBranchId);
-  }, [pickupOnly, pilotBranchId]);
+  }
   // Store credit comes off the final total, so it shows once delivery is chosen and the quote is in.
   const balanceCents = credit.data?.balanceCents ?? 0;
   const totalBeforeCredit = q?.cart.pricing.totalCents ?? 0;
@@ -115,16 +119,15 @@ function CheckoutForm({ cart }: { cart: Cart }) {
 
   const available = (q?.shippingOptions ?? []).filter((o) => o.available);
   // Keep choices valid when the options change (province or fulfilment changed).
-  useEffect(() => {
-    if (!q || fulfillment !== 'delivery' || !provinceCode) return;
+  if (q && fulfillment === 'delivery' && provinceCode) {
     if (shippingMethodId && !available.some((o) => o.methodId === shippingMethodId)) setShipping('');
     else if (!shippingMethodId && available.length === 1) setShipping(available[0]!.methodId);
-  }, [q, fulfillment, provinceCode, shippingMethodId, available]);
-  useEffect(() => {
-    if (!q || quote.isPlaceholderData) return;
-    if (pickupOnly && q.paymentMethods.includes('cash_on_pickup')) setPayment('cash_on_pickup');
-    else if (paymentMethod && !q.paymentMethods.includes(paymentMethod)) setPayment('');
-  }, [q, paymentMethod, pickupOnly, quote.isPlaceholderData]);
+  }
+  if (q && !quote.isPlaceholderData) {
+    if (pickupOnly && q.paymentMethods.includes('cash_on_pickup')) {
+      if (paymentMethod !== 'cash_on_pickup') setPayment('cash_on_pickup');
+    } else if (paymentMethod && !q.paymentMethods.includes(paymentMethod)) setPayment('');
+  }
 
   const validate = (): Errors => {
     const e: Errors = {};

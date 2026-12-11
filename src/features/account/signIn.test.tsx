@@ -6,7 +6,7 @@ import { configureApi } from '../../lib/api';
 import { BRANCHES, MENU, MEMBER, cart, sessionFor } from '../../test/fixtures';
 import { API, server, setupMsw } from '../../test/msw';
 import { renderRoutes } from '../../test/render';
-import { friendly } from './SignInPage';
+import { friendly } from './SignInPage.helpers';
 import { accountEn } from './i18n';
 
 setupMsw();

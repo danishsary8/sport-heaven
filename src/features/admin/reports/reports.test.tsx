@@ -6,7 +6,8 @@ import { configureApi } from '../../../lib/api';
 import { adminBase } from '../../../test/admin';
 import { API, server, setupMsw } from '../../../test/msw';
 import { renderRoutes } from '../../../test/render';
-import { presetRange, type SalesReport } from './ReportsPage';
+import { type SalesReport } from './ReportsPage';
+import { presetRange } from './ReportsPage.helpers';
 
 setupMsw();
 

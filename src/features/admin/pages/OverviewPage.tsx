@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatUsd } from '../../../lib/i18n';
 import { Picture, QueryView, Skeleton, cx } from '../../../ui';
-import { useIsAdmin } from '../AdminLayout';
+import { useIsAdmin } from '../AdminLayout.helpers';
 import { useAdminQuery } from '../api';
 import type { Overview, Sales } from '../types';
 import { AdminPage } from '../ui';

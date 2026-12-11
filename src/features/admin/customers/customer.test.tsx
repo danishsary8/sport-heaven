@@ -6,7 +6,7 @@ import { configureApi } from '../../../lib/api';
 import { adminBase } from '../../../test/admin';
 import { API, server, setupMsw } from '../../../test/msw';
 import { renderRoutes } from '../../../test/render';
-import { customerBadges, type CustomerProfile } from './CustomerPage';
+import { customerBadges, type CustomerProfile } from './CustomerPage.helpers';
 
 setupMsw();
 

@@ -24,7 +24,14 @@ export function useMegaMenu() {
     setOpen(null);
   }, []);
 
-  useEffect(close, [pathname, search, close]);
+  // Any navigation closes the menu: during render for the state, after it for the hover timer.
+  const place = `${pathname}${search}`;
+  const [shownAt, setShownAt] = useState(place);
+  if (shownAt !== place) {
+    setShownAt(place);
+    setOpen(null);
+  }
+  useEffect(clear, [place]);
   useEffect(() => clear, []);
 
   return {

@@ -5,7 +5,7 @@ import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { API, server, setupMsw } from '../../test/msw';
 import { renderRoutes } from '../../test/render';
-import { parentOf } from './BackButton';
+import { parentOf } from './BackButton.helpers';
 
 setupMsw();
 

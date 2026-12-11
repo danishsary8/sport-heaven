@@ -9,16 +9,14 @@ import type { AdminProduct, AdminProductListRow, AdminVariant, Brand, Category, 
 import { usePriceRounding } from './usePriceRounding';
 import { ProductsTable } from './ProductsTable';
 import { ProductImport } from './ProductImport';
-import { PhotoManager, tilesOf, type PhotoTile } from './PhotoManager';
+import { PhotoManager } from './PhotoManager';
+import type { PhotoTile } from './PhotoManager.helpers';
+import { tilesOf } from './PhotoManager.helpers';
 import { ChevronDown, Plus, Search } from 'lucide-react';
-import { AdminPage, Pager, human } from '../ui';
+import { AdminPage, Pager } from '../ui';
+import { human } from '../ui.helpers';
+import { toCents } from './ProductsPages.helpers';
 
-/** "120" / "120.5" → 12050; null when not a price. */
-export function toCents(v: string): number | null {
-  const t = v.trim().replace(/^\$/, '');
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  return Math.round(Number(t) * 100);
-}
 const dollars = (c: number | null | undefined) => (c == null ? '' : (c / 100).toFixed(2));
 
 export function ProductsPage() {

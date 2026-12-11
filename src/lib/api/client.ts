@@ -1,3 +1,4 @@
+import { HUMAN_PASS_HEADER, humanPass } from '../humanPass';
 import { ApiError, NETWORK_MESSAGE, OFFLINE_MESSAGE } from './errors';
 
 export interface ClientConfig {
@@ -52,6 +53,9 @@ async function send(url: string, opts: FetchOptions, token: string | null): Prom
   if (opts.body !== undefined && !headers['content-type']) headers['content-type'] = 'application/json';
   if (opts.blob !== undefined && !headers['content-type']) headers['content-type'] = opts.blob.type || 'application/octet-stream';
   if (token) headers.authorization = `Bearer ${token}`;
+  // Only signed-in requests can create an account, so only they need the pass.
+  const pass = token ? humanPass() : null;
+  if (pass) headers[HUMAN_PASS_HEADER] = pass;
   try {
     return await fetch(url, {
       method: opts.method ?? 'GET',

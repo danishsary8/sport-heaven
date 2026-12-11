@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { useAuth, type PhoneConfirmation } from '../../../lib/auth';
@@ -94,7 +94,6 @@ function PhoneSection({ user }: { user: Me }) {
   const [conf, setConf] = useState<PhoneConfirmation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  useEffect(() => setError(null), [conf]);
   if (user.phone && user.phoneVerified) {
     return (
       <section>

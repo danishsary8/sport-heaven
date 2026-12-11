@@ -5,10 +5,12 @@ import { formatUsd } from '../../../lib/i18n';
 import { Button, EmptyState, Field, QueryView, Select, Sheet, Skeleton, TextArea, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { OrderItems, OrderTotals } from '../../orders/OrderParts';
-import { useIsAdmin } from '../AdminLayout';
+import { useIsAdmin } from '../AdminLayout.helpers';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminOrderDetail, AdminOrderList, OrderStatus } from '../types';
-import { AdminPage, Pager, Pill, dateTime, human, methodName } from '../ui';
+import { AdminPage, Pager, Pill } from '../ui';
+import { dateTime, human, methodName } from '../ui.helpers';
+import { statusTone } from './OrdersPages.helpers';
 
 const STATUSES: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'expired'];
 
@@ -26,13 +28,6 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
   cancelled: [],
 };
 const CANCELLABLE: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup'];
-
-export function statusTone(s: OrderStatus): 'neutral' | 'good' | 'warn' | 'bad' | 'info' {
-  if (s === 'cancelled' || s === 'expired') return 'neutral';
-  if (s === 'pending_payment' || s === 'awaiting_pickup_payment') return 'warn';
-  if (s === 'delivered' || s === 'completed') return 'good';
-  return 'info';
-}
 
 export function AdminOrdersPage() {
   const admin = useIsAdmin();

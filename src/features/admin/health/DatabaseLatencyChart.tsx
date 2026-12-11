@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -273,32 +280,39 @@ export function DatabaseLatencyChart({
     }
   };
 
+  // Each request gets a number; only the newest one may write state, so a
+  // slow answer for an old threshold can't overwrite a newer one.
+  const latestRequest = useRef(0);
   const loadMetrics = useCallback(
-    async (options?: { probe?: boolean; showSpinner?: boolean }) => {
-      const shouldProbe = options?.probe ?? true;
-      if (options?.showSpinner) {
-        setIsSampling(true);
-      }
-      setErrorMessage(null);
-
-      try {
-        const data = await fetchSystemHealthMetrics({
-          limit,
-          thresholdMs: activeThresholdMs,
-          probe: shouldProbe,
+    (options?: { probe?: boolean }) => {
+      const request = ++latestRequest.current;
+      const isLatest = () => request === latestRequest.current;
+      return fetchSystemHealthMetrics({
+        limit,
+        thresholdMs: activeThresholdMs,
+        probe: options?.probe ?? true,
+      })
+        .then(
+          (data) => {
+            if (!isLatest()) return;
+            setErrorMessage(null);
+            setMetrics(data);
+            onMetricsLoaded?.(data);
+          },
+          (error: unknown) => {
+            if (!isLatest()) return;
+            setErrorMessage(
+              error instanceof Error
+                ? error.message
+                : 'Unable to reach the health metrics.',
+            );
+          },
+        )
+        .finally(() => {
+          if (!isLatest()) return;
+          setIsLoading(false);
+          setIsSampling(false);
         });
-        setMetrics(data);
-        onMetricsLoaded?.(data);
-      } catch (error) {
-        setErrorMessage(
-          error instanceof Error
-            ? error.message
-            : 'Unable to reach the health metrics.',
-        );
-      } finally {
-        setIsLoading(false);
-        setIsSampling(false);
-      }
     },
     [activeThresholdMs, limit, onMetricsLoaded],
   );
@@ -334,7 +348,7 @@ export function DatabaseLatencyChart({
     }
   };
 
-  const rawSeries = metrics?.series ?? [];
+  const rawSeries = useMemo(() => metrics?.series ?? [], [metrics]);
   const { stats: anomalyStats, points: annotatedSeries } = useMemo(
     () => detectLatencyAnomalies(rawSeries, activeSigma),
     [rawSeries, activeSigma],
@@ -452,7 +466,7 @@ export function DatabaseLatencyChart({
             {metrics ? (
               <span className="font-mono tabular-nums">
                 {' '}
-               , Pool {metrics.pool.total}/{metrics.pool.idle} idle
+                , Pool {metrics.pool.total}/{metrics.pool.idle} idle
               </span>
             ) : null}
           </p>
@@ -506,7 +520,10 @@ export function DatabaseLatencyChart({
 
           <button
             type="button"
-            onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+            onClick={() => {
+              setIsSampling(true);
+              void loadMetrics({ probe: true });
+            }}
             disabled={isSampling}
             className="inline-flex items-center gap-1.5 bg-[#0E1113] px-3.5 py-1.5 text-xs font-semibold text-[#FDFCF9] transition hover:bg-[#C8232C] disabled:opacity-60 cursor-pointer whitespace-nowrap shrink-0"
           >
@@ -737,7 +754,10 @@ export function DatabaseLatencyChart({
             </p>
             <button
               type="button"
-              onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+              onClick={() => {
+                setIsSampling(true);
+                void loadMetrics({ probe: true });
+              }}
               className="mt-4 bg-[#0E1113] px-4 py-2 text-xs font-semibold text-[#FDFCF9] hover:bg-[#C8232C] cursor-pointer"
             >
               Retry Metrics Fetch
@@ -757,7 +777,10 @@ export function DatabaseLatencyChart({
             </p>
             <button
               type="button"
-              onClick={() => void loadMetrics({ probe: true, showSpinner: true })}
+              onClick={() => {
+                setIsSampling(true);
+                void loadMetrics({ probe: true });
+              }}
               className="mt-4 bg-[#0E1113] px-4 py-2 text-xs font-semibold text-[#FDFCF9] hover:bg-[#C8232C] cursor-pointer"
             >
               Run First Probe
@@ -772,13 +795,7 @@ export function DatabaseLatencyChart({
                   margin={{ top: 14, right: 28, left: 0, bottom: 4 }}
                 >
                   <defs>
-                    <linearGradient
-                      id={gradientId}
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="1"
-                    >
+                    <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
                       <stop
                         offset="5%"
                         stopColor="#0E1113"
@@ -923,7 +940,10 @@ export function DatabaseLatencyChart({
 
                       const isCriticalPoint =
                         payload.databaseStatus === 'connected' &&
-                        isCriticalLatency(payload.latencyMs, criticalThresholdMs);
+                        isCriticalLatency(
+                          payload.latencyMs,
+                          criticalThresholdMs,
+                        );
 
                       if (isCriticalPoint) {
                         return (

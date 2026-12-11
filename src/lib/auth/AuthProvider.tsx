@@ -1,23 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { apiFetch, configureApi, isApiError } from '../api';
+import { AuthContext, type AuthValue, type Status } from './context';
 import type { AuthAdapter, SessionResponse, SessionUser } from './types';
 
-type Status = 'loading' | 'guest' | 'member';
 type CartMerged = NonNullable<SessionResponse['cartMerged']>;
-
-interface AuthValue {
-  status: Status;
-  user: SessionUser | null;
-  cartMerged: CartMerged | null;
-  adapter: AuthAdapter;
-  /** Re-reads the session (e.g. after linking a phone or editing the profile). */
-  refresh(): Promise<void>;
-  signOut(): Promise<void>;
-  clearCartMerged(): void;
-}
-
-const AuthContext = createContext<AuthValue | null>(null);
 
 /** Queries that are the same for everyone and survive sign-out. */
 const PUBLIC_KEYS = new Set(['catalog', 'branches', 'geo', 'search']);
@@ -92,10 +79,4 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
     [status, user, cartMerged, adapter, sync, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
-  return ctx;
 }

@@ -21,8 +21,13 @@ export function AccountMenu({ className }: { className: string }) {
   const panelId = useId();
   const member = status === 'member';
 
-  // Close on navigation, outside click and Escape (focus goes back to the icon).
-  useEffect(() => setOpen(false), [location.pathname]);
+  // Close on navigation (checked during render, so the old page's menu never shows on the new one),
+  // outside click and Escape (focus goes back to the icon).
+  const [path, setPath] = useState(location.pathname);
+  if (path !== location.pathname) {
+    setPath(location.pathname);
+    setOpen(false);
+  }
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {

@@ -4,26 +4,13 @@ import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { Button, EmptyState, Field, QueryView, Select, Skeleton, cx, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
-import { useIsAdmin } from '../AdminLayout';
+import { useIsAdmin } from '../AdminLayout.helpers';
 import { useAdminQuery } from '../api';
 import { AdminPage, Pill } from '../ui';
+import { urgency, type ReorderItem } from './ReorderPage.helpers';
 
 /** Sizes running low, fastest to run out first, with a suggested quantity to order. */
 
-export interface ReorderItem {
-  variantId: string;
-  productId: string;
-  name: string;
-  slug: string;
-  brand: string | null;
-  size: string;
-  sku: string;
-  available: number;
-  sold: number;
-  perDay: number;
-  daysLeft: number | null;
-  suggested: number;
-}
 interface ReorderData {
   items: ReorderItem[];
   threshold: number;
@@ -33,14 +20,6 @@ interface ReorderData {
 }
 
 const errText = (e: unknown) => (isApiError(e) ? e.message : 'Something went wrong.');
-
-/** How urgent a size is, as a word and a colour (never colour alone). */
-export function urgency(i: Pick<ReorderItem, 'available' | 'daysLeft' | 'sold'>): { label: string; tone: 'bad' | 'warn' | 'neutral' } {
-  if (i.available === 0) return { label: i.sold > 0 ? 'Sold out, selling' : 'Sold out', tone: 'bad' };
-  if (i.daysLeft !== null && i.daysLeft <= 7) return { label: `${i.daysLeft} day${i.daysLeft === 1 ? '' : 's'} left`, tone: 'bad' };
-  if (i.daysLeft !== null && i.daysLeft <= 21) return { label: `${i.daysLeft} days left`, tone: 'warn' };
-  return { label: i.sold > 0 ? 'Low' : 'Low, not selling', tone: 'neutral' };
-}
 
 export function ReorderPage() {
   const toast = useToast();

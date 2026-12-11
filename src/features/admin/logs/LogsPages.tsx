@@ -5,7 +5,8 @@ import { SystemHealthDashboard } from '../health/SystemHealthDashboard';
 import { AdminOnly } from '../AdminLayout';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { NotificationRow, WebhookRow } from '../types';
-import { AdminPage, Pager, Pill, dateTime, human } from '../ui';
+import { AdminPage, Pager, Pill } from '../ui';
+import { dateTime, human } from '../ui.helpers';
 
 const tone = (s: string) => (s === 'sent' || s === 'processed' ? 'good' : s === 'failed' || s === 'rejected' ? 'bad' : s === 'pending' || s === 'received' ? 'info' : 'neutral');
 

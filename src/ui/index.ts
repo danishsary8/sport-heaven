@@ -11,4 +11,5 @@ export { Price } from './Price';
 export { Seo } from './Seo';
 export { Sheet } from './Sheet';
 export { EmptyState, ErrorState, QueryView, Skeleton, type QueryLike } from './States';
-export { ToastProvider, useToast, type ToastAction, type ToastInput } from './Toast';
+export { ToastProvider, type ToastAction, type ToastInput } from './Toast';
+export { useToast } from './toastContext';

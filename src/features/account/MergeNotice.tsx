@@ -7,11 +7,15 @@ export function MergeNotice() {
   const { t } = useI18n();
   const { cartMerged, clearCartMerged } = useAuth();
   const [shown, setShown] = useState<string | null>(null);
-  useEffect(() => {
-    if (!cartMerged) return;
+  // The message is taken once per merge, during render; the context value is cleared after it.
+  const [seen, setSeen] = useState(cartMerged);
+  if (cartMerged && cartMerged !== seen) {
+    setSeen(cartMerged);
     setShown(cartMerged.cappedLines > 0 ? t('signIn.mergedCapped', { n: cartMerged.mergedLines }) : cartMerged.mergedLines === 1 ? t('signIn.mergedOne') : t('signIn.merged', { n: cartMerged.mergedLines }));
-    clearCartMerged();
-  }, [cartMerged, clearCartMerged, t]);
+  }
+  useEffect(() => {
+    if (cartMerged) clearCartMerged();
+  }, [cartMerged, clearCartMerged]);
   useEffect(() => {
     if (!shown) return;
     const id = setTimeout(() => setShown(null), 6000);
