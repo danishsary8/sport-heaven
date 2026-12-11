@@ -145,6 +145,7 @@ export const accountEn = {
   'ret.itemLine': '{qty} × {name}, size {size}',
   'ret.toSize': 'for size {size}',
   'ret.refundOf': 'Refund of {amount}',
+  'ret.refundSplit': 'Refund of {amount}: {money} to you, {credit} back as store credit (the part paid with credit)',
   'ret.res.refund': 'Refund',
   'ret.res.size_exchange': 'Exchange for another size',
   'ret.res.store_credit': 'Store credit',

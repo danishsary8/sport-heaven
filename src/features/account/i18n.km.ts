@@ -149,6 +149,7 @@ export const accountKm: Record<keyof typeof accountEn, string> = {
   'ret.itemLine': '{qty} × {name}, ទំហំ {size}',
   'ret.toSize': 'ទៅទំហំ {size}',
   'ret.refundOf': 'សងប្រាក់ {amount}',
+  'ret.refundSplit': 'សងប្រាក់ {amount}: {money} ជូនអ្នក និង {credit} ជាឥណទានហាងវិញ (ផ្នែកដែលបានបង់ដោយឥណទាន)',
   'ret.res.refund': 'សងប្រាក់វិញ',
   'ret.res.size_exchange': 'ប្តូរជាទំហំផ្សេង',
   'ret.res.store_credit': 'ឥណទានហាង',

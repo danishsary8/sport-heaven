@@ -300,7 +300,11 @@ function ReturnCard({ r }: { r: AdminReturn }) {
         ))}
       </ul>
       <p className="mt-1 text-sm">
-        {r.resolution === 'refund' ? `Refund of ${formatUsd(r.refundCents)}` : human(r.resolution)}
+        {r.resolution !== 'refund'
+          ? human(r.resolution)
+          : r.creditCents
+            ? `Refund of ${formatUsd(r.refundCents)}: refund ${formatUsd(r.refundCents - r.creditCents)} in money; ${formatUsd(r.creditCents)} goes back as store credit by itself`
+            : `Refund of ${formatUsd(r.refundCents)}`}
         {r.note && <span className="block text-graphite">Customer note: {r.note}</span>}
         {r.decisionNote && <span className="block text-graphite">Decision note: {r.decisionNote}</span>}
       </p>

@@ -100,6 +100,13 @@ describe('admin returns', () => {
     await waitFor(() => expect(calls).toContainEqual({ method: 'POST', url: '/v1/admin/returns/RMA-2611-AAAA/decision', body: { decision: 'approve', branchId: 'sensok' } }));
   });
 
+  it('tells staff how much to refund in money when part was paid with store credit', async () => {
+    server.use(http.get(`${API}/v1/admin/returns`, () => HttpResponse.json({ returns: [{ ...RMA, creditCents: 4000 }], total: 1, page: 1, pageSize: 25 })));
+    renderRoutes(routes, '/admin/returns', { signedIn: true });
+    const item = await screen.findByRole('article', { name: /RMA-2611-AAAA/ });
+    expect(within(item).getByText(/Refund of \$95\.00: refund \$55\.00 in money; \$40\.00 goes back as store credit/)).toBeTruthy();
+  });
+
   it('rejects a return with a note for the customer', async () => {
     renderRoutes(routes, '/admin/returns', { signedIn: true });
     const item = await screen.findByRole('article', { name: /RMA-2611-AAAA/ });
