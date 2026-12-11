@@ -10,23 +10,10 @@ import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminOrderDetail, AdminOrderList, OrderStatus } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
 import { dateTime, human, methodName } from '../ui.helpers';
-import { statusTone } from './OrdersPages.helpers';
+import { staffMoves, statusTone } from './OrdersPages.helpers';
 
 const STATUSES: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'expired'];
 
-/** Mirrors the backend status machine (orders/statusMachine.ts); the server still checks every change. */
-const NEXT: Record<OrderStatus, OrderStatus[]> = {
-  pending_payment: ['confirmed', 'printing'],
-  awaiting_pickup_payment: ['ready_for_pickup'],
-  confirmed: ['printing', 'ready_for_pickup', 'out_for_delivery'],
-  printing: ['ready_for_pickup', 'out_for_delivery'],
-  ready_for_pickup: ['completed'],
-  out_for_delivery: ['delivered'],
-  delivered: ['completed'],
-  expired: ['confirmed', 'printing'],
-  completed: [],
-  cancelled: [],
-};
 const CANCELLABLE: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup'];
 
 export function AdminOrdersPage() {
@@ -170,7 +157,7 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
             Take cash {formatUsd(o.pricing.totalCents)}
           </Button>
         )}
-        {NEXT[o.status]
+        {staffMoves(o)
           .filter((to) => !(cashDue && to === 'completed'))
           .map((to) => (
             <Button key={to} variant="primary" disabled={act.isPending} loading={act.isPending && act.variables?.path === 'status'} onClick={() => run('status', { to }, `Marked ${human(to).toLowerCase()}`)}>
@@ -286,11 +273,12 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
                 if (!note.trim()) return;
-                act.mutate({ path: 'notes', body: { note: note.trim() } }, { onSuccess: () => setNote('') });
+                if (act.isPending) return;
+                act.mutate({ path: 'notes', body: { note: note.trim() } }, { onSuccess: () => setNote(''), onError: (e) => toast.error(isApiError(e) ? e.message : 'Something went wrong.') });
               }}
             >
               <TextArea label="Add a note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="[&_textarea]:min-h-16" />
-              <Button type="submit" variant="secondary" size="sm" className="self-start">
+              <Button type="submit" variant="secondary" size="sm" className="self-start" loading={act.isPending && act.variables?.path === 'notes'}>
                 Save note
               </Button>
             </form>
