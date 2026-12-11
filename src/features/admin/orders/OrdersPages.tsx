@@ -9,6 +9,7 @@ import { useIsAdmin } from '../AdminLayout.helpers';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminOrderDetail, AdminOrderList, OrderStatus } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
+import { useStepBack } from '../useStepBack';
 import { dateTime, human, methodName } from '../ui.helpers';
 import { staffMoves, statusTone } from './OrdersPages.helpers';
 
@@ -31,13 +32,15 @@ export function AdminOrdersPage() {
     page: Number(params.get('page') ?? 1),
   };
   const list = useAdminQuery<AdminOrderList>(['orders'], '/v1/admin/orders', query);
-  const setParam = (k: string, v: string) => {
+  const setParam = (k: string, v: string, replace = false) => {
     const next = new URLSearchParams(params);
     next.delete('page');
     if (v) next.set(k, v);
     else next.delete(k);
-    setParams(next);
+    setParams(next, { replace });
   };
+  // Orders leave a status filter as staff move them on, so a later page can empty: go back to the last one.
+  const stepping = useStepBack(list.data && { rows: list.data.orders.length, total: list.data.total }, query.page, list.data?.pageSize ?? 25, (p) => setParam('page', p > 1 ? String(p) : '', true));
   return (
     <AdminPage title="Orders">
       <div className="flex flex-wrap items-end gap-3">
@@ -78,7 +81,7 @@ export function AdminOrdersPage() {
           Needs a refund
         </label>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0} empty={<EmptyState title="No orders match" />}>
+      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0 && !stepping} empty={<EmptyState title="No orders match" />}>
         {(d) => (
           <>
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">

@@ -6,6 +6,7 @@ import { Stars } from '../../catalog/product/Reviews';
 import { useIsAdmin } from '../AdminLayout.helpers';
 import { patch, useAdminMutation, useAdminQuery } from '../api';
 import { AdminPage, Pager, Pill } from '../ui';
+import { useStepBack } from '../useStepBack';
 import { dateTime, human } from '../ui.helpers';
 
 /** Customer reviews waiting to be checked, and every review with publish / hide / reply. */
@@ -35,6 +36,8 @@ export function ReviewsAdminPage() {
   const [rating, setRating] = useState('');
   const [page, setPage] = useState(1);
   const data = useAdminQuery<{ reviews: AdminReview[]; total: number; pending: number }>(['reviews'], '/v1/admin/reviews', { status: status || undefined, rating: rating || undefined, page }, { keepPrevious: true });
+  // Publishing or hiding the last reviews on a later page empties it: go back rather than say "All caught up".
+  const stepping = useStepBack(data.data && !data.isPlaceholderData ? { rows: data.data.reviews.length, total: data.data.total } : undefined, page, 25, setPage);
   return (
     <AdminPage title="Reviews" description={data.data ? `${data.data.pending} waiting to be checked. Only customers who bought a product can review it.` : undefined}>
       <div className="flex flex-wrap items-end gap-3">
@@ -53,7 +56,7 @@ export function ReviewsAdminPage() {
           ))}
         </Select>
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.reviews.length === 0} empty={<EmptyState title={status === 'pending' ? 'All caught up' : 'No reviews'} />}>
+      <QueryView query={data} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.reviews.length === 0 && !stepping} empty={<EmptyState title={status === 'pending' ? 'All caught up' : 'No reviews'} />}>
         {(d) => (
           <>
             <ul className="flex flex-col gap-3">
@@ -76,7 +79,8 @@ function ReviewRow({ r }: { r: AdminReview }) {
   const [replying, setReplying] = useState(false);
   const update = useAdminMutation((body: { status?: Status; reply?: string | null }) => patch(`/v1/admin/reviews/${r.id}`, body), [['reviews']]);
   const remove = useAdminMutation(() => apiFetch(`/v1/admin/reviews/${r.id}`, { method: 'DELETE' }), [['reviews']]);
-  const act = (body: { status?: Status; reply?: string | null }, done: string) => update.mutate(body, { onSuccess: () => toast.success(done), onError: (e) => toast.error(errText(e)) });
+  const act = (body: { status?: Status; reply?: string | null }, done: string) =>
+    update.mutate(body, { onSuccess: () => (toast.success(done), 'reply' in body && setReplying(false)), onError: (e) => toast.error(errText(e)) });
   return (
     <li aria-label={`Review of ${r.productName} by ${r.customer}`} className="rounded-[8px] border border-stone p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

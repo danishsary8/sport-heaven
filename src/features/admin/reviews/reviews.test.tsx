@@ -37,5 +37,30 @@ describe('admin reviews', () => {
     fireEvent.change(within(row).getByLabelText('Public reply'), { target: { value: 'Try a half size up.' } });
     fireEvent.click(within(row).getByRole('button', { name: 'Save reply' }));
     await waitFor(() => expect(calls).toContainEqual({ url: '/v1/admin/reviews/r1', body: { reply: 'Try a half size up.' } }));
+    // Saved: the editor closes.
+    await waitFor(() => expect(within(row).queryByLabelText('Public reply')).toBeNull());
+  });
+
+  it('goes back a page when the last waiting reviews on a later page are handled', async () => {
+    const pages: string[] = [];
+    // 30 waiting reviews: page 2 holds the last 5. Once they are published, page 2 comes back empty.
+    let handled = false;
+    server.use(
+      http.get(`${API}/v1/admin/reviews`, ({ request }) => {
+        const page = new URL(request.url).searchParams.get('page') ?? '1';
+        pages.push(page);
+        if (page === '2') return HttpResponse.json(handled ? { reviews: [], total: 25, pending: 25 } : { reviews: [R], total: 30, pending: 30 });
+        return HttpResponse.json({ reviews: [{ ...R, id: 'r0', customer: 'Chan Vanna' }], total: handled ? 25 : 30, pending: handled ? 25 : 30 });
+      }),
+    );
+    renderRoutes(routes, '/admin/reviews', { signedIn: true });
+    await screen.findByRole('listitem', { name: /Chan Vanna/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const row = await screen.findByRole('listitem', { name: /Sok Dara/ });
+    handled = true;
+    fireEvent.click(within(row).getByRole('button', { name: 'Publish review by Sok Dara' }));
+    expect(await screen.findByRole('listitem', { name: /Chan Vanna/ })).toBeTruthy();
+    expect(pages.at(-1)).toBe('1');
+    expect(screen.queryByText('All caught up')).toBeNull();
   });
 });

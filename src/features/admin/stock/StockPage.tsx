@@ -8,6 +8,7 @@ import { useBranches, useMenu } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { Movement, StockList, StockSize, StockView } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
+import { useStepBack } from '../useStepBack';
 import { dateTime, human } from '../ui.helpers';
 
 interface SaleLine {
@@ -75,12 +76,9 @@ export function StockPage() {
   );
 
   // A later page can empty under you (its sizes just got counted or restocked): step back to the last page.
-  const emptyLater = !!list.data && !list.isPlaceholderData && list.data.products.length === 0 && page > 1;
-  const lastPage = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
-  useEffect(() => {
-    if (emptyLater && lastPage < page) setParam({ page: lastPage > 1 ? String(lastPage) : null });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [emptyLater, lastPage, page]);
+  const stepping = useStepBack(list.data && !list.isPlaceholderData ? { rows: list.data.products.length, total: list.data.total } : undefined, page, PAGE_SIZE, (n) =>
+    setParam({ page: n > 1 ? String(n) : null }),
+  );
 
   const [sale, setSale] = useState<SaleLine[]>([]);
   const [saleError, setSaleError] = useState<string | null>(null);
@@ -246,7 +244,7 @@ export function StockPage() {
         })}
       </div>
 
-      {!branchId || list.isPending || (emptyLater && lastPage < page) ? (
+      {!branchId || list.isPending || stepping ? (
         <div className="flex flex-col gap-3" aria-busy>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44 w-full" />
