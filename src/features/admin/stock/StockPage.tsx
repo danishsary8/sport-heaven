@@ -74,6 +74,14 @@ export function StockPage() {
     { enabled: !!branchId, keepPrevious: true },
   );
 
+  // A later page can empty under you (its sizes just got counted or restocked): step back to the last page.
+  const emptyLater = !!list.data && !list.isPlaceholderData && list.data.products.length === 0 && page > 1;
+  const lastPage = Math.max(1, Math.ceil((list.data?.total ?? 0) / PAGE_SIZE));
+  useEffect(() => {
+    if (emptyLater && lastPage < page) setParam({ page: lastPage > 1 ? String(lastPage) : null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [emptyLater, lastPage, page]);
+
   const [sale, setSale] = useState<SaleLine[]>([]);
   const [saleError, setSaleError] = useState<string | null>(null);
   // Restock mode: pick sizes (across filters and pages) and add the same amount to each.
@@ -238,7 +246,7 @@ export function StockPage() {
         })}
       </div>
 
-      {!branchId || list.isPending ? (
+      {!branchId || list.isPending || (emptyLater && lastPage < page) ? (
         <div className="flex flex-col gap-3" aria-busy>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44 w-full" />

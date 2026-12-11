@@ -80,6 +80,22 @@ describe('stock screen', () => {
     expect(lists.at(-1)!.get('q')).toBe('pred');
   });
 
+  it('steps back when a later page has emptied, instead of saying the list is empty', async () => {
+    // Page 3 of "To count" emptied as its sizes were counted; 25 products (2 pages) still wait.
+    server.use(
+      http.get(`${API}/v1/admin/stock/list`, ({ request }) => {
+        const query = new URL(request.url).searchParams;
+        lists.push(query);
+        return HttpResponse.json(query.get('page') === '3' ? { ...LIST, page: 3, total: 25, products: [] } : { ...LIST, page: Number(query.get('page')), total: 25 });
+      }),
+    );
+    const { router } = renderRoutes(routes, '/admin/stock?view=count&page=3', { signedIn: true });
+    await screen.findByRole('row', { name: /EU 41/ });
+    expect(lists.at(-1)!.get('page')).toBe('2');
+    expect(new URLSearchParams(router.state.location.search).get('page')).toBe('2');
+    expect(screen.queryByText('Every size has been counted.')).toBeNull();
+  });
+
   it('opens on a filter from a link', async () => {
     await open('/admin/stock?view=count');
     expect(lists[0]!.get('view')).toBe('count');
