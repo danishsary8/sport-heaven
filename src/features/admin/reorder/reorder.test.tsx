@@ -44,4 +44,14 @@ describe('reorder page', () => {
     fireEvent.change(screen.getByLabelText('Order enough for'), { target: { value: '60' } });
     await waitFor(() => expect(queries.at(-1)?.get('cover')).toBe('60'));
   });
+
+  it('sends an admin to restock at the store the list is for', async () => {
+    server.use(...adminBase('admin'));
+    renderRoutes(routes, '/admin/reorder', { signedIn: true });
+    await screen.findByRole('row', { name: 'Mercurial EU 42' });
+    fireEvent.change(await screen.findByLabelText('Store'), { target: { value: 'sonthormuk' } });
+    await waitFor(() => expect(queries.at(-1)?.get('branch')).toBe('sonthormuk'));
+    const row = await screen.findByRole('row', { name: 'Mercurial EU 42' });
+    expect(within(row).getByRole('link', { name: 'Restock' }).getAttribute('href')).toBe('/admin/stock?q=MERC-42&branch=sonthormuk');
+  });
 });

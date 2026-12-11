@@ -36,7 +36,8 @@ export function StockPage() {
   const branches = useBranches();
   const menu = useMenu();
   const [params, setParams] = useSearchParams();
-  const [branch, setBranch] = useState(user?.staffBranchId ?? '');
+  // Staff always see their own store; an admin can arrive on a given store (e.g. Reorder → Restock).
+  const [branch, setBranch] = useState(user?.staffBranchId || params.get('branch') || '');
   const branchId = branch || branches.data?.branches[0]?.id || '';
   const branchName = branches.data?.branches.find((b) => b.id === branchId)?.shortName ?? branchId;
   const view = (VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'all') as StockView;

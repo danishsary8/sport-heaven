@@ -96,6 +96,13 @@ describe('stock screen', () => {
     expect(screen.queryByText('Every size has been counted.')).toBeNull();
   });
 
+  it('opens on the store a link names, for admins', async () => {
+    server.use(...adminBase('admin'));
+    await open('/admin/stock?q=PRED-EU41&branch=sonthormuk');
+    expect(lists[0]!.get('branchId')).toBe('sonthormuk');
+    expect(screen.getByLabelText('Store')).toHaveValue('sonthormuk');
+  });
+
   it('opens on a filter from a link', async () => {
     await open('/admin/stock?view=count');
     expect(lists[0]!.get('view')).toBe('count');
