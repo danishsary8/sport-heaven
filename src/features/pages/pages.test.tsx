@@ -12,6 +12,10 @@ setupMsw();
 beforeEach(() => {
   configureApi({ baseUrl: API });
   server.use(
+    http.get(`${API}/v1/checkout/policy`, () => HttpResponse.json({
+      exchangeDays: 30, refundDays: 14, pickupOnly: false,
+      rider: { feeCents: 200, freeOverCents: 5000 }, courier: { feeCents: 200, freeOverCents: null },
+    })),
     http.get(`${API}/v1/catalog/menu`, () => HttpResponse.json(MENU)),
     http.get(`${API}/v1/branches`, () => HttpResponse.json(BRANCHES)),
     http.get(`${API}/v1/cart`, () => HttpResponse.json({ cart: { lines: [] } })),
@@ -32,7 +36,7 @@ describe('stores and help', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Help' })).toBeTruthy();
     within(screen.getByRole('main')).getByRole('link', { name: /^Returns and exchanges/ }).click();
     expect(await screen.findByRole('heading', { level: 1, name: 'Returns and exchanges' })).toBeTruthy();
-    expect(screen.getAllByText(/30 days/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/30 days/)).length).toBeGreaterThan(0);
   });
 
   it('explains in About that the products are Grade A replicas, in English and Khmer', async () => {
@@ -43,7 +47,7 @@ describe('stores and help', () => {
 
   it('gives the current delivery prices and the privacy promise', async () => {
     renderRoutes(routes, '/help/delivery');
-    expect(await screen.findByText(/Delivery is \$2\.00, and free on orders over \$50/)).toBeTruthy();
+    expect(await screen.findByText(/Delivery is \$2\.00, free on orders of \$50/)).toBeTruthy();
     expect(screen.getByText(/costs \$2\.00/)).toBeTruthy();
   });
 
@@ -56,4 +60,11 @@ describe('stores and help', () => {
     renderRoutes(routes, '/help/nope');
     expect(await screen.findByRole('heading', { name: "This page doesn't exist" })).toBeTruthy();
   });
+});
+
+it('reads edited return windows instead of displaying the original defaults', async () => {
+  server.use(http.get(`${API}/v1/checkout/policy`, () => HttpResponse.json({ exchangeDays: 21, refundDays: 7 })));
+  renderRoutes(routes, '/help/returns');
+  expect(await screen.findByText(/refund within 7 days/)).toBeTruthy();
+  expect(screen.getByText(/size within 21 days/)).toBeTruthy();
 });

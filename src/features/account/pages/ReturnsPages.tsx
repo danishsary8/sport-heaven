@@ -5,7 +5,7 @@ import { formatDate, formatUsd, useI18n, type DictKey } from '../../../lib/i18n'
 import { Button, EmptyState, ErrorState, PageTitle, QueryView, Select, Seo, TextArea, cx, useToast } from '../../../ui';
 import { useProduct } from '../../catalog/api';
 import { useCreateReturn, useMyOrder, useMyReturns, type MyOrder, type ReturnBody } from '../api';
-import { canReturn } from '../returns';
+import { canReturn, windowOpen } from '../returns';
 import { CardListSkeleton, FormSkeleton } from '../../shell/skeletons';
 
 /** Reasons are sent in English whatever the page language, so staff always read them in one language. */
@@ -102,7 +102,7 @@ function ReturnForm({ order }: { order: MyOrder['order'] }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
-  const refundOpen = !!order.returnWindow && new Date(order.returnWindow.refundUntil).getTime() > now;
+  const refundOpen = !!order.returnWindow && windowOpen(order.returnWindow.refundUntil, now);
   const set = (id: string, patch: Partial<Choice>) => setChoices((c) => ({ ...c, [id]: { ...(c[id] ?? { on: false, qty: 1, exchangeVariantId: '' }), ...patch } }));
   const chosen = items.filter((i) => choices[i.id]?.on);
 

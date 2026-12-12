@@ -1,5 +1,6 @@
 const metaPixelId = (import.meta.env.VITE_META_PIXEL_ID as string | undefined)?.trim();
-import type { Lang } from '../../lib/i18n';
+import type { ResponseOf } from '../../lib/api';
+import { formatUsd, type Lang } from '../../lib/i18n';
 
 export interface HelpBlock {
   heading?: string;
@@ -17,27 +18,23 @@ export interface HelpTopic {
 export const TOPICS = ['delivery', 'returns', 'size-guide', 'contact', 'about', 'terms', 'privacy'] as const;
 export type TopicId = (typeof TOPICS)[number];
 
-/**
- * Help copy written from the shop's real rules (seeded settings, November 2026). When the owner changes
- * delivery fees or return windows in the admin, this text must be edited too (OWNER-TODO).
- */
 const en: Record<TopicId, HelpTopic> = {
   delivery: {
     title: 'Delivery and pickup',
     summary: 'Phnom Penh rider, province courier, or free pickup at our stores.',
     blocks: [
-      { heading: 'Phnom Penh', text: ['A rider brings your order the same day or the next day. Delivery is $2.00, and free on orders over $50.'] },
-      { heading: 'Provinces', text: ['We send orders to every province with a courier. It takes 2 to 3 days and costs $2.00.'] },
+      { heading: 'Phnom Penh', text: [] },
+      { heading: 'Provinces', text: [] },
       { heading: 'Pick up in store', text: ['Choose a store at checkout and collect your order for free, usually the same day. Bring your order number.'] },
       { heading: 'Good to know', list: ['The exact fee and timing show at checkout before you pay.', 'Your items are held for 30 minutes while you pay. If the time runs out, they go back on sale.', 'You can follow your order on the Track an order page with your order number and phone.'] },
     ],
   },
   returns: {
     title: 'Returns and exchanges',
-    summary: 'Exchange a size within 30 days, or get a refund within 14 days.',
+    summary: 'Exchange a size within {exchange} days, or get a refund within {refund} days.',
     blocks: [
-      { heading: 'Exchanges', text: ['You can exchange an item for another size within 30 days of receiving it, as long as it is unworn with its tags.'] },
-      { heading: 'Refunds', text: ['You can return an item for a refund within 14 days of receiving it, unworn with its tags. We refund the way you paid.'] },
+      { heading: 'Exchanges', text: ['You can exchange an item for another size within {exchange} days of receiving it, as long as it is unworn with its tags.'] },
+      { heading: 'Refunds', text: ['You can return an item for a refund within {refund} days of receiving it, unworn with its tags. We refund the way you paid.'] },
       { heading: 'What we cannot take back', list: ['Socks and underwear, for hygiene reasons.', 'Items that have been worn, washed or damaged.'] },
       { heading: 'How to start', text: ['Members can start a return from Your account, Orders. Guests can bring the item and the order number to any of our stores, or contact us.'] },
     ],
@@ -115,18 +112,18 @@ const km: Partial<Record<TopicId, HelpTopic>> = {
     title: 'ការដឹកជញ្ជូន និងការមកយក',
     summary: 'អ្នកដឹកនៅភ្នំពេញ ក្រុមហ៊ុនដឹកទៅខេត្ត ឬមកយកដោយឥតគិតថ្លៃនៅហាង។',
     blocks: [
-      { heading: 'ភ្នំពេញ', text: ['អ្នកដឹកនឹងយកការបញ្ជាទិញរបស់អ្នកមកក្នុងថ្ងៃដដែល ឬថ្ងៃបន្ទាប់។ ថ្លៃដឹក $2.00 និងឥតគិតថ្លៃសម្រាប់ការបញ្ជាទិញលើស $50។'] },
-      { heading: 'ខេត្ត', text: ['យើងផ្ញើទៅគ្រប់ខេត្តតាមក្រុមហ៊ុនដឹកជញ្ជូន។ ចំណាយពេល 2 ទៅ 3 ថ្ងៃ និងថ្លៃ $2.00។'] },
+      { heading: 'ភ្នំពេញ', text: [] },
+      { heading: 'ខេត្ត', text: [] },
       { heading: 'មកយកនៅហាង', text: ['ជ្រើសរើសហាងនៅពេលបញ្ជាទិញ ហើយមកយកដោយឥតគិតថ្លៃ ជាធម្មតាក្នុងថ្ងៃដដែល។ សូមយកលេខបញ្ជាទិញមកជាមួយ។'] },
       { heading: 'គួរដឹង', list: ['ថ្លៃ និងពេលវេលាពិតប្រាកដ បង្ហាញនៅពេលបញ្ជាទិញ មុនពេលអ្នកបង់ប្រាក់។', 'ទំនិញរបស់អ្នកត្រូវបានរក្សាទុក 30 នាទី ខណៈពេលអ្នកបង់ប្រាក់។', 'អ្នកអាចតាមដានការបញ្ជាទិញនៅទំព័រតាមដាន ដោយប្រើលេខបញ្ជាទិញ និងលេខទូរស័ព្ទ។'] },
     ],
   },
   returns: {
     title: 'ការប្រគល់ និងការប្តូរ',
-    summary: 'ប្តូរទំហំក្នុងរយៈពេល 30 ថ្ងៃ ឬទទួលប្រាក់វិញក្នុងរយៈពេល 14 ថ្ងៃ។',
+    summary: 'ប្តូរទំហំក្នុងរយៈពេល {exchange} ថ្ងៃ ឬទទួលប្រាក់វិញក្នុងរយៈពេល {refund} ថ្ងៃ។',
     blocks: [
-      { heading: 'ការប្តូរ', text: ['អ្នកអាចប្តូរទំនិញជាទំហំផ្សេងក្នុងរយៈពេល 30 ថ្ងៃ (30 days) បន្ទាប់ពីទទួលបាន ប្រសិនបើមិនទាន់ពាក់ និងនៅមានស្លាក។'] },
-      { heading: 'ការសងប្រាក់វិញ', text: ['អ្នកអាចប្រគល់ទំនិញវិញដើម្បីទទួលប្រាក់វិញក្នុងរយៈពេល 14 ថ្ងៃ ប្រសិនបើមិនទាន់ពាក់ និងនៅមានស្លាក។ យើងសងតាមវិធីដែលអ្នកបានបង់។'] },
+      { heading: 'ការប្តូរ', text: ['អ្នកអាចប្តូរទំនិញជាទំហំផ្សេងក្នុងរយៈពេល {exchange} ថ្ងៃ បន្ទាប់ពីទទួលបាន ប្រសិនបើមិនទាន់ពាក់ និងនៅមានស្លាក។'] },
+      { heading: 'ការសងប្រាក់វិញ', text: ['អ្នកអាចប្រគល់ទំនិញវិញដើម្បីទទួលប្រាក់វិញក្នុងរយៈពេល {refund} ថ្ងៃ ប្រសិនបើមិនទាន់ពាក់ និងនៅមានស្លាក។ យើងសងតាមវិធីដែលអ្នកបានបង់។'] },
       { heading: 'អ្វីដែលយើងមិនអាចទទួលវិញ', list: ['ស្រោមជើង និងខោអាវក្នុង ដោយសារអនាម័យ។', 'ទំនិញដែលបានពាក់ លាង ឬខូច។'] },
       { heading: 'របៀបចាប់ផ្តើម', text: ['សមាជិកអាចចាប់ផ្តើមការប្រគល់ពី គណនីរបស់អ្នក ការបញ្ជាទិញ។ ភ្ញៀវអាចយកទំនិញ និងលេខបញ្ជាទិញមកហាងណាមួយ ឬទាក់ទងមកយើង។'] },
     ],
@@ -141,8 +138,37 @@ const km: Partial<Record<TopicId, HelpTopic>> = {
   },
 };
 
-/** The topic in the chosen language; English (with a note) where no translation exists yet. */
-export function helpTopic(id: TopicId, lang: Lang): { topic: HelpTopic; englishOnly: boolean } {
+type Policy = ResponseOf<'/v1/checkout/policy', 'get'>;
+
+function feeText(rate: Policy['rider'] | undefined, lang: Lang): string {
+  if (!rate) return lang === 'km' ? 'សូមពិនិត្យជម្រើសដឹកជញ្ជូននៅពេលបញ្ជាទិញ។' : 'Check availability and fees at checkout.';
+  const fee = formatUsd(rate.feeCents);
+  const threshold = rate.freeOverCents === null ? null : formatUsd(rate.freeOverCents);
+  if (lang === 'km') return threshold ? `ថ្លៃដឹក ${fee}។ ដឹកឥតគិតថ្លៃចាប់ពី ${threshold}។` : `ថ្លៃដឹក ${fee}។`;
+  return threshold ? `Delivery is ${fee}, free on orders of ${threshold} or more after discounts.` : `Delivery costs ${fee}.`;
+}
+
+export function helpTopic(id: TopicId, lang: Lang, policy?: Policy): { topic: HelpTopic; englishOnly: boolean } {
   const translated = lang === 'km' ? km[id] : undefined;
-  return { topic: translated ?? en[id], englishOnly: lang === 'km' && !translated };
+  const topic = translated ?? en[id];
+  if (id === 'delivery') {
+    if (policy?.pickupOnly) {
+      const summary = lang === 'km' ? 'អាចមកយកនៅហាងតែប៉ុណ្ណោះ។' : 'Only in-store pickup is available.';
+      return { topic: { ...topic, summary, blocks: [{ text: [summary] }, topic.blocks[2]!] }, englishOnly: false };
+    }
+    const blocks = topic.blocks.map((block, i) => i < 2
+      ? { ...block, text: [feeText(i === 0 ? policy?.rider : policy?.courier, lang)] }
+      : block);
+    return { topic: { ...topic, blocks }, englishOnly: false };
+  }
+  if (id === 'returns') {
+    if (!policy) {
+      const summary = lang === 'km' ? 'សូមពិនិត្យកាលបរិច្ឆេទក្នុងការបញ្ជាទិញរបស់អ្នក។' : 'Check your order for return deadlines.';
+      return { topic: { ...topic, summary, blocks: [{ text: [summary] }, ...topic.blocks.slice(2)] }, englishOnly: false };
+    }
+    const fill = (s: string) => s.replace('{exchange}', String(policy.exchangeDays)).replace('{refund}', String(policy.refundDays));
+    const blocks = topic.blocks.map((b) => ({ ...b, text: b.text?.map(fill) }));
+    return { topic: { ...topic, summary: fill(topic.summary), blocks }, englishOnly: false };
+  }
+  return { topic, englishOnly: lang === 'km' && !translated };
 }
