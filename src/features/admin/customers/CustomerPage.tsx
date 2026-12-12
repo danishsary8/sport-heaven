@@ -291,7 +291,7 @@ function CreditCard({ customerId }: { customerId: string }) {
   const [error, setError] = useState<string | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const n = Number(amount.replace(/[$\s,]/g, ''));
+    const n = Number(amount.replace(/[$\s,]/g, '').replace(/^[\u2212\u2013]/, '-'));
     if (!Number.isFinite(n) || n === 0) return setError('Enter an amount like 10 or -5.');
     if (note.trim().length < 3) return setError('Say why, so the team knows later.');
     setError(null);

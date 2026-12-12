@@ -75,7 +75,8 @@ describe('admin customer profile', () => {
     const card = (await screen.findByRole('heading', { name: 'Store credit' })).closest('section')!;
     expect(await within(card).findByText('$15.00')).toBeTruthy();
     expect(within(card).getByText('+$15.00')).toBeTruthy();
-    fireEvent.change(within(card).getByLabelText(/Add credit/), { target: { value: '-5' } });
+    // The label shows a typographic minus; typing that one (or a pasted en dash) must work like '-'.
+    fireEvent.change(within(card).getByLabelText(/Add credit/), { target: { value: '−5' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Save credit' }));
     expect(await within(card).findByText(/Say why/)).toBeTruthy();
     fireEvent.change(within(card).getByLabelText('Reason'), { target: { value: 'Mistake' } });

@@ -8,6 +8,7 @@ import { useBranches, useMenu } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { Movement, StockList, StockSize, StockView } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
+import { useStepBack } from '../useStepBack';
 import { dateTime, human } from '../ui.helpers';
 
 interface SaleLine {
@@ -35,7 +36,8 @@ export function StockPage() {
   const branches = useBranches();
   const menu = useMenu();
   const [params, setParams] = useSearchParams();
-  const [branch, setBranch] = useState(user?.staffBranchId ?? '');
+  // Staff always see their own store; an admin can arrive on a given store (e.g. Reorder → Restock).
+  const [branch, setBranch] = useState(user?.staffBranchId || params.get('branch') || '');
   const branchId = branch || branches.data?.branches[0]?.id || '';
   const branchName = branches.data?.branches.find((b) => b.id === branchId)?.shortName ?? branchId;
   const view = (VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'all') as StockView;
@@ -72,6 +74,11 @@ export function StockPage() {
     '/v1/admin/stock/list',
     { branchId, view, page, pageSize: PAGE_SIZE, ...(q ? { q } : {}), ...(category ? { category } : {}) },
     { enabled: !!branchId, keepPrevious: true },
+  );
+
+  // A later page can empty under you (its sizes just got counted or restocked): step back to the last page.
+  const stepping = useStepBack(list.data && !list.isPlaceholderData ? { rows: list.data.products.length, total: list.data.total } : undefined, page, PAGE_SIZE, (n) =>
+    setParam({ page: n > 1 ? String(n) : null }),
   );
 
   const [sale, setSale] = useState<SaleLine[]>([]);
@@ -238,7 +245,7 @@ export function StockPage() {
         })}
       </div>
 
-      {!branchId || list.isPending ? (
+      {!branchId || list.isPending || stepping ? (
         <div className="flex flex-col gap-3" aria-busy>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44 w-full" />

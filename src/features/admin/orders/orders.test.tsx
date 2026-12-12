@@ -91,6 +91,30 @@ describe('admin orders', () => {
     expect(await within(dialog).findByText("An order can't go from delivered to cancelled")).toBeTruthy();
   });
 
+  it('offers only the moves the server allows for this order', async () => {
+    // A delivery order can't be readied for pickup.
+    const view = renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+    expect(await screen.findByRole('button', { name: 'Mark out for delivery' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark ready for pickup' })).toBeNull();
+    view.unmount();
+
+    // A paid pickup order can't go out for delivery.
+    current = detail({ fulfillment: 'pickup', pickupBranch: { id: 'sensok', name: 'Sen Sok' } });
+    const pickup = renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+    expect(await screen.findByRole('button', { name: 'Mark ready for pickup' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Mark out for delivery' })).toBeNull();
+    pickup.unmount();
+
+    // An unpaid order waiting for payment, or one that expired, has no manual moves: the payment clock owns them.
+    for (const status of ['pending_payment', 'expired']) {
+      current = detail({ status, paymentStatus: 'unpaid' });
+      const v = renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+      await screen.findByRole('region', { name: 'Pick list' });
+      expect(screen.queryByRole('button', { name: /^Mark / })).toBeNull();
+      v.unmount();
+    }
+  });
+
   it('takes cash at the counter for a pickup order', async () => {
     current = detail({ status: 'ready_for_pickup', paymentStatus: 'unpaid', paymentMethod: 'cash_on_pickup', fulfillment: 'pickup', pickupBranch: { id: 'sensok', name: 'Sen Sok' } });
     renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
@@ -104,5 +128,14 @@ describe('admin orders', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
     expect(await screen.findByText('Called the customer')).toBeTruthy();
     expect(posts).toEqual([{ path: 'notes', body: { note: 'Called the customer' } }]);
+  });
+
+  it('keeps the note and says why when it could not be saved', async () => {
+    server.use(http.post(`${API}/v1/admin/orders/SC-2611-AAAAA/notes`, () => HttpResponse.json({ error: { code: 'validation_failed', message: 'The note is too long' } }, { status: 400 })));
+    renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+    fireEvent.change(await screen.findByLabelText('Add a note'), { target: { value: 'Called the customer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText('The note is too long')).toBeTruthy();
+    expect(screen.getByLabelText('Add a note')).toHaveValue('Called the customer');
   });
 });

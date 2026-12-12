@@ -7,6 +7,7 @@ import { Button, EmptyState, Field, QueryView, Select, Skeleton, TextArea, useTo
 import { useBranches } from '../../catalog/api';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, useAdminMutation, useAdminQuery } from '../api';
+import { useStepBack } from '../useStepBack';
 import type { AdminQuestion, AdminReturn, AdminUser, Role } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
 import { dateTime, human } from '../ui.helpers';
@@ -22,7 +23,7 @@ function useParam(key: string, fallback = '') {
     n.set(key, v);
     setParams(n);
   };
-  return [value, set, Number(params.get('page') ?? 1), (p: number) => setParams((prev) => ((prev.set('page', String(p)), prev)))] as const;
+  return [value, set, Number(params.get('page') ?? 1), (p: number, replace = false) => setParams((prev) => ((prev.set('page', String(p)), prev)), { replace })] as const;
 }
 
 export function UsersPage() {
@@ -164,6 +165,7 @@ function UserRow({ user }: { user: AdminUser }) {
 export function QuestionsPage() {
   const [status, setStatus, page, setPage] = useParam('status', 'pending');
   const list = useAdminQuery<{ questions: AdminQuestion[]; total: number }>(['questions'], '/v1/admin/questions', { status: status || undefined, page });
+  const stepping = useStepBack(list.data && { rows: list.data.questions.length, total: list.data.total }, page, 25, (p) => setPage(p, true));
   return (
     <AdminPage title="Questions">
       <Select label="Show" value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-xs">
@@ -172,7 +174,7 @@ export function QuestionsPage() {
         <option value="hidden">Hidden</option>
         <option value="">All</option>
       </Select>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.questions.length === 0} empty={<EmptyState title="Nothing here" body="New questions from product pages appear here." />}>
+      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.questions.length === 0 && !stepping} empty={<EmptyState title="Nothing here" body="New questions from product pages appear here." />}>
         {(d) => (
           <>
             <div className="flex flex-col gap-3">
@@ -236,6 +238,8 @@ function QuestionCard({ q }: { q: AdminQuestion }) {
 export function ReturnsPage() {
   const [status, setStatus, page, setPage] = useParam('status', '');
   const list = useAdminQuery<{ returns: AdminReturn[]; total: number; page: number; pageSize: number }>(['returns'], '/v1/admin/returns', { status: status || undefined, page });
+  // Deciding the last returns on a later page of "To decide" empties it: go back rather than say "No returns".
+  const stepping = useStepBack(list.data && { rows: list.data.returns.length, total: list.data.total }, page, list.data?.pageSize ?? 25, (p) => setPage(p, true));
   return (
     <AdminPage title="Returns">
       <Select label="Show" value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-xs">
@@ -244,7 +248,7 @@ export function ReturnsPage() {
         <option value="approved">Approved</option>
         <option value="rejected">Rejected</option>
       </Select>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.returns.length === 0} empty={<EmptyState title="No returns" />}>
+      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.returns.length === 0 && !stepping} empty={<EmptyState title="No returns" />}>
         {(d) => (
           <>
             <div className="flex flex-col gap-3">

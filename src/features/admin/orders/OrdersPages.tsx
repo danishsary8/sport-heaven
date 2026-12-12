@@ -9,24 +9,12 @@ import { useIsAdmin } from '../AdminLayout.helpers';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminOrderDetail, AdminOrderList, OrderStatus } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
+import { useStepBack } from '../useStepBack';
 import { dateTime, human, methodName } from '../ui.helpers';
-import { statusTone } from './OrdersPages.helpers';
+import { staffMoves, statusTone } from './OrdersPages.helpers';
 
 const STATUSES: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup', 'out_for_delivery', 'delivered', 'completed', 'cancelled', 'expired'];
 
-/** Mirrors the backend status machine (orders/statusMachine.ts); the server still checks every change. */
-const NEXT: Record<OrderStatus, OrderStatus[]> = {
-  pending_payment: ['confirmed', 'printing'],
-  awaiting_pickup_payment: ['ready_for_pickup'],
-  confirmed: ['printing', 'ready_for_pickup', 'out_for_delivery'],
-  printing: ['ready_for_pickup', 'out_for_delivery'],
-  ready_for_pickup: ['completed'],
-  out_for_delivery: ['delivered'],
-  delivered: ['completed'],
-  expired: ['confirmed', 'printing'],
-  completed: [],
-  cancelled: [],
-};
 const CANCELLABLE: OrderStatus[] = ['pending_payment', 'awaiting_pickup_payment', 'confirmed', 'printing', 'ready_for_pickup'];
 
 export function AdminOrdersPage() {
@@ -44,13 +32,15 @@ export function AdminOrdersPage() {
     page: Number(params.get('page') ?? 1),
   };
   const list = useAdminQuery<AdminOrderList>(['orders'], '/v1/admin/orders', query);
-  const setParam = (k: string, v: string) => {
+  const setParam = (k: string, v: string, replace = false) => {
     const next = new URLSearchParams(params);
     next.delete('page');
     if (v) next.set(k, v);
     else next.delete(k);
-    setParams(next);
+    setParams(next, { replace });
   };
+  // Orders leave a status filter as staff move them on, so a later page can empty: go back to the last one.
+  const stepping = useStepBack(list.data && { rows: list.data.orders.length, total: list.data.total }, query.page, list.data?.pageSize ?? 25, (p) => setParam('page', p > 1 ? String(p) : '', true));
   return (
     <AdminPage title="Orders">
       <div className="flex flex-wrap items-end gap-3">
@@ -91,7 +81,7 @@ export function AdminOrdersPage() {
           Needs a refund
         </label>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0} empty={<EmptyState title="No orders match" />}>
+      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0 && !stepping} empty={<EmptyState title="No orders match" />}>
         {(d) => (
           <>
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
@@ -170,7 +160,7 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
             Take cash {formatUsd(o.pricing.totalCents)}
           </Button>
         )}
-        {NEXT[o.status]
+        {staffMoves(o)
           .filter((to) => !(cashDue && to === 'completed'))
           .map((to) => (
             <Button key={to} variant="primary" disabled={act.isPending} loading={act.isPending && act.variables?.path === 'status'} onClick={() => run('status', { to }, `Marked ${human(to).toLowerCase()}`)}>
@@ -286,11 +276,12 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
               onSubmit={(e: FormEvent) => {
                 e.preventDefault();
                 if (!note.trim()) return;
-                act.mutate({ path: 'notes', body: { note: note.trim() } }, { onSuccess: () => setNote('') });
+                if (act.isPending) return;
+                act.mutate({ path: 'notes', body: { note: note.trim() } }, { onSuccess: () => setNote(''), onError: (e) => toast.error(isApiError(e) ? e.message : 'Something went wrong.') });
               }}
             >
               <TextArea label="Add a note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} className="[&_textarea]:min-h-16" />
-              <Button type="submit" variant="secondary" size="sm" className="self-start">
+              <Button type="submit" variant="secondary" size="sm" className="self-start" loading={act.isPending && act.variables?.path === 'notes'}>
                 Save note
               </Button>
             </form>

@@ -120,7 +120,7 @@ export function ReorderPage() {
                       </td>
                       <td className="px-3 py-2 text-right font-display text-xl font-bold tabular">{i.suggested}</td>
                       <td className="px-3 py-2 text-right">
-                        <Link to={`/admin/stock?q=${encodeURIComponent(i.sku)}`} className="whitespace-nowrap text-sm font-semibold underline underline-offset-4">
+                        <Link to={`/admin/stock?q=${encodeURIComponent(i.sku)}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`} className="whitespace-nowrap text-sm font-semibold underline underline-offset-4">
                           Restock
                         </Link>
                       </td>

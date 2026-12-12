@@ -89,6 +89,20 @@ describe('admin questions', () => {
 });
 
 describe('admin returns', () => {
+  it('goes back to the last page that has returns, replacing the emptied page in history', async () => {
+    server.use(
+      http.get(`${API}/v1/admin/returns`, ({ request }) => {
+        const page = new URL(request.url).searchParams.get('page');
+        return HttpResponse.json(page === '3' ? { returns: [], total: 30, page: 3, pageSize: 25 } : { returns: [RMA], total: 30, page: Number(page ?? 1), pageSize: 25 });
+      }),
+    );
+    const { router } = renderRoutes(routes, '/admin/returns?status=requested&page=3', { signedIn: true });
+    expect(await screen.findByRole('article', { name: /RMA-2611-AAAA/ })).toBeTruthy();
+    expect(new URLSearchParams(router.state.location.search).get('page')).toBe('2');
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.queryByText('No returns')).toBeNull();
+  });
+
   it('approves a return into a store', async () => {
     renderRoutes(routes, '/admin/returns?status=requested', { signedIn: true });
     const item = await screen.findByRole('article', { name: /RMA-2611-AAAA/ });
