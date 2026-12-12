@@ -115,6 +115,17 @@ describe('account', () => {
     expect(await screen.findByText('Profile saved')).toBeTruthy();
   });
 
+  it('clears a saved size or store when set back to "Not set"', async () => {
+    server.use(http.get(`${API}/v1/me`, () => HttpResponse.json({ user: { ...MEMBER, photoUrl: null, homeBranchId: null, preferredBootSize: 'EU 42', preferredJerseySize: 'L', createdAt: '2026-01-01T00:00:00Z' } })));
+    renderRoutes(routes, '/account/profile', { signedIn: true });
+    const jersey = await screen.findByLabelText('Jersey size');
+    await waitFor(() => expect(jersey).toHaveValue('L'));
+    fireEvent.change(jersey, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Boot size'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'PATCH', path: '/me', body: { preferredBootSize: null, preferredJerseySize: null } }));
+  });
+
   it('deletes the account after asking and signs out', async () => {
     const { router } = renderRoutes(routes, '/account/profile', { signedIn: true });
     fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));

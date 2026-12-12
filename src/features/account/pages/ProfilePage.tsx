@@ -47,9 +47,10 @@ function ProfileForm({ user }: { user: Me }) {
     setError(null);
     const body: MeBody = {};
     if (form.fullName.trim() !== initial.fullName) body.fullName = form.fullName.trim();
-    if (form.preferredBootSize && form.preferredBootSize !== initial.preferredBootSize) body.preferredBootSize = form.preferredBootSize;
-    if (form.preferredJerseySize && form.preferredJerseySize !== initial.preferredJerseySize) body.preferredJerseySize = form.preferredJerseySize as MeBody['preferredJerseySize'];
-    if (form.homeBranchId && form.homeBranchId !== initial.homeBranchId) body.homeBranchId = form.homeBranchId;
+    // "Not set" ('') clears a saved choice: it is sent as null.
+    if (form.preferredBootSize !== initial.preferredBootSize) body.preferredBootSize = form.preferredBootSize || null;
+    if (form.preferredJerseySize !== initial.preferredJerseySize) body.preferredJerseySize = (form.preferredJerseySize || null) as MeBody['preferredJerseySize'];
+    if (form.homeBranchId !== initial.homeBranchId) body.homeBranchId = form.homeBranchId || null;
     if (Object.keys(body).length === 0) return toast.success(t('acc.saved'));
     update.mutate(body, { onSuccess: () => toast.success(t('acc.saved')), onError: (err) => setError(isApiError(err) ? err.message : t('common.error')) });
   };
