@@ -66,9 +66,8 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const qc = useQueryClient();
   const addresses = useAddresses();
   const place = usePlaceOrder();
-  const key = useRef(newKey());
-  // The key may only be reused for the very same order (a retry after a lost answer).
-  const keyBody = useRef<string | null>(null);
+  // The API hashes the entire body, including its language. Replay it unchanged.
+  const attempt = useRef<{ fingerprint: string; key: string; body: OrderBody } | null>(null);
 
   const [contact, setContact] = useState({ name: '', phone: '', email: '', channel: 'phone' as Channel });
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery');
@@ -191,21 +190,25 @@ function CheckoutForm({ cart }: { cart: Cart }) {
         };
     }
     const fingerprint = JSON.stringify(body);
-    if (keyBody.current !== null && keyBody.current !== fingerprint) key.current = newKey();
-    keyBody.current = fingerprint;
+    if (attempt.current?.fingerprint !== fingerprint) {
+      attempt.current = { fingerprint, key: newKey(), body: { ...body, lang } };
+    }
     place.mutate(
-      { body, key: key.current },
+      attempt.current,
       {
         onSuccess: (res) => {
-          key.current = newKey();
+          attempt.current = null;
           saveOrderAccess(res.order.number, { token: res.orderAccessToken ?? '', phone: contact.phone.trim() });
           void qc.invalidateQueries({ queryKey: ['cart'] });
           const pay = res.order.paymentMethod !== 'cash_on_pickup' && res.order.paymentStatus === 'unpaid';
           void navigate(pay ? `/pay/${res.order.number}` : `/order/${res.order.number}`, { replace: true });
         },
         onError: (err) => {
-          // A lost connection or a 5xx may mean the order was received: retry with the same key.
-          if (!isApiError(err) || !(err.status === 0 || err.status >= 500)) key.current = newKey();
+          // Only a definitive rejection allows a fresh attempt. Reading or parsing a
+          // successful response can fail after the server has already created the order.
+          if (isApiError(err) && err.status >= 400 && err.status < 500 && err.status !== 408 && err.code !== 'request_in_progress') {
+            attempt.current = null;
+          }
           if (isApiError(err, 'validation_failed') && Array.isArray(err.details)) {
             const mapped: Errors = {};
             for (const d of err.details as { path?: string; message?: string }[]) if (d.path) mapped[d.path] = d.message;

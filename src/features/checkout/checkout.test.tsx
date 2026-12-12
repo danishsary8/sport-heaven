@@ -320,3 +320,25 @@ describe('checkout', () => {
     expect(await screen.findByRole('heading', { name: 'Your bag is empty' })).toBeTruthy();
   });
 });
+
+it.each([
+  [201, '{"order":'],
+  [201, '{}'],
+  [201, ''],
+  [408, ''],
+  [409, JSON.stringify({ error: { code: 'request_in_progress', message: 'Still processing' } })],
+] as const)('keeps the same order key after an uncertain response %i %s', async (status, response) => {
+  server.use(http.post(`${API}/v1/orders`, ({ request }) => {
+    orders.push({ body: {}, key: request.headers.get('idempotency-key') });
+    return new HttpResponse(response, { status });
+  }));
+  renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  const place = screen.getByRole('button', { name: 'Place order' });
+  fireEvent.click(place);
+  await screen.findByRole('alert');
+  fireEvent.click(place);
+  await waitFor(() => expect(orders.length).toBe(2));
+  expect(orders[0]!.key).toBeTruthy();
+  expect(orders[1]!.key).toBe(orders[0]!.key);
+});
