@@ -160,3 +160,21 @@ describe('text bodies', () => {
     expect(await apiFetch<string>('/v1/csv', { as: 'text' })).toBe('a,b\n1,2');
   });
 });
+
+it('distinguishes a request deadline from deliberate cancellation', async () => {
+  server.use(http.get(`${API}/v1/slow`, async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return HttpResponse.json({ ok: true });
+  }));
+  await expect(apiFetch('/v1/slow', { timeoutMs: 15 })).rejects.toMatchObject({ code: 'timeout', status: 0 });
+  const controller = new AbortController();
+  const pending = apiFetch('/v1/slow', { signal: controller.signal });
+  controller.abort();
+  await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+  expect(onUnauthorized).not.toHaveBeenCalled();
+});
+
+it('bounds a stalled identity provider before the network request', async () => {
+  configureApi({ getToken: () => new Promise(() => {}) });
+  await expect(apiFetch('/v1/me', { timeoutMs: 15 })).rejects.toMatchObject({ code: 'timeout' });
+});
