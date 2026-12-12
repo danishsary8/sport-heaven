@@ -115,6 +115,17 @@ describe('account', () => {
     expect(await screen.findByText('Profile saved')).toBeTruthy();
   });
 
+  it('clears a saved size or store when set back to "Not set"', async () => {
+    server.use(http.get(`${API}/v1/me`, () => HttpResponse.json({ user: { ...MEMBER, photoUrl: null, homeBranchId: null, preferredBootSize: 'EU 42', preferredJerseySize: 'L', createdAt: '2026-01-01T00:00:00Z' } })));
+    renderRoutes(routes, '/account/profile', { signedIn: true });
+    const jersey = await screen.findByLabelText('Jersey size');
+    await waitFor(() => expect(jersey).toHaveValue('L'));
+    fireEvent.change(jersey, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Boot size'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(calls).toContainEqual({ method: 'PATCH', path: '/me', body: { preferredBootSize: null, preferredJerseySize: null } }));
+  });
+
   it('deletes the account after asking and signs out', async () => {
     const { router } = renderRoutes(routes, '/account/profile', { signedIn: true });
     fireEvent.click(await screen.findByRole('button', { name: 'Delete my account' }));
@@ -132,6 +143,28 @@ describe('account', () => {
     const leaving = document.querySelector('[data-sheet="closing"]')!;
     expect(leaving).toHaveTextContent('New address');
     expect(leaving.querySelector('input')).toBeTruthy();
+  });
+
+  it('makes an edited address the default when ticked', async () => {
+    const WORK = { ...ADDRESS, id: 'b2b2b2b2-2222-4222-8222-222222222222', label: 'Work', isDefault: false };
+    server.use(
+      http.get(`${API}/v1/me/addresses`, () => HttpResponse.json({ addresses: [ADDRESS, WORK] })),
+      http.patch(`${API}/v1/me/addresses/:id`, async ({ request, params }) => {
+        await record(request, `/me/addresses/${params.id}`);
+        return HttpResponse.json({ address: WORK });
+      }),
+      http.post(`${API}/v1/me/addresses/:id/default`, async ({ request, params }) => {
+        await record(request, `/me/addresses/${params.id}/default`);
+        return HttpResponse.json({ address: { ...WORK, isDefault: true } });
+      }),
+    );
+    renderRoutes(routes, '/account/addresses', { signedIn: true });
+    await screen.findByText('Work');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Edit address' });
+    fireEvent.click(within(dialog).getByLabelText('Use as my default address'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save address' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === `/me/addresses/${WORK.id}/default`)).toBe(true));
   });
 
   it('adds and removes addresses', async () => {

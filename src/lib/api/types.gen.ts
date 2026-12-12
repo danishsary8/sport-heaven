@@ -1362,10 +1362,9 @@ export interface paths {
                 content: {
                     "application/json": {
                         fullName?: string;
-                        preferredBootSize?: string;
-                        /** @enum {string} */
-                        preferredJerseySize?: "XS" | "S" | "M" | "L" | "XL" | "XXL" | "3XL";
-                        homeBranchId?: string;
+                        preferredBootSize?: string | null;
+                        preferredJerseySize?: ("XS" | "S" | "M" | "L" | "XL" | "XXL" | "3XL") | null;
+                        homeBranchId?: string | null;
                     };
                 };
             };
