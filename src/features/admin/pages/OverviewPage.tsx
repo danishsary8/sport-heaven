@@ -163,9 +163,9 @@ const shortDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'nume
 function SalesChart({ days }: { days: Sales['days'] }) {
   const data = days.map((d) => ({ ...d, label: shortDate(d.date), dollars: d.revenueCents / 100 }));
   return (
-    <div className="mt-3 h-72" aria-hidden>
+    <div className="mt-3 h-72">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <AreaChart accessibilityLayer title="Daily takings in US dollars" data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
           <defs>
             <linearGradient id="takings" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#032EA1" stopOpacity={0.28} />

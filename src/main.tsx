@@ -17,6 +17,8 @@ const router = createBrowserRouter(routes);
 // Khmer readers: fetch the Khmer copy first, so the first paint is already in Khmer.
 await loadLang(storedLang() ?? 'en');
 
+// Leave complete metadata for non-JS readers. React owns it once routing starts.
+document.head.querySelectorAll('[data-route-fallback]').forEach((tag) => tag.remove());
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppProviders adapter={createAuthAdapter()} queryClient={createQueryClient()}>
