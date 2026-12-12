@@ -72,6 +72,7 @@ function AddressForm({ address, onDone }: { address: Address | null; onDone(): v
   const toast = useToast();
   const create = useCreateAddress();
   const update = useUpdateAddress();
+  const makeDefault = useDefaultAddress();
   const [label, setLabel] = useState(address?.label ?? '');
   const [isDefault, setDefault] = useState(false);
   const [draft, setDraft] = useState<AddressDraft>(
@@ -80,7 +81,7 @@ function AddressForm({ address, onDone }: { address: Address | null; onDone(): v
       : EMPTY_ADDRESS,
   );
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
-  const busy = create.isPending || update.isPending;
+  const busy = create.isPending || update.isPending || makeDefault.isPending;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -103,11 +104,11 @@ function AddressForm({ address, onDone }: { address: Address | null; onDone(): v
       communeCode: draft.communeCode,
       street: draft.street.trim(),
       landmark: draft.landmark.trim() || null,
-      ...(isDefault ? { isDefault: true } : {}),
     };
     const done = { onSuccess: () => (toast.success(t('acc.addressSaved')), onDone()), onError: (er: unknown) => setErrors({ form: isApiError(er) ? er.message : t('common.error') }) };
-    if (address) update.mutate({ id: address.id, body }, done);
-    else create.mutate(body, done);
+    // An edit can't carry isDefault (the API ignores it there): make it the default in its own call.
+    if (address) update.mutate({ id: address.id, body }, isDefault ? { onSuccess: () => makeDefault.mutate(address.id, done), onError: done.onError } : done);
+    else create.mutate({ ...body, ...(isDefault ? { isDefault: true } : {}) }, done);
   };
 
   return (

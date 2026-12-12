@@ -145,6 +145,28 @@ describe('account', () => {
     expect(leaving.querySelector('input')).toBeTruthy();
   });
 
+  it('makes an edited address the default when ticked', async () => {
+    const WORK = { ...ADDRESS, id: 'b2b2b2b2-2222-4222-8222-222222222222', label: 'Work', isDefault: false };
+    server.use(
+      http.get(`${API}/v1/me/addresses`, () => HttpResponse.json({ addresses: [ADDRESS, WORK] })),
+      http.patch(`${API}/v1/me/addresses/:id`, async ({ request, params }) => {
+        await record(request, `/me/addresses/${params.id}`);
+        return HttpResponse.json({ address: WORK });
+      }),
+      http.post(`${API}/v1/me/addresses/:id/default`, async ({ request, params }) => {
+        await record(request, `/me/addresses/${params.id}/default`);
+        return HttpResponse.json({ address: { ...WORK, isDefault: true } });
+      }),
+    );
+    renderRoutes(routes, '/account/addresses', { signedIn: true });
+    await screen.findByText('Work');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]!);
+    const dialog = await screen.findByRole('dialog', { name: 'Edit address' });
+    fireEvent.click(within(dialog).getByLabelText('Use as my default address'));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save address' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === `/me/addresses/${WORK.id}/default`)).toBe(true));
+  });
+
   it('adds and removes addresses', async () => {
     renderRoutes(routes, '/account/addresses', { signedIn: true });
     expect(await screen.findByText('St 51, house 12')).toBeTruthy();
