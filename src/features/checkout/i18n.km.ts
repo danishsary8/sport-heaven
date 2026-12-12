@@ -2,6 +2,7 @@ import type { checkoutEn } from './i18n';
 
 /** Khmer copy for this feature, loaded only when the shop is shown in Khmer. */
 export const checkoutKm: Record<keyof typeof checkoutEn, string> = {
+  'co.recovering': 'កំពុងពិនិត្យការបញ្ជាទិញមុនរបស់អ្នក…',
   'co.title': 'បញ្ជាទិញ',
   'co.itemCount': '{n} មុខ',
   'co.optional': 'មិនចាំបាច់',

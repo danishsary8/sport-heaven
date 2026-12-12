@@ -5,6 +5,7 @@ export type Flow = 'email' | 'phone' | 'google';
 /** Turns a Firebase or security-check error into plain words. `flow` keeps an email problem from showing the SMS message. */
 export function friendly(e: unknown, t: ReturnType<typeof useI18n>['t'], flow: Flow = 'email'): string {
   const msg = e instanceof Error ? e.message : String(e);
+  if (/human-check-unavailable/.test(msg)) return t('signIn.err.unavailable');
   if (/human-check-missing/.test(msg)) return t('signIn.err.human');
   if (/human-check-failed/.test(msg)) return t('signIn.err.humanFailed');
   if (/invalid-verification-code|code-expired/.test(msg)) return t('signIn.err.code');

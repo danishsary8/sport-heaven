@@ -186,6 +186,7 @@ export const accountKm: Record<keyof typeof accountEn, string> = {
   'signIn.err.emailOff': 'ការចូលដោយអ៊ីមែលមិនទាន់បើកសម្រាប់ហាងនេះទេ។ សូមបន្តជាមួយ Google សិន។',
   'signIn.err.disabled': 'គណនីនេះត្រូវបានបិទ។ សូមទាក់ទងមកយើង ហើយយើងនឹងជួយ។',
   'signIn.err.human': 'សូមបញ្ចប់ការត្រួតពិនិត្យសុវត្ថិភាពជាមុនសិន។',
+  'signIn.err.unavailable': 'ការផ្ទៀងផ្ទាត់គណនីមិនអាចប្រើបានជាបណ្ដោះអាសន្ន។ សូមព្យាយាមម្ដងទៀតនៅពេលក្រោយ។',
   'signIn.err.humanFailed': 'ការត្រួតពិនិត្យសុវត្ថិភាពមិនជោគជ័យ។ សូមព្យាយាមម្តងទៀត។',
   'signIn.err.missingPassword': 'សូមបញ្ចូលពាក្យសម្ងាត់របស់អ្នក។',
   'signIn.verifyTitle': 'ពិនិត្យអ៊ីមែលរបស់អ្នក',

@@ -1,4 +1,5 @@
 export const checkoutEn = {
+  'co.recovering': 'Checking your previous order…',
   'co.title': 'Checkout',
   'co.itemCount': '{n} items',
   'co.optional': 'Optional',
