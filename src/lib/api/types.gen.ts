@@ -4095,6 +4095,7 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "requested" | "approved" | "rejected";
                                 refundCents: number;
+                                creditCents: number;
                                 note: string | null;
                                 items: {
                                     orderItemId: string;
@@ -4173,6 +4174,7 @@ export interface paths {
                                 /** @enum {string} */
                                 status: "requested" | "approved" | "rejected";
                                 refundCents: number;
+                                creditCents: number;
                                 note: string | null;
                                 items: {
                                     orderItemId: string;

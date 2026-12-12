@@ -84,6 +84,13 @@ beforeEach(() => {
 });
 
 describe('account', () => {
+  it('shows a return refund split into money and store credit', async () => {
+    const rma = { number: 'RMA-2611-BBBB', orderNumber: 'SC-2611-AAAAA', resolution: 'refund', status: 'approved', refundCents: 5000, creditCents: 4000, note: null, items: [], createdAt: '2026-11-25T00:00:00Z', decidedAt: '2026-11-26T00:00:00Z', decisionNote: null };
+    server.use(http.get(`${API}/v1/me/returns`, () => HttpResponse.json({ returns: [rma] })));
+    renderRoutes(routes, '/account/returns', { signedIn: true });
+    expect(await screen.findByText(/Refund of \$50\.00: \$10\.00 to you, \$40\.00 back as store credit/)).toBeTruthy();
+  });
+
   it('sends guests to sign in', async () => {
     const { router } = renderRoutes(routes, '/account/orders');
     await waitFor(() => expect(router.state.location.pathname).toBe('/sign-in'));

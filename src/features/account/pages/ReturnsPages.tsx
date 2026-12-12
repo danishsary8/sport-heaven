@@ -48,7 +48,11 @@ export function MyReturnsPage() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-sm">{r.resolution === 'refund' ? t('ret.refundOf', { amount: formatUsd(r.refundCents) }) : t(`ret.res.${r.resolution}` as DictKey)}</p>
+                <p className="mt-1 text-sm">{r.resolution !== 'refund'
+                    ? t(`ret.res.${r.resolution}` as DictKey)
+                    : r.creditCents
+                      ? t('ret.refundSplit', { amount: formatUsd(r.refundCents), money: formatUsd(r.refundCents - r.creditCents), credit: formatUsd(r.creditCents) })
+                      : t('ret.refundOf', { amount: formatUsd(r.refundCents) })}</p>
                 {r.decisionNote && <p className="mt-1 text-sm text-graphite">{r.decisionNote}</p>}
               </li>
             ))}

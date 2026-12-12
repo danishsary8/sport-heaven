@@ -214,6 +214,8 @@ export interface AdminReturn {
   resolution: 'refund' | 'size_exchange' | 'store_credit';
   status: 'requested' | 'approved' | 'rejected';
   refundCents: number;
+  /** The part of refundCents that goes back as store credit (missing from an older API). */
+  creditCents?: number;
   note: string | null;
   items: { orderItemId: string; name: string; size: string; qty: number; reason: string; refundCents: number; exchangeSize: string | null }[];
   createdAt: string;
