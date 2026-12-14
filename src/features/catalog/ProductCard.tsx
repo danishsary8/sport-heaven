@@ -1,4 +1,4 @@
-import { Plus, ShoppingBag, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
 import { useI18n } from '../../lib/i18n';
@@ -65,29 +65,24 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
           <WishlistButton slug={product.slug} name={product.name} variant="card" />
         </div>
         {canAdd && !quick && (
-          <>
-            <button
-              type="button"
-              onClick={() => setQuick(true)}
-              className="absolute inset-x-2.5 bottom-2.5 z-10 hidden h-11 translate-y-3 items-center justify-between rounded-[8px] bg-paper/90 pl-4 pr-1.5 text-[14px] font-semibold text-obsidian opacity-0 shadow-[0_10px_24px_-12px_rgb(14_17_19/0.5)] backdrop-blur-md transition-[opacity,transform,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-paper focus-visible:translate-y-0 focus-visible:opacity-100 group-hover:translate-y-0 group-hover:opacity-100 [@media(hover:hover)]:flex"
-            >
-              <span>
-                {t('card.quickAdd')}
-                <span className="sr-only">: {product.name}</span>
-              </span>
-              <span aria-hidden className="grid size-8 place-items-center rounded-[6px] bg-obsidian text-paper">
-                <Plus className="size-4" />
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setQuick(true)}
-              aria-label={t('card.quickAddName', { name: product.name })}
-              className="absolute bottom-2 right-2 z-10 grid size-10 place-items-center rounded-full bg-paper/95 text-obsidian shadow-[0_4px_14px_-6px_rgb(14_17_19/0.5)] [@media(hover:hover)]:hidden"
-            >
-              <ShoppingBag className="size-[18px]" aria-hidden />
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => setQuick(true)}
+            aria-haspopup="dialog"
+            aria-label={t('card.quickAddName', { name: product.name })}
+            className={cx(
+              'absolute bottom-2 right-2 z-10 flex size-11 items-center justify-center gap-2 rounded-full bg-obsidian text-sm font-semibold text-paper shadow-md ring-1 ring-white/25',
+              'motion-safe:transition-[opacity,translate,scale,background-color] motion-safe:duration-150 hover:bg-cobalt active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-paper',
+              '[@media(hover:hover)_and_(pointer:fine)]:left-2 [@media(hover:hover)_and_(pointer:fine)]:w-auto [@media(hover:hover)_and_(pointer:fine)]:rounded-lg',
+              '[@media(hover:hover)_and_(pointer:fine)]:opacity-0 motion-safe:[@media(hover:hover)_and_(pointer:fine)]:translate-y-1.5 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100',
+            )}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="size-5 shrink-0">
+              <path d="M5 7h14l1.2 12a2 2 0 0 1-2 2.2H5.8a2 2 0 0 1-2-2.2L5 7Z" strokeLinejoin="round" />
+              <path d="M8.5 8V6a3.5 3.5 0 0 1 7 0v2M12 11.5v5M9.5 14h5" />
+            </svg>
+            <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">{t('card.quickAdd')}</span>
+          </button>
         )}
         {quick && (
           <Suspense fallback={null}>
