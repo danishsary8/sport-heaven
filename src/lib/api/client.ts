@@ -1,3 +1,4 @@
+import { khmerApiMessage } from '../i18n/lang';
 import { HUMAN_PASS_HEADER, humanPass } from '../humanPass';
 import { ApiError, NETWORK_MESSAGE, OFFLINE_MESSAGE } from './errors';
 
@@ -101,8 +102,11 @@ export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promis
     return await Promise.race([request<T>(path, { ...opts, signal: controller.signal }), cancelled]);
   } catch (error) {
     if (opts.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-    if (controller.signal.aborted) throw new ApiError('timeout', 0, NETWORK_MESSAGE);
-    throw error;
+    const failure = controller.signal.aborted ? new ApiError('timeout', 0, NETWORK_MESSAGE) : error;
+    if (failure instanceof ApiError && config.lang() === 'km' && !path.startsWith('/v1/admin/')) {
+      failure.message = khmerApiMessage(failure.code, failure.message);
+    }
+    throw failure;
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener('abort', cancel);

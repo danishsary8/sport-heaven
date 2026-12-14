@@ -85,7 +85,7 @@ export function Header() {
           </button>
         )}
         {/* App on a phone: the logo sits centred, iOS style; the tab bar has search, account and bag. */}
-        <Wordmark className={cx('mr-6 shrink-0', app && 'max-lg:mx-auto')} />
+        <Wordmark className={cx('shrink-0 lg:mr-6 max-[380px]:text-[22px] max-[345px]:text-[19px]', app && 'max-lg:mx-auto')} />
         <nav aria-label={t('nav.main')} className="hidden min-w-0 flex-1 lg:block" onMouseLeave={mega.leave} onKeyDown={mega.onKeyDown}>
           <ul className="flex items-center gap-1">
             {categories.map((c) => {
