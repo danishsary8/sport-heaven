@@ -122,6 +122,32 @@ describe('admin orders', () => {
     await waitFor(() => expect(posts.map((p) => p.path)).toEqual(['collect-cash']));
   });
 
+  it('requires a decision before clearing a review and hides incompatible actions', async () => {
+    current = detail({ status: 'ready_for_pickup', paymentStatus: 'unpaid', paymentMethod: 'cash_on_pickup', fulfillment: 'pickup' }, { needsRefund: true });
+    renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+    const resolve = await screen.findByRole('button', { name: 'Resolve payment review' });
+    expect(screen.queryByRole('button', { name: /Take cash|Mark refunded/ })).toBeNull();
+    fireEvent.click(resolve);
+    const dialog = within(await screen.findByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: 'Confirm clearance' });
+    fireEvent.change(dialog.getByLabelText('Decision note'), { target: { value: '  ' } });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(dialog.getByLabelText('Decision note'), { target: { value: '  No funds received  ' } });
+    fireEvent.click(confirm);
+    await waitFor(() => expect(posts).toEqual([{ path: 'clear-refund-flag', body: { note: 'No funds received' } }]));
+  });
+
+  it('records an outstanding refund only after staff confirm the decision', async () => {
+    current = detail({ status: 'cancelled' }, { needsRefund: true });
+    renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark refunded' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(posts).toHaveLength(0);
+    fireEvent.change(dialog.getByLabelText('Decision note'), { target: { value: 'Returned at counter' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Confirm refund' }));
+    await waitFor(() => expect(posts).toEqual([{ path: 'refunded', body: { note: 'Returned at counter' } }]));
+  });
+
   it('adds a staff note', async () => {
     renderRoutes(routes, '/admin/orders/SC-2611-AAAAA', { signedIn: true });
     fireEvent.change(await screen.findByLabelText('Add a note'), { target: { value: 'Called the customer' } });
