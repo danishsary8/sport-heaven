@@ -107,3 +107,8 @@ jobs:
           name: playwright-report
           path: sport-heaven/playwright-report
           retention-days: 7
+      - name: Check live mobile tracking and checkout API routing
+        if: always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: sport-heaven
+        timeout-minutes: 6
+        run: node scripts/check-storefront.mjs --production

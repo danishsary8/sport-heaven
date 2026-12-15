@@ -39,3 +39,17 @@ UptimeRobot checks the shop every 5 minutes and alerts you when it's down. The f
    - `/ready` answers `{"status":"ready"}` only when the server can reach the database, so this one check covers both.
 4. **Alerts:** My Settings → Alert contacts → add your email. Install the UptimeRobot phone app for push alerts. Add Telegram as a contact too, if your plan offers it.
 5. **Optional status page:** Status pages → New → add both monitors. You can share the link with staff.
+
+### Check the live tracking page after a merge
+
+On a push to main the end-to-end job opens the live tracking page at mobile width,
+waits for the English or Khmer form and reads checkout policy through Vercel's API
+rewrite. It never submits an order number. A failed attempt is retried twice.
+The job checks availability and routing. Confirm the actual deployment commit in
+Vercel if a release is delayed. Enable GitHub Actions failure notifications.
+
+To repeat with Playwright Chromium installed, run
+`node scripts/check-storefront.mjs --production`. Omit the flag for a local preview
+on port 4173 with its API proxy running. Keep five-minute UptimeRobot checks for
+the shop, API readiness and signup configuration as described in the backend
+deployment guide.
