@@ -6,7 +6,7 @@ import { Button, Field, PageTitle, Seo } from '../../ui';
 import { looksLikePhone } from '../checkout/address';
 import { saveOrderAccess } from '../checkout/orderAccess';
 import { useTrackOrder } from './api';
-import { Fulfilment, OrderItems, OrderTotals, StatusBadge, Timeline } from './OrderParts';
+import { Fulfilment, OrderItems, OrderTotals, RefundNotice, StatusBadge, Timeline } from './OrderParts';
 
 /** Track by order number + phone. The answer is masked; an unpaid order can be paid or cancelled from here. */
 export function TrackPage() {
@@ -53,6 +53,7 @@ export function TrackPage() {
               <h2 className="font-display text-[30px] font-bold leading-none">{t('order.title', { number: o.number })}</h2>
               {o.paymentUnderReview ? <strong>{t('pay.receivedTitle')}</strong> : <StatusBadge status={o.status} />}
             </div>
+            <RefundNotice status={o.refundStatus} />
             {o.paymentUnderReview && <p role="status">{t('pay.receivedBody')}</p>}
             {!o.paymentUnderReview && track.data?.orderAccessToken && o.status === 'pending_payment' && (
               <Link to={`/pay/${o.number}`} className="inline-flex h-12 w-fit items-center rounded-[10px] bg-vermilion px-6 font-semibold text-paper hover:bg-[#A91D25]">

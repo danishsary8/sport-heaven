@@ -2,6 +2,10 @@ import type { ordersEn } from './i18n';
 
 /** Khmer copy for this feature, loaded only when the shop is shown in Khmer. */
 export const ordersKm: Record<keyof typeof ordersEn, string> = {
+  'order.refundPending': 'កំពុងរង់ចាំការសងប្រាក់វិញ',
+  'order.refundPendingBody': 'យើងនឹងសងប្រាក់ជូនអ្នកវិញ។ សូមរក្សាលេខបញ្ជាទិញទុក ដើម្បីងាយស្រួលទាក់ទងមកយើង។',
+  'order.refundRecorded': 'បានកត់ត្រាការសងប្រាក់វិញ',
+  'order.refundRecordedBody': 'យើងបានកត់ត្រាការសងប្រាក់ជូនអ្នកវិញហើយ។ បើអ្នកមិនទាន់ទទួលបានប្រាក់ទេ សូមទាក់ទងមកយើង ហើយប្រាប់លេខបញ្ជាទិញរបស់អ្នក។',
   'order.title': 'ការបញ្ជាទិញ {number}',
   'order.number': 'លេខបញ្ជាទិញ',
   'order.copy': 'ចម្លងលេខ',

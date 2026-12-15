@@ -3062,6 +3062,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                refundStatus?: ("pending" | "recorded") | null;
                                 paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
@@ -3252,6 +3253,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                refundStatus?: ("pending" | "recorded") | null;
                                 paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
@@ -3634,6 +3636,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                refundStatus?: ("pending" | "recorded") | null;
                                 paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
@@ -3826,6 +3829,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                refundStatus?: ("pending" | "recorded") | null;
                                 paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
@@ -4046,6 +4050,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                refundStatus?: ("pending" | "recorded") | null;
                                 paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";

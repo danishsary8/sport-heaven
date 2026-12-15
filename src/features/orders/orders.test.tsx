@@ -147,3 +147,24 @@ it('explains a payment review in tracking without inviting the guest to pay agai
   expect(await screen.findByText(/Please don't pay again/)).toBeVisible();
   expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull();
 });
+
+it('shows a pending refund alongside a cancelled order', async () => {
+  current = order({ status: 'cancelled', paymentStatus: 'paid', refundStatus: 'pending' });
+  saveOrderAccess('SC-260001', { token: 'tok-1', phone: '012345678' });
+  renderRoutes(routes, '/order/SC-260001');
+  expect(await screen.findByText('Refund pending')).toBeVisible();
+  expect(screen.queryByText('Refund recorded')).toBeNull();
+});
+
+it('shows the recorded refund in guest tracking', async () => {
+  server.use(http.post(`${API}/v1/orders/track`, () => HttpResponse.json({
+    order: { ...order({ status: 'cancelled', paymentStatus: 'refunded', refundStatus: 'recorded' }), contact: { name: 'D***', phone: '***678', channel: 'phone' }, shipAddress: null },
+    orderAccessToken: null,
+  })));
+  renderRoutes(routes, '/track');
+  fireEvent.change(await screen.findByLabelText('Order number'), { target: { value: 'sc-260001' } });
+  fireEvent.change(screen.getByLabelText('Phone number used for the order'), { target: { value: '012 345 678' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Find order' }));
+  expect(await screen.findByText('Refund recorded')).toBeVisible();
+  expect(screen.queryByText('Refund pending')).toBeNull();
+});
