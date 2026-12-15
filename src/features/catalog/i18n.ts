@@ -112,6 +112,8 @@ export const catalogEn = {
   'product.storesHint': 'Choose a size to see which stores have it.',
   'product.about': 'About this product',
   'product.specs': 'Details',
+  'product.recent': 'Recently viewed',
+  'product.clearRecent': 'Clear history',
   'product.related': 'You may also like',
   'product.breadcrumb': 'Breadcrumb',
   'product.crumbHome': 'Home',

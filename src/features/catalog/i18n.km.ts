@@ -117,6 +117,8 @@ export const catalogKm: Record<keyof typeof catalogEn, string> = {
   'product.storesHint': 'ជ្រើសរើសទំហំដើម្បីមើលថាហាងណាមាន។',
   'product.about': 'អំពីទំនិញនេះ',
   'product.specs': 'ព័ត៌មានលម្អិត',
+  'product.recent': 'ទំនិញដែលអ្នកទើបមើល',
+  'product.clearRecent': 'លុបប្រវត្តិមើលទំនិញ',
   'product.related': 'ទំនិញដែលអ្នកប្រហែលជាចូលចិត្ត',
   'product.breadcrumb': 'ផ្លូវរុករក',
   'product.crumbHome': 'ទំព័រដើម',

@@ -16,6 +16,7 @@ import { useStandalone } from '../../../lib/standalone';
 import { ProductDetails } from './ProductDetails';
 import { QuestionsSection } from './Questions';
 import { ReviewsSection } from './Reviews';
+import { RecentlyViewed } from './RecentlyViewed';
 import { NotifyMe } from './NotifyMe';
 import { SizeGuideButton } from './SizeGuide';
 import { StoreAvailability } from './StoreAvailability';
@@ -238,6 +239,7 @@ function ProductView({ product }: { product: ProductDetail }) {
 
       <ReviewsSection slug={product.slug} />
       <QuestionsSection slug={product.slug} />
+      <RecentlyViewed key={product.slug} product={product} />
 
       {/* In the home-screen app the tab bar owns the bottom edge, so the buy bar sits right above it. */}
       <div
