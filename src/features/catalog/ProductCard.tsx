@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useI18n } from '../../lib/i18n';
 import { Picture, Price, cx } from '../../ui';
@@ -17,6 +17,7 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
   const { t } = useI18n();
   const sale = product.discountPct ? t('card.sale', { n: product.discountPct }) : null;
   const tag = sale ?? (product.badges.includes('new') ? t('badge.new') : null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const [quick, setQuick] = useState(false);
   const canAdd = product.availability !== 'out';
   return (
@@ -64,9 +65,11 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
         <div className="absolute right-2 top-2 z-10">
           <WishlistButton price={product.priceCents} slug={product.slug} name={product.name} variant="card" />
         </div>
-        {canAdd && !quick && (
+        {canAdd && (
           <button
             type="button"
+            ref={trigger}
+            hidden={quick}
             onClick={() => setQuick(true)}
             aria-haspopup="dialog"
             aria-label={t('card.quickAddName', { name: product.name })}
@@ -86,7 +89,10 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
         )}
         {quick && (
           <Suspense fallback={null}>
-            <QuickAddPanel slug={product.slug} name={product.name} image={product.imageUrl} onClose={() => setQuick(false)} />
+            <QuickAddPanel slug={product.slug} name={product.name} image={product.imageUrl} onClose={() => {
+              setQuick(false);
+              requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+            }} />
           </Suspense>
         )}
       </div>

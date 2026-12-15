@@ -13,7 +13,7 @@ export function WishlistButton({ slug, name, price, variant = 'page' }: { slug: 
   const toggle = useToggleWishlist();
   const base =
     variant === 'card'
-      ? 'grid size-9 shrink-0 place-items-center rounded-full bg-paper/90 text-obsidian shadow-[0_2px_10px_-4px_rgb(14_17_19/0.4)] backdrop-blur transition-transform hover:scale-105 hover:bg-paper'
+      ? 'grid size-11 lg:size-9 shrink-0 place-items-center rounded-full bg-paper/90 text-obsidian shadow-[0_2px_10px_-4px_rgb(14_17_19/0.4)] backdrop-blur transition-transform hover:scale-105 hover:bg-paper'
       : 'grid size-11 shrink-0 place-items-center rounded-full border border-[#C9C5BB] hover:border-obsidian';
   const icon = variant === 'card' ? 'size-[18px]' : 'size-5';
   const entry = saved.find((item) => item.slug === slug);

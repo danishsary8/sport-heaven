@@ -1,13 +1,14 @@
 import { Clock, MapPin, Phone, Send } from 'lucide-react';
 import { useI18n } from '../../lib/i18n';
 import { PageTitle, QueryView, Seo } from '../../ui';
+import { branchLabel } from '../catalog/branchLabel';
 import { useBranches } from '../catalog/api';
 import { mapsUrl } from './maps';
 import { CardListSkeleton } from '../shell/skeletons';
 
 /** The three stores as a list with "Open in Google Maps" links (an embedded map needs a Maps key: OWNER-TODO). */
 export function StoresPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const branches = useBranches();
   return (
     <section className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 lg:px-8 lg:pt-12">
@@ -19,7 +20,7 @@ export function StoresPage() {
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {d.branches.map((b) => (
               <article key={b.id} className="flex flex-col gap-3 rounded-[8px] border border-stone bg-chalk/60 p-5 lg:p-6">
-                <h2 className="font-display text-[28px] font-bold leading-none">{b.name}</h2>
+                <h2 className="font-display text-[28px] font-bold leading-snug">{branchLabel(lang, b.name, b)}</h2>
                 <p className="flex gap-2 text-[15px]">
                   <MapPin className="mt-0.5 size-4 shrink-0 text-cobalt" aria-hidden />
                   <span>
@@ -48,7 +49,7 @@ export function StoresPage() {
                   href={mapsUrl(b)}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label={t('stores.mapsFor', { name: b.name })}
+                  aria-label={t('stores.mapsFor', { name: branchLabel(lang, b.name, b) })}
                   className="mt-auto inline-flex h-11 items-center justify-center rounded-[6px] border border-cobalt font-semibold text-cobalt hover:bg-cobalt hover:text-paper"
                 >
                   {t('stores.maps')}

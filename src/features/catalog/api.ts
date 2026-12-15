@@ -16,9 +16,9 @@ export function useMenu() {
   return useQuery({ queryKey: ['catalog', 'menu', lang], queryFn: ({ signal }) => apiFetch<Menu>('/v1/catalog/menu', { withLang: true, signal }), staleTime: 5 * 60_000 });
 }
 
-export function useBranches() {
+export function useBranches(enabled = true) {
   const { lang } = useI18n();
-  return useQuery({ queryKey: ['branches', lang], queryFn: ({ signal }) => apiFetch<Branches>('/v1/branches', { withLang: true, signal }), staleTime: 10 * 60_000 });
+  return useQuery({ enabled, queryKey: ['branches', lang], queryFn: ({ signal }) => apiFetch<Branches>('/v1/branches', { withLang: true, signal }), staleTime: 10 * 60_000 });
 }
 
 /** API listing query (filters, sort, search) without paging. */
