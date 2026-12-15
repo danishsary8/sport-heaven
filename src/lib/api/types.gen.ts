@@ -3062,6 +3062,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                                 /** @enum {string} */
@@ -3251,6 +3252,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                                 /** @enum {string} */
@@ -3438,6 +3440,7 @@ export interface paths {
                             status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                             /** @enum {string} */
                             paymentStatus: "unpaid" | "paid" | "refunded";
+                            paymentUnderReview?: boolean;
                             latestPayment: {
                                 attempt: number;
                                 method: string;
@@ -3631,6 +3634,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                                 /** @enum {string} */
@@ -3822,6 +3826,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                                 /** @enum {string} */
@@ -4041,6 +4046,7 @@ export interface paths {
                                 status: "pending_payment" | "awaiting_pickup_payment" | "confirmed" | "printing" | "ready_for_pickup" | "out_for_delivery" | "delivered" | "completed" | "cancelled" | "expired";
                                 /** @enum {string} */
                                 paymentStatus: "unpaid" | "paid" | "refunded";
+                                paymentUnderReview?: boolean;
                                 /** @enum {string} */
                                 paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                                 /** @enum {string} */

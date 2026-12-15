@@ -50,14 +50,18 @@ export function useTelegramLink(number: string) {
   });
 }
 
-/** Polled every 3 s while the page is visible (TanStack pauses interval refetches in background tabs). */
+/** Poll visible checkout pages promptly, then back off during staff review or connection errors. */
 export function usePaymentStatus(number: string, enabled: boolean) {
   return useQuery({
     queryKey: [...orderKey(number), 'payment-status'],
     queryFn: ({ signal }) => apiFetch<PaymentStatus>(`/v1/orders/${encodeURIComponent(number)}/payment-status`, { headers: accessHeaders(number), signal }),
     enabled,
     // Stop once the order is paid, expired or cancelled.
-    refetchInterval: (q) => (!q.state.data || (q.state.data.status === 'pending_payment' && q.state.data.paymentStatus === 'unpaid') ? 3000 : false),
+    refetchInterval: ({ state: { data, status } }) => {
+      if (data && (data.status !== 'pending_payment' || data.paymentStatus !== 'unpaid')) return false;
+      if (data?.paymentUnderReview) return 30_000;
+      return status === 'error' ? 15_000 : 3000;
+    },
     refetchIntervalInBackground: false,
     staleTime: 0,
   });

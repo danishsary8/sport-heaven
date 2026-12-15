@@ -54,7 +54,7 @@ export function MyOrderPage() {
       <QueryView query={order} skeleton={<OrderSkeleton />}>
         {(d) => (
           <div className="flex flex-col gap-6">
-            <OrderDetailView order={d.order} backTo={{ href: '/account/orders', label: t('acc.nav.orders') }} />
+            <OrderDetailView order={d.order} refresh={async () => (await order.refetch()).isSuccess} backTo={{ href: '/account/orders', label: t('acc.nav.orders') }} />
             {d.order.returnWindow && (
               <section className="rounded-[8px] border border-stone p-4">
                 <p className="text-[15px]">

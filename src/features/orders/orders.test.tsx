@@ -114,3 +114,36 @@ describe('tracking', () => {
     expect(await screen.findByText('No order matches that number and phone.')).toBeTruthy();
   });
 });
+
+it('keeps payment and cancellation actions off an order under review', async () => {
+  current = order({ paymentUnderReview: true });
+  saveOrderAccess('SC-260001', { token: 'tok-1', phone: '012345678' });
+  renderRoutes(routes, '/order/SC-260001');
+  expect(await screen.findByText(/Please don't pay again/)).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /cancel/i })).toBeNull();
+});
+
+it('refreshes a reviewed order after the shop confirms it, without trying to pay again', async () => {
+  current = order({ paymentUnderReview: true });
+  saveOrderAccess('SC-260001', { token: 'tok-1', phone: '012345678' });
+  renderRoutes(routes, '/order/SC-260001');
+  const check = await screen.findByRole('button', { name: 'Check order status' });
+  current = order({ status: 'confirmed', paymentStatus: 'paid', paymentUnderReview: false });
+  fireEvent.click(check);
+  await waitFor(() => expect(screen.queryByText(/Please don't pay again/)).toBeNull());
+  expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull();
+});
+
+it('explains a payment review in tracking without inviting the guest to pay again', async () => {
+  server.use(http.post(`${API}/v1/orders/track`, () => HttpResponse.json({
+    order: { ...order({ paymentUnderReview: true }), contact: { name: 'D***', phone: '***678', channel: 'phone' }, shipAddress: null },
+    orderAccessToken: null,
+  })));
+  renderRoutes(routes, '/track');
+  fireEvent.change(await screen.findByLabelText('Order number'), { target: { value: 'sc-260001' } });
+  fireEvent.change(screen.getByLabelText('Phone number used for the order'), { target: { value: '012 345 678' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Find order' }));
+  expect(await screen.findByText(/Please don't pay again/)).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'Pay now' })).toBeNull();
+});
