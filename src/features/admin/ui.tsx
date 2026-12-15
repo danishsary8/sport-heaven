@@ -1,10 +1,13 @@
+import { useOutletContext } from 'react-router';
 import type { ReactNode } from 'react';
 import { Seo, cx } from '../../ui';
 
 export function AdminPage({ title, description, actions, children }: { title: string; description?: string; actions?: ReactNode; children: ReactNode }) {
+  const total = useOutletContext<number | null>();
+  const prefix = total && total > 0 ? `(${total}) ` : '';
   return (
     <div className="flex flex-col gap-5">
-      <Seo title={`${title} (admin)`} noindex />
+      <Seo title={`${prefix}${title} (admin)`} noindex />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-4xl font-bold leading-none">{title}</h1>

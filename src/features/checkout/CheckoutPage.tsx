@@ -1,6 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { isApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -16,6 +16,7 @@ import { placeName } from '../geo/api';
 import { AddressFields } from './AddressFields';
 import { EMPTY_ADDRESS, looksLikePhone, type AddressDraft } from './address';
 import { usePlaceOrder, useQuote, type OrderBody, type Quote, type QuoteBody } from './api';
+import { newKey, pendingKey, recoverOrder, rememberAttempt } from './recovery';
 import { saveOrderAccess } from './orderAccess';
 import { creditFor, useStoreCredit } from '../credit/api';
 import { CheckoutSkeleton } from '../shell/skeletons';
@@ -41,11 +42,34 @@ const SOON: { id: string; label: DictKey; marks: PaymentMarkKind[] }[] = [
 /** Shared, so `saved` keeps the same identity while addresses load. */
 const NO_ADDRESSES: Address[] = [];
 
-const newKey = () => (typeof globalThis.crypto?.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
-
 export function CheckoutPage() {
   const { t } = useI18n();
+  const { status, user } = useAuth();
+  const navigate = useNavigate();
+  const [pending] = useState(pendingKey);
+  const recovery = useQuery({
+    queryKey: ['checkout-recovery', pending, user?.id],
+    enabled: !!pending && status !== 'loading',
+    queryFn: ({ signal }) => recoverOrder(pending!, signal),
+    refetchInterval: (query) => query.state.data?.status === 'processing' ? 5000 : false,
+    refetchOnWindowFocus: false,
+    retry: 1,
+    gcTime: 0,
+  });
+  const recovered = recovery.data;
+  useEffect(() => {
+    if (!pending || !recovered || recovered.status === 'processing' || pendingKey() !== pending) return;
+    if (recovered.status === 'placed') {
+      saveOrderAccess(recovered.number, { token: recovered.orderAccessToken ?? '', phone: '' });
+      void navigate('/order/' + recovered.number, { replace: true });
+    }
+    rememberAttempt(null);
+  }, [recovered, pending, navigate]);
   const cart = useCart();
+  if (pending && recovered?.status !== 'missing') {
+    if (recovery.isError) return <div role="alert">{t('common.error')} <Button onClick={() => void recovery.refetch()}>{t('common.retry')}</Button></div>;
+    return <p role="status">{t('co.recovering')}</p>;
+  }
   return (
     <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-6 lg:px-8 lg:pt-8">
       <Seo title={t('co.title')} noindex />
@@ -66,9 +90,8 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const qc = useQueryClient();
   const addresses = useAddresses();
   const place = usePlaceOrder();
-  const key = useRef(newKey());
-  // The key may only be reused for the very same order (a retry after a lost answer).
-  const keyBody = useRef<string | null>(null);
+  // The API hashes the entire body, including its language. Replay it unchanged.
+  const attempt = useRef<{ fingerprint: string; key: string; body: OrderBody } | null>(null);
 
   const [contact, setContact] = useState({ name: '', phone: '', email: '', channel: 'phone' as Channel });
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery');
@@ -107,6 +130,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const pickupOnly = q?.pickupOnly === true;
   const pilotBranchId = pickupOnly ? (q.pickupBranches[0]?.id ?? '') : '';
   const pilotQuotePending = pickupOnly && (quote.isPlaceholderData || fulfillment !== 'pickup' || pickupBranchId !== pilotBranchId);
+  const quotePending = !q || quote.isPlaceholderData || quote.isFetching || quote.isError;
   const pilotUnavailable = pickupOnly && !pilotQuotePending && !q.cart.checkoutReady;
   if (pickupOnly && (fulfillment !== 'pickup' || pickupBranchId !== pilotBranchId)) {
     setFulfillment('pickup');
@@ -158,7 +182,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    if (place.isPending || pilotQuotePending || pilotUnavailable) return;
+    if (place.isPending || quotePending || pilotQuotePending || pilotUnavailable) return;
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) {
@@ -191,21 +215,28 @@ function CheckoutForm({ cart }: { cart: Cart }) {
         };
     }
     const fingerprint = JSON.stringify(body);
-    if (keyBody.current !== null && keyBody.current !== fingerprint) key.current = newKey();
-    keyBody.current = fingerprint;
+    if (attempt.current?.fingerprint !== fingerprint) {
+      attempt.current = { fingerprint, key: newKey(), body: { ...body, lang } };
+    }
+    rememberAttempt(attempt.current.key);
     place.mutate(
-      { body, key: key.current },
+      attempt.current,
       {
         onSuccess: (res) => {
-          key.current = newKey();
+          rememberAttempt(null);
+          attempt.current = null;
           saveOrderAccess(res.order.number, { token: res.orderAccessToken ?? '', phone: contact.phone.trim() });
           void qc.invalidateQueries({ queryKey: ['cart'] });
           const pay = res.order.paymentMethod !== 'cash_on_pickup' && res.order.paymentStatus === 'unpaid';
           void navigate(pay ? `/pay/${res.order.number}` : `/order/${res.order.number}`, { replace: true });
         },
         onError: (err) => {
-          // A lost connection or a 5xx may mean the order was received: retry with the same key.
-          if (!isApiError(err) || !(err.status === 0 || err.status >= 500)) key.current = newKey();
+          // Only a definitive rejection allows a fresh attempt. Reading or parsing a
+          // successful response can fail after the server has already created the order.
+          if (isApiError(err) && err.status >= 400 && err.status < 500 && err.status !== 408 && err.code !== 'request_in_progress') {
+            rememberAttempt(null);
+            attempt.current = null;
+          }
           if (isApiError(err, 'validation_failed') && Array.isArray(err.details)) {
             const mapped: Errors = {};
             for (const d of err.details as { path?: string; message?: string }[]) if (d.path) mapped[d.path] = d.message;
@@ -444,7 +475,8 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           </label>
           {errors.acceptTerms && <p className="-mt-2 text-sm font-medium text-vermilion">{errors.acceptTerms}</p>}
           {pilotUnavailable && pilotBranchId && <p role="status" className="text-sm font-medium text-vermilion">{t('co.pickupStockUnavailable')}</p>}
-          <Button type="submit" variant="buy" size="lg" block loading={place.isPending} disabled={pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
+          {quote.isError && <div role="alert">{t('common.error')} <button type="button" onClick={() => void quote.refetch()}>{t('common.retry')}</button></div>}
+          <Button type="submit" variant="buy" size="lg" block loading={place.isPending} disabled={quotePending || pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
             {!place.isPending && <Lock className="size-4" aria-hidden />}
             {t('co.place')}
           </Button>

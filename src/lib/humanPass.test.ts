@@ -60,3 +60,11 @@ describe('human pass', () => {
     await expect(m.verifyHuman(null)).rejects.toThrow('human-check-missing');
   });
 });
+
+it('distinguishes missing verification configuration from a failed challenge', async () => {
+  const m = await load();
+  m.setHumanPass('old');
+  server.use(http.post(`${API}/v1/auth/human`, () => HttpResponse.json({ error: { code: 'human_check_unavailable' } }, { status: 503 })));
+  await expect(m.verifyHuman('widget-token')).rejects.toThrow('human-check-unavailable');
+  expect(m.humanPass()).toBeNull();
+});

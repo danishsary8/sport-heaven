@@ -182,6 +182,7 @@ export const accountEn = {
   'signIn.err.emailOff': 'Email sign-in isn\'t switched on for this shop yet. Continue with Google for now.',
   'signIn.err.disabled': 'This account has been turned off. Contact us and we will help.',
   'signIn.err.human': 'Complete the security check first.',
+  'signIn.err.unavailable': 'Account verification is temporarily unavailable. Please try again later.',
   'signIn.err.humanFailed': 'The security check didn\'t pass. Try it again.',
   'signIn.err.missingPassword': 'Enter your password.',
   'signIn.verifyTitle': 'Check your email',

@@ -51,6 +51,9 @@ test('account and admin pages have no serious accessibility problems', async ({ 
 
   await nav(page, '/admin');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page).toHaveTitle(/Overview \(admin\) \| Sport Heaven/);
+  await expect(page.locator('head title')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Takings by day' }).locator('svg.recharts-surface').first()).toBeVisible();
   found.push(...(await audit(page, 'admin overview')));
 
   expect(found).toEqual([]);

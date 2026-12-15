@@ -8,18 +8,23 @@ export const STORAGE_KEY = 'sc.lang';
  * page's JavaScript). main.tsx loads it before the first render when Khmer is the saved choice, so
  * Khmer readers don't see English first.
  */
-let kmDict: Dict | null = null;
-let kmLoading: Promise<Dict> | null = null;
+let khmer: typeof import('./dict.km') | undefined;
+let kmLoading: Promise<void> | undefined;
 
-/** The Khmer copy once it has loaded, else null. */
 export function khmerDict(): Dict | null {
-  return kmDict;
+  return khmer?.km ?? null;
+}
+
+export function khmerApiMessage(code: string, original: string): string {
+  return khmer?.khmerApiMessage(code, original) ?? original;
 }
 
 export function loadLang(lang: Lang): Promise<void> {
-  if (lang !== 'km' || kmDict) return Promise.resolve();
-  kmLoading ??= import('./dict.km').then((m) => (kmDict = m.km));
-  return kmLoading.then(() => undefined);
+  if (lang !== 'km' || khmer) return Promise.resolve();
+  kmLoading ??= import('./dict.km').then((m) => {
+    khmer = m;
+  });
+  return kmLoading;
 }
 
 /** The saved language, if any (shared with main.tsx). */

@@ -7,7 +7,7 @@ const DISMISSED = 'sc.home-announcement.new-arrivals.v1';
 
 const copy = {
   en: { message: 'Fresh kits, boots and more', dismiss: 'Dismiss shop announcement' },
-  km: { message: 'អាវកីឡា ស្បែកជើង និងទំនិញថ្មីៗ', dismiss: 'បិទសេចក្ដីជូនដំណឹងរបស់ហាង' },
+  km: { message: 'អាវកីឡា ស្បែកជើង និងទំនិញថ្មីៗ', dismiss: 'បិទសេចក្តីជូនដំណឹងរបស់ហាង' },
 };
 
 export function HomeAnnouncement() {
