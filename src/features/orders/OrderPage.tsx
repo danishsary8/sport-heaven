@@ -6,7 +6,7 @@ import { formatDate, formatUsd, useI18n } from '../../lib/i18n';
 import { CheckoutSteps } from '../checkout/CheckoutSteps';
 import { Button, EmptyState, PageTitle, QueryView, Seo, Sheet, useToast } from '../../ui';
 import { useCancelOrder, useOrder, type OrderView } from './api';
-import { Fulfilment, OrderItems, OrderTotals, StatusBadge, Timeline } from './OrderParts';
+import { Fulfilment, OrderItems, OrderTotals, RefundNotice, StatusBadge, Timeline } from './OrderParts';
 import { confirmationMessage } from './confirmation';
 import { TelegramUpdates } from './TelegramUpdates';
 import { SignInNudge } from '../account/SignInNudge';
@@ -125,6 +125,7 @@ export function OrderDetailView({ order, refresh, backTo }: { order: OrderView; 
             {review ? <strong>{t('pay.receivedTitle')}</strong> : <StatusBadge status={order.status} />}
           </div>
           <p className="mt-2 text-sm text-graphite">{t('order.placedOn', { date: placed })}</p>
+          <RefundNotice status={order.refundStatus} />
           {review && (
             <div className="mt-4 rounded-xl bg-chalk p-4">
               <p role="status" className="leading-relaxed">{t('pay.receivedBody')}</p>

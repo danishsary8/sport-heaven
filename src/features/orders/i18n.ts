@@ -1,4 +1,8 @@
 export const ordersEn = {
+  'order.refundPending': 'Refund pending',
+  'order.refundPendingBody': 'Your refund is pending. Keep your order number handy if you need to contact us.',
+  'order.refundRecorded': 'Refund recorded',
+  'order.refundRecordedBody': 'We’ve recorded your refund. If you haven’t received it, please contact us with your order number.',
   'order.title': 'Order {number}',
   'order.number': 'Order number',
   'order.copy': 'Copy number',

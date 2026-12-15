@@ -144,3 +144,17 @@ export function Fulfilment({ order }: { order: Pick<OrderView, 'fulfillment' | '
     </div>
   );
 }
+
+export function RefundNotice({ status }: { status: OrderView['refundStatus'] }) {
+  const { t } = useI18n();
+  if (!status) return null;
+  const pending = status === 'pending';
+  return (
+    <div role="status" className="mt-4 rounded-xl bg-chalk p-4">
+      <strong>{t(pending ? 'order.refundPending' : 'order.refundRecorded')}</strong>
+      <p className="mt-1 text-sm leading-relaxed text-graphite">
+        {t(pending ? 'order.refundPendingBody' : 'order.refundRecordedBody')}
+      </p>
+    </div>
+  );
+}
