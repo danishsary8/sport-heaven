@@ -178,3 +178,14 @@ it('bounds a stalled identity provider before the network request', async () => 
   configureApi({ getToken: () => new Promise(() => {}) });
   await expect(apiFetch('/v1/me', { timeoutMs: 15 })).rejects.toMatchObject({ code: 'timeout' });
 });
+
+it('shows Khmer stock errors without changing limits, details or retry codes', async () => {
+  const { loadLang } = await import('../i18n/lang');
+  await loadLang('km');
+  const error = { code: 'insufficient_stock', message: 'Only 3 available', details: { available: 3 } };
+  server.use(http.get(`${API}/v1/check-stock`, () => HttpResponse.json({ error }, { status: 409 })));
+  lang = 'km';
+  await expect(apiFetch('/v1/check-stock')).rejects.toMatchObject({ ...error, status: 409, message: 'នៅសល់តែ 3 ប៉ុណ្ណោះ។' });
+  lang = 'en';
+  await expect(apiFetch('/v1/check-stock')).rejects.toMatchObject(error);
+});

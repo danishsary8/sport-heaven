@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { I18nProvider, useI18n } from './index';
 import { km } from './dict.km';
-import type { Dict } from './dict.en';
+import { en, type Dict, type DictKey } from './dict.en';
 
 function Probe() {
   const { t, lang, setLang } = useI18n();
@@ -58,4 +58,13 @@ describe('i18n', () => {
     expect(partial).toBeTruthy();
     expect(Object.keys(km).length).toBeGreaterThan(10);
   });
+});
+
+it('preserves every substitution in Khmer, including repeated amounts and dates', () => {
+  const slots = (value: string) => (value.match(/\{[^{}]+\}/g) ?? []).sort();
+  expect(Object.keys(km).sort()).toEqual(Object.keys(en).sort());
+  for (const key of Object.keys(en) as DictKey[]) {
+    expect(km[key].trim(), key).not.toBe('');
+    expect(slots(km[key]), key).toEqual(slots(en[key]));
+  }
 });

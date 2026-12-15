@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { helpTopic, TOPICS } from './helpContent';
 import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { BRANCHES, MENU } from '../../test/fixtures';
@@ -67,4 +68,14 @@ it('reads edited return windows instead of displaying the original defaults', as
   renderRoutes(routes, '/help/returns');
   expect(await screen.findByText(/refund within 7 days/)).toBeTruthy();
   expect(screen.getByText(/size within 21 days/)).toBeTruthy();
+});
+
+it.each(TOPICS)('provides Khmer copy and preserves the draft status for %s', (id) => {
+  const { topic, englishOnly } = helpTopic(id, 'km');
+  expect(englishOnly).toBe(false);
+  expect(topic.draft).toBe(helpTopic(id, 'en').topic.draft);
+  const strings = [topic.title, topic.summary, ...topic.blocks.flatMap(b => [b.heading, ...b.text ?? [], ...b.list ?? []])];
+  for (const value of strings) {
+    if (value !== undefined) expect(value).toMatch(/\p{Script=Khmer}/u);
+  }
 });
