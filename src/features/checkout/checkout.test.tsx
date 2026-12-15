@@ -13,6 +13,8 @@ let quotes: Record<string, unknown>[] = [];
 let orders: { body: Record<string, unknown>; key: string | null }[] = [];
 
 const QUOTE_EXTRA = {
+  quoteVersion: 'a'.repeat(64),
+  khrRate: 4100,
   shippingOptions: [
     { methodId: 'pp_rider', name: 'Phnom Penh rider', available: true, feeCents: 250, eta: 'Same or next day' },
     { methodId: 'province_courier', name: 'Province courier', available: false, feeCents: null, eta: null },
@@ -103,6 +105,7 @@ describe('checkout', () => {
     const { body, key } = orders[0]!;
     expect(key).toMatch(/[0-9a-f-]{36}/);
     expect(body).toMatchObject({
+      confirmedQuote: { version: QUOTE_EXTRA.quoteVersion, creditCents: 0 },
       contact: { name: 'Dara Sok', phone: '012 345 678', channel: 'phone' },
       fulfillment: 'delivery',
       shippingMethodId: 'pp_rider',
@@ -376,4 +379,17 @@ it('blocks submission while a new pickup quote replaces the delivery quote', asy
   expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
   complete();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
+});
+
+it('refreshes a changed quote and requires confirmation before another order', async () => {
+  server.use(http.post(`${API}/v1/orders`, () =>
+    HttpResponse.json({ error: { code: 'quote_changed', message: 'Changed' } }, { status: 409 })));
+  renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  await screen.findByText('$97.50');
+  const before = quotes.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+  await screen.findByText(/Review the updated total/);
+  await waitFor(() => expect(quotes.length).toBeGreaterThan(before));
+  expect((document.getElementById('acceptTerms') as HTMLInputElement).checked).toBe(false);
 });

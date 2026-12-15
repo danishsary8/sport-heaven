@@ -2939,6 +2939,8 @@ export interface paths {
                                 deliveryFromCents: number | null;
                                 notices: string[];
                             };
+                            quoteVersion: string;
+                            khrRate: number;
                             /** @constant */
                             pickupOnly?: true;
                             shippingOptions: {
@@ -3032,6 +3034,10 @@ export interface paths {
                         paymentMethod: "aba_khqr" | "card" | "acleda" | "wing" | "cash_on_pickup";
                         note?: string;
                         useStoreCredit?: boolean;
+                        confirmedQuote?: {
+                            version: string;
+                            creditCents: number;
+                        };
                         /** @constant */
                         acceptTerms: true;
                         /**

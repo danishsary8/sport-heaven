@@ -13,7 +13,13 @@ export function useQuote(body: QuoteBody | null) {
   const { lang } = useI18n();
   return useQuery({
     queryKey: ['checkout', 'quote', lang, body],
-    queryFn: ({ signal }) => apiFetch<Quote>('/v1/checkout/quote', { method: 'POST', body: { ...body, lang }, signal }),
+    queryFn: async ({ signal }) => {
+      const quote = await apiFetch<Quote>('/v1/checkout/quote', { method: 'POST', body: { ...body, lang }, signal });
+      if (!/^[a-f0-9]{64}$/.test(quote.quoteVersion) || !(quote.khrRate > 0)) {
+        throw new ApiError('incomplete_quote', 0, NETWORK_MESSAGE);
+      }
+      return quote;
+    },
     enabled: !!body,
     staleTime: 0,
     placeholderData: (prev) => prev,

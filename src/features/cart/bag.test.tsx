@@ -38,6 +38,8 @@ beforeEach(() => {
     http.post(`${API}/v1/checkout/quote`, () =>
       HttpResponse.json({
         ...cart([cartLine(1)]),
+        quoteVersion: 'b'.repeat(64),
+        khrRate: 4100,
         shippingOptions: [{ methodId: 'province_courier', name: 'Province courier', available: true, feeCents: 300, eta: '2–3 days' }],
         pickupBranches: [],
         paymentMethods: ['aba_khqr'],
