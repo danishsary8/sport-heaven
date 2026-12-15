@@ -1,4 +1,5 @@
 export const checkoutEn = {
+  'co.recovering': 'Checking your previous order…',
   'co.title': 'Checkout',
   'co.itemCount': '{n} items',
   'co.optional': 'Optional',
@@ -75,6 +76,7 @@ export const checkoutEn = {
   'co.pickupHoldNote': 'We’ll hold your items at the pickup store. Pay when you collect.',
   'co.geoError': "The list of places didn't load.",
   'co.geoRetry': 'Load the places again',
+  'co.err.quoteChanged': 'Your bag or price changed. Review the updated total and confirm again.',
   'co.err.summary': 'Check the highlighted fields.',
   'co.err.name': 'Enter your name.',
   'co.err.phone': 'Enter a phone number we can call.',

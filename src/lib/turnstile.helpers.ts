@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { apiFetch, isApiError } from './api';
 import { setHumanPass } from './humanPass';
 
 /**
@@ -19,7 +19,11 @@ export async function verifyHuman(token: string | null): Promise<void> {
   let answer: { ok: true; pass?: string };
   try {
     answer = await apiFetch<{ ok: true; pass?: string }>('/v1/auth/human', { method: 'POST', body: { token } });
-  } catch {
+  } catch (err) {
+    if (isApiError(err, 'human_check_unavailable') && err.status === 503) {
+      setHumanPass(null);
+      throw new Error('human-check-unavailable');
+    }
     throw new Error('human-check-failed');
   }
   // An older API answers without a pass; keep any earlier one rather than drop it.

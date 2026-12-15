@@ -55,9 +55,11 @@ export function SignInPage() {
   // The check runs as soon as the widget is solved, so a button never waits for it: Google's popup
   // must open straight from the tap, or browsers block it.
   const humanCheck = useRef<Promise<void> | null>(null);
+  const [signupUnavailable, setSignupUnavailable] = useState(false);
   const [humanOk, setHumanOk] = useState(false);
   const onHuman = useCallback((token: string | null) => {
     setHumanOk(false);
+    setSignupUnavailable(false);
     if (!token) {
       humanCheck.current = null;
       return;
@@ -68,7 +70,11 @@ export function SignInPage() {
       () => {
         if (humanCheck.current === check) setHumanOk(true);
       },
-      () => {}, // reported by the button that awaits it
+      (err: unknown) => {
+        if (humanCheck.current === check && err instanceof Error && err.message === 'human-check-unavailable') {
+          setSignupUnavailable(true);
+        }
+      },
     );
   }, []);
   const [humanReset, setHumanReset] = useState(0);
@@ -86,11 +92,15 @@ export function SignInPage() {
   if (status === 'member' && !signedIn && !verifyFor && busy !== 'email') return <Navigate to={from} replace />;
 
   /** Waits for the Cloudflare check (when on), then runs `action`; a token works once, so a fresh one is asked for afterwards. */
-  const withHuman = async (action: () => Promise<void>) => {
+  const withHuman = async (action: () => Promise<void>, existingOnly = false) => {
     try {
       if (TURNSTILE_ON) {
         if (!humanCheck.current) throw new Error('human-check-missing');
-        await humanCheck.current;
+        try {
+          await humanCheck.current;
+        } catch (err) {
+          if (!existingOnly || !(err instanceof Error) || err.message !== 'human-check-unavailable') throw err;
+        }
       }
       await action();
     } finally {
@@ -163,7 +173,7 @@ export function SignInPage() {
           await adapter.emailSignIn(addr, password);
           setSignedIn(true);
         }
-      });
+      }, mode === 'signin');
     } catch (err) {
       setError(friendly(err, t, 'email'));
     } finally {
@@ -213,7 +223,7 @@ export function SignInPage() {
   const signInWithGoogle = async () => {
     setError(null);
     // No waiting before the popup (see onHuman): the check must already have passed.
-    if (TURNSTILE_ON && !humanOk) return setError(t('signIn.err.human'));
+    if (TURNSTILE_ON && !humanOk && !signupUnavailable) return setError(t('signIn.err.human'));
     setBusy('google');
     try {
       await adapter.google();

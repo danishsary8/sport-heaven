@@ -77,11 +77,6 @@ export function useAdminBadges(onNewOrder: () => void) {
   }, [latest]);
 
   const total = badges.data ? badges.data.orders + badges.data.returns + badges.data.questions + badges.data.reviews : 0;
-  useEffect(() => {
-    const base = document.title.replace(/^\(\d+\) /, '');
-    document.title = total > 0 ? `(${total}) ${base}` : base;
-  });
-
   const setSound = (on: boolean) => {
     setSoundState(on);
     try {
@@ -92,5 +87,5 @@ export function useAdminBadges(onNewOrder: () => void) {
     if (on) chime();
   };
 
-  return { badges: badges.data, sound, setSound };
+  return { badges: badges.data, total, sound, setSound };
 }

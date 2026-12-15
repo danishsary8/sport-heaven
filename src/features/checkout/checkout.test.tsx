@@ -13,6 +13,8 @@ let quotes: Record<string, unknown>[] = [];
 let orders: { body: Record<string, unknown>; key: string | null }[] = [];
 
 const QUOTE_EXTRA = {
+  quoteVersion: 'a'.repeat(64),
+  khrRate: 4100,
   shippingOptions: [
     { methodId: 'pp_rider', name: 'Phnom Penh rider', available: true, feeCents: 250, eta: 'Same or next day' },
     { methodId: 'province_courier', name: 'Province courier', available: false, feeCents: null, eta: null },
@@ -63,6 +65,7 @@ async function fillGuestDelivery() {
   fireEvent.click(await screen.findByRole('radio', { name: /Phnom Penh rider/ }));
   fireEvent.click(screen.getByRole('radio', { name: /^KHQR/ }));
   fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the terms/ }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
 }
 
 describe('checkout', () => {
@@ -83,6 +86,7 @@ describe('checkout', () => {
 
   it('explains what is missing before sending anything', async () => {
     renderRoutes(routes, '/checkout');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
     fireEvent.click(await screen.findByRole('button', { name: 'Place order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check the highlighted fields');
     expect(screen.getByText('Enter your name.')).toBeTruthy();
@@ -101,6 +105,7 @@ describe('checkout', () => {
     const { body, key } = orders[0]!;
     expect(key).toMatch(/[0-9a-f-]{36}/);
     expect(body).toMatchObject({
+      confirmedQuote: { version: QUOTE_EXTRA.quoteVersion, creditCents: 0 },
       contact: { name: 'Dara Sok', phone: '012 345 678', channel: 'phone' },
       fulfillment: 'delivery',
       shippingMethodId: 'pp_rider',
@@ -125,6 +130,7 @@ describe('checkout', () => {
     fireEvent.click(await screen.findByRole('radio', { name: 'Sen Sok Pitch Hub' }));
     fireEvent.click(screen.getByRole('radio', { name: /Cash when you pick up/ }));
     fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the terms/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
     expect(orders[0]!.body).toMatchObject({ fulfillment: 'pickup', pickupBranchId: 'sensok', paymentMethod: 'cash_on_pickup' });
@@ -319,4 +325,71 @@ describe('checkout', () => {
     renderRoutes(routes, '/checkout');
     expect(await screen.findByRole('heading', { name: 'Your bag is empty' })).toBeTruthy();
   });
+});
+
+it.each([
+  [201, '{"order":'],
+  [201, '{}'],
+  [201, ''],
+  [408, ''],
+  [409, JSON.stringify({ error: { code: 'request_in_progress', message: 'Still processing' } })],
+] as const)('keeps the same order key after an uncertain response %i %s', async (status, response) => {
+  server.use(http.post(`${API}/v1/orders`, ({ request }) => {
+    orders.push({ body: {}, key: request.headers.get('idempotency-key') });
+    return new HttpResponse(response, { status });
+  }));
+  renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  const place = screen.getByRole('button', { name: 'Place order' });
+  fireEvent.click(place);
+  await screen.findByRole('alert');
+  fireEvent.click(place);
+  await waitFor(() => expect(orders.length).toBe(2));
+  expect(orders[0]!.key).toBeTruthy();
+  expect(orders[1]!.key).toBe(orders[0]!.key);
+});
+
+it('recovers the committed guest order after refresh even with an empty bag', async () => {
+  const key = crypto.randomUUID();
+  sessionStorage.setItem('sc.pendingCheckout', key);
+  server.use(
+    http.get(`${API}/v1/cart`, () => HttpResponse.json(cart([]))),
+    http.post(`${API}/v1/checkout/recover`, ({ request }) => {
+      expect(request.headers.get('idempotency-key')).toBe(key);
+      return HttpResponse.json({ status: 'placed', number: 'SC-260001', orderAccessToken: 'recovered' });
+    }),
+  );
+  const { router } = renderRoutes(routes, '/checkout');
+  await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+  expect(orders).toHaveLength(0);
+  expect(sessionStorage.getItem('sc.pendingCheckout')).toBeNull();
+  expect(JSON.parse(sessionStorage.getItem('sc.order.SC-260001')!).token).toBe('recovered');
+});
+
+it('blocks submission while a new pickup quote replaces the delivery quote', async () => {
+  renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  let complete!: () => void;
+  const waiting = new Promise<void>((resolve) => { complete = resolve; });
+  server.use(http.post(`${API}/v1/checkout/quote`, async () => {
+    await waiting;
+    return HttpResponse.json({ ...cart([cartLine(1)]), ...QUOTE_EXTRA });
+  }));
+  fireEvent.click(screen.getByRole('radio', { name: /Pick up in store/ }));
+  expect(screen.getByRole('button', { name: 'Place order' })).toBeDisabled();
+  complete();
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
+});
+
+it('refreshes a changed quote and requires confirmation before another order', async () => {
+  server.use(http.post(`${API}/v1/orders`, () =>
+    HttpResponse.json({ error: { code: 'quote_changed', message: 'Changed' } }, { status: 409 })));
+  renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  await screen.findByText('$97.50');
+  const before = quotes.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+  await screen.findByText(/Review the updated total/);
+  await waitFor(() => expect(quotes.length).toBeGreaterThan(before));
+  expect((document.getElementById('acceptTerms') as HTMLInputElement).checked).toBe(false);
 });

@@ -27,7 +27,7 @@ export function AdminLayout() {
 function StaffShell() {
   const user = useAuth().user!;
   const toast = useToast();
-  const { badges, sound, setSound } = useAdminBadges(() => toast.success('New order received'));
+  const { badges, total, sound, setSound } = useAdminBadges(() => toast.success('New order received'));
   const admin = user.role === 'admin';
   const groups = ADMIN_GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => admin || !l.adminOnly) })).filter((g) => g.links.length > 0);
   return (
@@ -95,7 +95,7 @@ function StaffShell() {
       </header>
       <main id="main" className="min-w-0 px-4 pb-16 pt-5 lg:px-10 lg:pt-8">
         <Suspense fallback={<PageFallback />}>
-          <Outlet />
+          <Outlet context={total} />
         </Suspense>
       </main>
     </div>

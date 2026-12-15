@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
+import { ApiError, NETWORK_MESSAGE, apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
 
 export type QuoteBody = BodyOf<'/v1/checkout/quote', 'post'>;
@@ -13,7 +13,13 @@ export function useQuote(body: QuoteBody | null) {
   const { lang } = useI18n();
   return useQuery({
     queryKey: ['checkout', 'quote', lang, body],
-    queryFn: ({ signal }) => apiFetch<Quote>('/v1/checkout/quote', { method: 'POST', body: { ...body, lang }, signal }),
+    queryFn: async ({ signal }) => {
+      const quote = await apiFetch<Quote>('/v1/checkout/quote', { method: 'POST', body: { ...body, lang }, signal });
+      if (!/^[a-f0-9]{64}$/.test(quote.quoteVersion) || !(quote.khrRate > 0)) {
+        throw new ApiError('incomplete_quote', 0, NETWORK_MESSAGE);
+      }
+      return quote;
+    },
     enabled: !!body,
     staleTime: 0,
     placeholderData: (prev) => prev,
@@ -21,10 +27,21 @@ export function useQuote(body: QuoteBody | null) {
 }
 
 export function usePlaceOrder() {
-  const { lang } = useI18n();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ body, key }: { body: OrderBody; key: string }) => apiFetch<OrderResponse>('/v1/orders', { method: 'POST', body: { ...body, lang }, headers: { 'idempotency-key': key } }),
+    mutationFn: async ({ body, key }: { body: OrderBody; key: string }) => {
+      const result = await apiFetch<OrderResponse>('/v1/orders', {
+        method: 'POST',
+        body,
+        headers: { 'idempotency-key': key },
+      });
+      // A proxy can return an empty or incomplete 2xx after the server committed the order.
+      const order = result?.order;
+      if (!order?.number || !order.paymentMethod || !order.paymentStatus) {
+        throw new ApiError('network', 0, NETWORK_MESSAGE);
+      }
+      return result;
+    },
     // Spending store credit changes the balance shown elsewhere.
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['me', 'credit'] }),
   });

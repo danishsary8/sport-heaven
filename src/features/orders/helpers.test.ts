@@ -29,6 +29,12 @@ describe('canReturn', () => {
     expect(canReturn(order('2026-12-10T00:00:00Z', 1), now)).toBe(true);
   });
 
+  it('keeps the final elapsed day open exactly as the API does', () => {
+    const lastDay = order('2026-11-30T00:00:00Z', 1);
+    expect(canReturn(lastDay, now - 1)).toBe(true);
+    expect(canReturn(lastDay, now)).toBe(false);
+  });
+
   it('refuses after the window, with nothing returnable, or before delivery', () => {
     expect(canReturn(order('2026-11-30T00:00:00Z', 1), now)).toBe(false);
     expect(canReturn(order('2026-12-10T00:00:00Z', 0), now)).toBe(false);
