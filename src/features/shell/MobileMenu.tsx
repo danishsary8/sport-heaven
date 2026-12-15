@@ -66,6 +66,11 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose(): void }
             </Link>
           </li>
           <li>
+            <Link to="/wishlist" className={link}>
+              {t('acctMenu.wishlist')}
+            </Link>
+          </li>
+          <li>
             <Link to="/track" className={link}>
               {t('nav.track')}
             </Link>

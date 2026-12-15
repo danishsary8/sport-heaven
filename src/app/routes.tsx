@@ -1,10 +1,11 @@
 import type { RouteObject } from 'react-router';
 import { lazy, Suspense } from 'react';
 import { HomePage } from '../features/catalog/home/HomePage';
-import { NotFoundPage } from '../features/shell/NotFoundPage';
 import { StoreLayout } from './layouts/StoreLayout';
 import { RootBoundary } from './RootBoundary';
 import { PageFallback, RouteError } from './PageFallback';
+
+const NotFoundPage = lazy(() => import('../features/shell/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 // Checkout's own header (steps, secure note) loads only when someone goes to checkout.
 const CheckoutLayout = lazy(() => import('./layouts/CheckoutLayout').then((m) => ({ default: m.CheckoutLayout })));
@@ -61,6 +62,7 @@ export const routes: RouteObject[] = [
           { path: 'search', element: <SearchPage /> },
           { path: 'p/:slug', element: <ProductPage /> },
           { path: 'bag', element: <BagPage /> },
+          { path: 'wishlist', element: <AccountPage name="WishlistPage" /> },
           { path: 'order/:number', element: <OrderPage /> },
           { path: 'track', element: <TrackPage /> },
           {
