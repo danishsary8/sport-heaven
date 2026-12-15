@@ -78,7 +78,7 @@ export function AdminOrdersPage() {
         )}
         <label className="flex h-11 items-center gap-2 text-sm font-semibold">
           <input type="checkbox" className="size-5 accent-obsidian" checked={params.get('needsRefund') === 'true'} onChange={(e) => setParam('needsRefund', e.target.checked ? 'true' : '')} />
-          Needs a refund
+          Needs payment review or refund
         </label>
       </div>
       <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0 && !stepping} empty={<EmptyState title="No orders match" />}>
@@ -100,7 +100,7 @@ export function AdminOrdersPage() {
                       {o.needsRefund && (
                         <>
                           {' '}
-                          <Pill tone="bad">Refund</Pill>
+                          <Pill tone="bad">{o.paymentStatus === 'paid' && o.totalCents > 0 ? 'Refund' : 'Payment review'}</Pill>
                         </>
                       )}
                     </span>
@@ -121,7 +121,7 @@ export function AdminOrderPage() {
   const detail = useAdminQuery<AdminOrderDetail>(['order', number], `/v1/admin/orders/${encodeURIComponent(number)}`);
   return (
     <QueryView query={detail} skeleton={<Skeleton className="h-96 w-full" />}>
-      {(d) => <OrderDetail d={d} />}
+      {(d) => <OrderDetail key={d.order.number} d={d} />}
     </QueryView>
   );
 }
@@ -132,11 +132,13 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
   const base = `/v1/admin/orders/${encodeURIComponent(o.number)}`;
   const invalidate = [['order', o.number], ['orders'], ['overview']];
   const act = useAdminMutation(({ path, body }: { path: string; body?: unknown }) => post<AdminOrderDetail>(`${base}/${path}`, body), invalidate);
+  const [resolution, setResolution] = useState<'refunded' | 'clear-refund-flag' | null>(null);
+  const canRefund = d.needsRefund && o.paymentStatus === 'paid' && o.pricing.totalCents > 0;
   const [cancelOpen, setCancelOpen] = useState(false);
   const [note, setNote] = useState('');
   const run = (path: string, body: unknown, done?: string) =>
     act.mutate({ path, body }, { onSuccess: () => done && toast.success(done), onError: (e) => toast.error(isApiError(e) ? e.message : 'Something went wrong.') });
-  const cashDue = o.paymentMethod === 'cash_on_pickup' && o.paymentStatus === 'unpaid' && !['cancelled', 'expired', 'completed'].includes(o.status);
+  const cashDue = !d.needsRefund && o.paymentMethod === 'cash_on_pickup' && o.paymentStatus === 'unpaid' && !['cancelled', 'expired', 'completed'].includes(o.status);
 
   return (
     <AdminPage
@@ -151,7 +153,7 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
         <Pill tone={statusTone(o.status)}>{human(o.status)}</Pill>
         <Pill tone={o.paymentStatus === 'paid' ? 'good' : 'warn'}>{human(o.paymentStatus)}</Pill>
         <Pill>{methodName(o.paymentMethod)}</Pill>
-        {d.needsRefund && <Pill tone="bad">Needs a refund</Pill>}
+        {d.needsRefund && <Pill tone="bad">{canRefund ? 'Needs a refund' : 'Payment review'}</Pill>}
       </div>
 
       <section aria-label="Actions" className="flex flex-wrap gap-2">
@@ -167,9 +169,14 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
               Mark {human(to).toLowerCase()}
             </Button>
           ))}
-        {d.needsRefund && (
-          <Button variant="secondary" disabled={act.isPending} onClick={() => run('refunded', {}, 'Marked refunded')}>
+        {canRefund && (
+          <Button variant="secondary" disabled={act.isPending} onClick={() => setResolution('refunded')}>
             Mark refunded
+          </Button>
+        )}
+        {d.needsRefund && (
+          <Button variant="secondary" disabled={act.isPending} onClick={() => setResolution('clear-refund-flag')}>
+            {canRefund ? 'Clear refund flag' : 'Resolve payment review'}
           </Button>
         )}
         {CANCELLABLE.includes(o.status) && (
@@ -288,6 +295,23 @@ function OrderDetail({ d }: { d: AdminOrderDetail }) {
           </section>
         </aside>
       </div>
+      {resolution && d.needsRefund && (resolution !== 'refunded' || canRefund) && (
+        <ResolutionDialog
+          number={o.number}
+          refund={resolution === 'refunded'}
+          busy={act.isPending}
+          onClose={() => setResolution(null)}
+          onConfirm={(note, onError) =>
+            act.mutate({ path: resolution, body: { note } }, {
+              onSuccess: () => {
+                setResolution(null);
+                toast.success(resolution === 'refunded' ? 'Marked refunded' : 'Payment flag cleared');
+              },
+              onError: (e) => onError(isApiError(e) ? e.message : 'Could not save the decision.'),
+            })
+          }
+        />
+      )}
       <CancelDialog
         open={cancelOpen}
         number={o.number}
@@ -306,7 +330,7 @@ function CancelDialog({ open, number, busy, onClose, onCancel }: { open: boolean
   const [error, setError] = useState<string | null>(null);
   return (
     <Sheet open={open} onClose={onClose} side="center" title={`Cancel order ${number}`}>
-      <p className="mb-3 text-[15px]">Held stock goes back on sale. If the order was paid, it is flagged for a refund.</p>
+      <p className="mb-3 text-[15px]">Held stock goes back on sale. Store credit is restored automatically. Any money paid must be refunded separately.</p>
       <Field label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} error={error} maxLength={500} />
       <div className="mt-4 flex flex-wrap gap-3">
         <Button
@@ -328,3 +352,30 @@ function CancelDialog({ open, number, busy, onClose, onCancel }: { open: boolean
   );
 }
 
+
+function ResolutionDialog({ number, refund, busy, onClose, onConfirm }: {
+  number: string;
+  refund: boolean;
+  busy: boolean;
+  onClose(): void;
+  onConfirm(note: string, onError: (message: string) => void): void;
+}) {
+  const [note, setNote] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <Sheet open onClose={() => { if (!busy) onClose(); }} side="center" title={`${refund ? 'Record refund' : 'Clear payment flag'} for ${number}`}>
+      <p className="mb-3 text-[15px]">
+        {refund
+          ? 'Confirm only after returning the money. This records the refund and does not transfer funds.'
+          : 'Check the payment history first. Clear the flag only if no money is owed back. This may let the customer pay again.'}
+      </p>
+      <Field label="Decision note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} error={error} />
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Button variant="primary" loading={busy} disabled={!note.trim()} onClick={() => onConfirm(note.trim(), setError)}>
+          {refund ? 'Confirm refund' : 'Confirm clearance'}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={onClose}>Go back</Button>
+      </div>
+    </Sheet>
+  );
+}

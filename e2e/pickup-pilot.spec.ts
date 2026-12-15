@@ -119,6 +119,8 @@ test('a counted pickup order is paid at the branch and a partial cash return rec
   await nav(admin, `/admin/orders/${number}`);
   await expect(admin.getByText('Needs a refund', { exact: true })).toBeVisible();
   await admin.getByRole('button', { name: 'Mark refunded' }).click();
+  await admin.getByLabel('Decision note').fill('Returned cash at the pickup counter');
+  await admin.getByRole('button', { name: 'Confirm refund' }).click();
   await expect(admin.getByText('Marked refunded')).toBeVisible();
   expect(await orderState(number)).toMatchObject({ status: 'completed', payment_status: 'paid', needs_refund: false });
   const [credit] = await sql<{ balance: number }>("select sum(delta_cents)::int as balance from store_credit_ledger join users on users.id = user_id where phone_e164 = $1", [e164(phone)]);
