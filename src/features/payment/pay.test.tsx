@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app/routes';
@@ -158,5 +158,6 @@ it('shows the review warning in Khmer even after the stock hold expires', async 
   })));
   renderRoutes(routes, '/pay/SC-260001', { lang: 'km' });
   expect(await screen.findByText(/សូមកុំបង់ប្រាក់ម្ដងទៀត/)).toBeVisible();
-  expect(screen.queryByRole('link', { name: /កន្ត្រក/ })).toBeNull();
+  const actions = within(screen.getByRole('main')).getAllByRole('link');
+  expect(actions.map((link) => link.getAttribute('href'))).toEqual(['/order/SC-260001']);
 });
