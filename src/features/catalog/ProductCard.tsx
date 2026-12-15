@@ -62,7 +62,7 @@ export function ProductCard({ product, priority = false, className, hash }: { pr
         )}
         {/* Above the card's full-size link: wishlist, and quick add (hover on desktop, a bag button on phones). */}
         <div className="absolute right-2 top-2 z-10">
-          <WishlistButton slug={product.slug} name={product.name} variant="card" />
+          <WishlistButton price={product.priceCents} slug={product.slug} name={product.name} variant="card" />
         </div>
         {canAdd && !quick && (
           <button

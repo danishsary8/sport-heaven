@@ -61,7 +61,7 @@ export function AccountMenuPanel({ panelId, onClose }: { panelId: string; onClos
               <Item icon={<Package />} to="/account/orders" onGo={onClose} guest={!member} onGuest={() => goSignIn()}>
                 {t('acctMenu.orders')}
               </Item>
-              <Item icon={<Heart />} to="/account/wishlist" onGo={onClose} guest={!member} onGuest={() => goSignIn()}>
+              <Item icon={<Heart />} to={member ? "/account/wishlist" : "/wishlist"} onGo={onClose}>
                 {t('acctMenu.wishlist')}
               </Item>
               <Item icon={<Truck />} to="/track" onGo={onClose}>

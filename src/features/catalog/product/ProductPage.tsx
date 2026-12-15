@@ -141,7 +141,7 @@ function ProductView({ product }: { product: ProductDetail }) {
               </Link>
               <h1 className="mt-1 text-[26px] font-semibold leading-[1.15] tracking-[-0.015em] lg:text-[32px]">{product.name}</h1>
             </div>
-            <WishlistButton slug={product.slug} />
+            <WishlistButton price={product.priceCents} slug={product.slug} />
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Price cents={priceCents} compareAtCents={compareAt} size="lg" />
