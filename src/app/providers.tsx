@@ -6,7 +6,7 @@ import { I18nProvider, useI18n, type Lang } from '../lib/i18n';
 import { ToastProvider } from '../ui';
 import { MergeNotice } from '../features/account/MergeNotice';
 
-import { SavedContext, useWishlistSync } from '../features/catalog/product/wishlist';
+import { SavedContext, useWishlistSync } from '../features/catalog/product/wishlistSync';
 
 function WishlistSync({ children }: { children: ReactNode }) {
   const value = useWishlistSync();

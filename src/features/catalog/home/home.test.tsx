@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../../app/routes';
 import { configureApi } from '../../../lib/api';
-import { BRANCHES, MENU, product } from '../../../test/fixtures';
+import { BRANCHES, MENU, product, sessionFor } from '../../../test/fixtures';
 import { API, server, setupMsw } from '../../../test/msw';
 import { renderRoutes } from '../../../test/render';
 
@@ -100,4 +100,46 @@ describe('home page', () => {
     renderRoutes(routes, '/');
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeTruthy();
   });
+});
+
+it('personalizes from tab history, skipping bag items and avoiding repeated picks in collections', async () => {
+  sessionStorage.setItem('sport.recentProducts.v1', JSON.stringify([{ slug: 'product-1', name: 'Boot', imageUrl: null, category: 'boots', brandSlug: 'nike' }]));
+  server.use(
+    http.get(`${API}/v1/cart`, () => HttpResponse.json({ cart: { lines: [{ productSlug: 'product-2', qty: 1 }] } })),
+    http.get(`${API}/v1/catalog/home`, () => HttpResponse.json({ sections: [
+      { id: 'r', type: 'product_rail', payload: { title: 'New arrivals', products: [1, 2, 3, 4].map((id) => product(id)) } },
+    ] })),
+  );
+  renderRoutes(routes, '/');
+  const picks = await screen.findByRole('region', { name: 'Picked for you' });
+  expect(within(picks).getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/p/product-3', '/p/product-4']);
+  const original = screen.getByRole('region', { name: 'New arrivals' });
+  expect(within(original).queryByText('Product 3')).toBeNull();
+  expect(within(original).getByText('Product 1')).toBeVisible();
+});
+
+it('uses the signed-in wishlist without requesting it again and keeps the rail stable after saving', async () => {
+  let reads = 0;
+  const items = [product(1)];
+  server.use(
+    http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor())),
+    http.get(`${API}/v1/me/wishlist`, () => {
+      reads++;
+      return HttpResponse.json({ products: items });
+    }),
+    http.put(`${API}/v1/me/wishlist/product-2`, () => {
+      items.push(product(2));
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(`${API}/v1/catalog/home`, () => HttpResponse.json({ sections: [
+      { id: 'r', type: 'product_rail', payload: { title: 'Best sellers', products: [1, 2, 3].map((id) => product(id)) } },
+    ] })),
+  );
+  renderRoutes(routes, '/', { signedIn: true });
+  const picks = await screen.findByRole('region', { name: 'Picked for you' });
+  expect(reads).toBe(1);
+  expect(within(picks).queryByText('Product 1')).toBeNull();
+  fireEvent.click(within(picks).getByRole('button', { name: 'Save to wishlist: Product 2' }));
+  expect(await within(picks).findByRole('button', { name: 'Remove Product 2 from your wishlist' })).toBeVisible();
+  expect(reads).toBe(2);
 });

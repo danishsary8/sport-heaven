@@ -1,25 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiFetch, type BodyOf } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
+import { cartKey, type CartResponse } from './cartQuery';
 
-export type CartResponse = ResponseOf<'/v1/cart', 'get'>;
-export type Cart = CartResponse['cart'];
-export type CartLine = Cart['lines'][number];
+export * from './cartQuery';
 export type AddItemBody = BodyOf<'/v1/cart/items', 'post'>;
-
-export const cartKey = (lang: string) => ['cart', lang] as const;
-
-export function useCart() {
-  const { lang } = useI18n();
-  return useQuery({ queryKey: cartKey(lang), queryFn: ({ signal }) => apiFetch<CartResponse>('/v1/cart', { withLang: true, signal }), staleTime: 10_000 });
-}
-
-/** Number of items in the bag, or null when unknown (loading or failed). */
-export function useBagCount(): number | null {
-  const cart = useCart();
-  if (!cart.data) return null;
-  return cart.data.cart.lines.reduce((n, l) => n + l.qty, 0);
-}
 
 /** Every bag mutation returns the full bag: write it straight into the cache (other languages refetch). */
 function useCartMutation<V>(send: (v: V) => Promise<CartResponse>) {

@@ -68,6 +68,8 @@ export const catalogEn = {
   'hero.new.title': 'New season, new kits',
   'hero.new.body': 'Fresh 2026/27 club and national team jerseys, just landed in Phnom Penh.',
   'hero.new.cta': 'Shop new arrivals',
+  'home.picks': 'Picked for you',
+  'home.picksNote': 'Based on products you’ve viewed or saved.',
   'home.seeAll': 'See all',
   'home.storesTitle': 'Pick up from our stores',
   'home.storesBody': 'Order online and collect at any of our three Phnom Penh stores. We hold your items once you check out.',
