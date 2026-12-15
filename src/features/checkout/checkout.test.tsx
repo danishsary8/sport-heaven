@@ -393,3 +393,16 @@ it('refreshes a changed quote and requires confirmation before another order', a
   await waitFor(() => expect(quotes.length).toBeGreaterThan(before));
   expect((document.getElementById('acceptTerms') as HTMLInputElement).checked).toBe(false);
 });
+
+it('shows Khmer pickup names and opening hours while keeping the quoted branch ID', async () => {
+  server.use(http.get(`${API}/v1/branches`, () => HttpResponse.json({
+    branches: [{ ...BRANCHES.branches[0], shortName: 'សែនសុខ', hours: '8:00–21:00' }],
+  })));
+  renderRoutes(routes, '/checkout', { lang: 'km' });
+  fireEvent.click(await screen.findByRole('radio', { name: /មកយកនៅហាង/ }));
+  const store = await screen.findByRole('radio', { name: 'សាខាសែនសុខ' });
+  expect(screen.getByText('8:00–21:00')).toBeVisible();
+  expect(screen.getByRole('radio', { name: 'Sonthormuk Flagship' })).toBeEnabled();
+  fireEvent.click(store);
+  await waitFor(() => expect(quotes.at(-1)).toMatchObject({ fulfillment: 'pickup', pickupBranchId: 'sensok' }));
+});

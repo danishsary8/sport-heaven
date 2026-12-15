@@ -89,16 +89,16 @@ export function ListingView({
       </div>
 
       {params.get('smart') && <SmartNote words={params.get('smart')!} />}
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-b border-stone pb-4">
-        <Button variant="secondary" size="sm" className="lg:hidden" onClick={() => setSheetOpen(true)}>
+      <div className="sticky top-14 z-20 mt-3 flex flex-wrap items-center gap-2 border-b border-stone bg-paper py-3 lg:static lg:mt-5 lg:pt-0 lg:pb-4">
+        <Button variant="secondary" size="sm" className="min-h-11 lg:hidden" onClick={() => setSheetOpen(true)}>
           <SlidersHorizontal className="size-4" aria-hidden />
           {t('listing.filter')}
         </Button>
         <ActiveChips facets={allFacets} params={params} fixed={fixed} onChange={(n) => setParams(n, { preventScrollReset: true })} />
-        <label className="ml-auto flex items-center gap-2 text-sm">
-          <span className="text-graphite">{t('listing.sort')}</span>
+        <label className="ml-auto flex min-w-0 flex-1 items-center gap-2 text-sm lg:flex-none">
+          <span className="max-sm:sr-only text-graphite">{t('listing.sort')}</span>
           <select
-            className="h-9 rounded-[6px] border border-[#C9C5BB] bg-paper px-2 text-sm font-semibold"
+            className="h-11 min-w-0 flex-1 rounded-lg border border-[#C9C5BB] bg-paper px-2 text-base font-semibold lg:h-9 lg:text-sm"
             value={params.get('sort') ?? 'popular'}
             onChange={(e) => {
               const next = new URLSearchParams(params);
@@ -229,14 +229,14 @@ function ActiveChips({ facets, params, fixed, onChange }: { facets: Facet[]; par
   }
   if (chips.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-1.5">
+    <ul className="order-last flex w-full gap-1.5 overflow-x-auto lg:order-none lg:w-auto lg:flex-wrap">
       {chips.map((c) => (
         <li key={c.key}>
           <button
             type="button"
             onClick={() => onChange(c.next)}
             aria-label={t('listing.removeFilter', { label: c.label })}
-            className="inline-flex h-9 items-center gap-1 rounded-full bg-stone px-3 text-sm font-medium hover:bg-[#DDD9CF]"
+            className="inline-flex h-11 whitespace-nowrap lg:h-9 items-center gap-1 rounded-full bg-stone px-3 text-sm font-medium hover:bg-[#DDD9CF]"
           >
             {c.label}
             <X className="size-3.5" aria-hidden />

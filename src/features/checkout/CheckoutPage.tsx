@@ -2,6 +2,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { branchLabel } from '../catalog/branchLabel';
+import { useBranches } from '../catalog/api';
 import { isApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { formatKhr, formatUsd, useI18n, type DictKey } from '../../lib/i18n';
@@ -98,6 +100,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const [addressId, setAddressId] = useState<string | 'new' | null>(null);
   const [address, setAddress] = useState<AddressDraft>(EMPTY_ADDRESS);
   const [shippingMethodId, setShipping] = useState<string>('');
+  const directory = useBranches(fulfillment === 'pickup');
   const [pickupBranchId, setPickup] = useState('');
   const [paymentMethod, setPayment] = useState<Method | ''>('');
   const [note, setNote] = useState('');
@@ -374,12 +377,20 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             <fieldset data-field="pickupBranchId" className="mt-6">
               <legend className="mb-2 text-sm font-semibold">{t('co.pickupStore')}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
-                {(q?.pickupBranches ?? []).map((b) => (
-                  <Option key={b.id} name="pickup" checked={pickupBranchId === b.id} onChange={() => setPickup(b.id)} ariaLabel={b.name} tone="cobalt">
-                    <MapPin className="size-4 shrink-0 text-cobalt" aria-hidden />
-                    <span className="font-semibold">{b.name}</span>
-                  </Option>
-                ))}
+                {(q?.pickupBranches ?? []).map((b) => {
+                  const store = directory.data?.branches.find((entry) => entry.id === b.id);
+                  const label = branchLabel(lang, b.name, store);
+                  return (
+                    <Option key={b.id} name="pickup" checked={pickupBranchId === b.id} onChange={() => setPickup(b.id)} ariaLabel={label} tone="cobalt" align="start">
+                      <MapPin className="mt-1 size-4 shrink-0 text-cobalt" aria-hidden />
+                      <span className="min-w-0">
+                        <span className="block font-semibold leading-relaxed">{label}</span>
+                        {store?.address && <span className="mt-1 block text-sm text-graphite">{store.address}</span>}
+                        {store?.hours && <span className="mt-1 block text-sm text-graphite">{store.hours}</span>}
+                      </span>
+                    </Option>
+                  );
+                })}
               </div>
               {errors.pickupBranchId && <p className="mt-1.5 text-sm font-medium text-vermilion">{errors.pickupBranchId}</p>}
             </fieldset>

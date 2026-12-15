@@ -57,7 +57,7 @@ export function FilterPanel({ facets, hidden = [] }: { facets: Facet[]; hidden?:
                     <label
                       key={o.value}
                       className={cx(
-                        'relative inline-flex h-9 min-w-12 cursor-pointer items-center justify-center rounded-[6px] border px-2 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-obsidian',
+                        'relative inline-flex h-11 lg:h-9 min-w-12 cursor-pointer items-center justify-center rounded-[6px] border px-2 text-sm font-semibold transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-obsidian',
                         selected.includes(o.value) ? 'border-obsidian bg-obsidian text-paper' : 'border-[#C9C5BB] hover:border-obsidian',
                         o.count === 0 && !selected.includes(o.value) && 'opacity-45',
                       )}
@@ -121,7 +121,7 @@ function CollapsibleOptions({ items, total }: { items: { key: string; pinned: bo
 
 function Choice({ type, name, label, count, checked, onChange }: { type: 'checkbox' | 'radio'; name: string; label: string; count?: number; checked: boolean; onChange(): void }) {
   return (
-    <label className={cx('flex min-h-9 cursor-pointer items-center gap-2.5 text-[15px]', count === 0 && !checked && 'text-graphite')}>
+    <label className={cx('flex min-h-11 lg:min-h-9 cursor-pointer items-center gap-2.5 text-[15px]', count === 0 && !checked && 'text-graphite')}>
       <input type={type} name={name} checked={checked} onChange={onChange} onClick={type === 'radio' && checked ? onChange : undefined} className="size-[18px] accent-obsidian" />
       <span className="flex-1">{label}</span>
       {count != null && <span className="tabular text-sm text-graphite">{count}</span>}

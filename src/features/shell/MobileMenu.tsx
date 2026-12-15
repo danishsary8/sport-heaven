@@ -11,7 +11,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose(): void }
   const { t } = useI18n();
   const menu = useMenu();
   const [openSlug, setOpenSlug] = useState<string | null>(null);
-  const link = 'block py-2.5 text-[17px] font-medium';
+  const link = 'flex min-h-11 items-center py-2.5 text-[17px] font-medium';
   return (
     <Sheet open={open} onClose={onClose} side="left" title={t('nav.menu')}>
       <nav aria-label={t('nav.categories')} className="flex flex-col gap-6" onClick={(e) => (e.target as HTMLElement).closest('a') && onClose()}>
@@ -45,20 +45,6 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose(): void }
             </Link>
           </li>
         </ul>
-        {menu.data && menu.data.brands.length > 0 && (
-          <div>
-            <h3 className="mb-1 text-sm font-semibold text-graphite">{t('nav.brands')}</h3>
-            <ul className="flex flex-wrap gap-x-4">
-              {menu.data.brands.map((b) => (
-                <li key={b.slug}>
-                  <Link to={`/brands/${b.slug}`} className={link}>
-                    {b.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
         <ul>
           <li>
             <Link to="/stores" className={link}>
@@ -81,6 +67,20 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose(): void }
             </Link>
           </li>
         </ul>
+        {menu.data && menu.data.brands.length > 0 && (
+          <div>
+            <h3 className="mb-1 text-sm font-semibold text-graphite">{t('nav.brands')}</h3>
+            <ul className="flex flex-wrap gap-x-4">
+              {menu.data.brands.map((b) => (
+                <li key={b.slug}>
+                  <Link to={`/brands/${b.slug}`} className={link}>
+                    {b.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </nav>
       <div className="mt-6 border-t border-stone pt-5">
         <LangSwitch />

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../app/routes';
 import { configureApi } from '../../../lib/api';
 import { BRANCHES, MEMBER, MENU, product, sessionFor } from '../../../test/fixtures';
@@ -225,4 +225,26 @@ describe('product page', () => {
     renderRoutes(routes, '/p/nope');
     expect(await screen.findByRole('heading', { name: "This product isn't available" })).toBeTruthy();
   });
+});
+
+it('opens a phone size sheet, keeps unavailable sizes disabled and restores focus on close', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query.includes('pointer: coarse'), addEventListener() {}, removeEventListener() {},
+  }));
+  try {
+    server.use(http.get(`${API}/v1/catalog/products/product-9`, () => HttpResponse.json({ product: { ...DETAIL.product, slug: 'product-9', name: 'Predator' } })));
+    renderRoutes(routes, '/p/f50');
+    const trigger = await screen.findByRole('button', { name: 'Quick add Predator' });
+    fireEvent.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: 'Choose a size' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(await within(dialog).findByRole('radio', { name: /EU 42/ })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole('radio', { name: 'EU 40' }));
+    expect(within(dialog).getByRole('button', { name: 'Add size EU 40 to bag' })).toBeEnabled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    expect(added).toEqual([]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
