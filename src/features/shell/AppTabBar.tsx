@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useAuth } from '../../lib/auth';
 import { useI18n, type DictKey } from '../../lib/i18n';
 import { cx } from '../../ui';
-import { useBagCount } from '../cart/api';
+import { useBagCount } from '../cart/cartQuery';
 
 interface Tab {
   to: string;

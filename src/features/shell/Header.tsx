@@ -4,7 +4,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { useI18n } from '../../lib/i18n';
 import { cx } from '../../ui';
 import { inTopMenu } from './topMenu';
-import { useBagCount } from '../cart/api';
+import { useBagCount } from '../cart/cartQuery';
 import { BAG_BUMP, BAG_OPEN } from '../cart/bagEvents';
 import { useMenu } from '../catalog/api';
 import { LangSwitch } from './LangSwitch';
