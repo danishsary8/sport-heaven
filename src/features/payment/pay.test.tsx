@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../app/routes';
@@ -49,7 +49,7 @@ beforeEach(() => {
     }),
     http.post(`${API}/v1/orders/SC-260001/payments`, async ({ request }) => {
       payments.push(await request.json());
-      return HttpResponse.json({ payment: qrPayment({ method: 'card', instructions: { kind: 'redirect', url: 'https://pay.example/checkout', method: 'POST', fields: { tran_id: 'T2' }, expiresAt: reservedUntil() } }) }, { status: 201 });
+      return HttpResponse.json({ payment: qrPayment({ attempt: 2, method: 'card', tranId: 'T2', instructions: { kind: 'redirect', url: 'https://pay.example/checkout', method: 'POST', fields: { tran_id: 'T2' }, expiresAt: reservedUntil() } }) }, { status: 201 });
     }),
   );
 });
@@ -130,4 +130,34 @@ describe('payment page', () => {
     renderRoutes(routes, '/pay/SC-260001');
     expect(await screen.findByRole('link', { name: 'Find your order' })).toHaveAttribute('href', '/track');
   });
+});
+
+it('stops a newer QR when an earlier payment needs review', async () => {
+  server.use(http.get(`${API}/v1/orders/SC-260001/payment-status`, () =>
+    HttpResponse.json({ status: 'pending_payment', paymentStatus: 'unpaid', paymentUnderReview: true, latestPayment: qrPayment({ attempt: 2 }), reservedUntil: reservedUntil() })));
+  renderRoutes(routes, '/pay/SC-260001');
+  expect(await screen.findByText(/Please don't pay again/)).toBeVisible();
+  expect(screen.queryByRole('img', { name: /KHQR code/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Pay another way' })).toBeNull();
+});
+
+it('rechecks an interrupted payment without creating another transaction', async () => {
+  server.use(http.get(`${API}/v1/orders/SC-260001/payment-status`, () =>
+    HttpResponse.json({ error: { code: 'unavailable', message: 'Try later' } }, { status: 503 }), { once: true }));
+  renderRoutes(routes, '/pay/SC-260001');
+  expect(await screen.findByText('We couldn’t check your payment')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Pay another way' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /retry|try again/i }));
+  expect(await screen.findByRole('img', { name: /KHQR code/ })).toBeVisible();
+  expect(payments).toEqual([]);
+});
+
+it('shows the review warning in Khmer even after the stock hold expires', async () => {
+  server.use(http.get(`${API}/v1/orders/SC-260001`, () => HttpResponse.json({
+    order: order({ status: 'expired', paymentUnderReview: true, reservedUntil: null }), payment: null,
+  })));
+  renderRoutes(routes, '/pay/SC-260001', { lang: 'km' });
+  expect(await screen.findByText(/សូមកុំបង់ប្រាក់ម្ដងទៀត/)).toBeVisible();
+  const actions = within(screen.getByRole('main')).getAllByRole('link');
+  expect(actions.map((link) => link.getAttribute('href'))).toEqual(['/order/SC-260001']);
 });

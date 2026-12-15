@@ -36,19 +36,31 @@ export function OrderPage() {
     <section className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 lg:px-8 lg:pt-10">
       <Seo title={t('order.title', { number })} noindex />
       <QueryView query={order} skeleton={<OrderSkeleton />}>
-        {(d) => <OrderDetailView order={d.order} />}
+        {(d) => <OrderDetailView order={d.order} refresh={async () => (await order.refetch()).isSuccess} />}
       </QueryView>
     </section>
   );
 }
 
-export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: { href: string; label: string } }) {
+export function OrderDetailView({ order, refresh, backTo }: { order: OrderView; refresh: () => Promise<boolean>; backTo?: { href: string; label: string } }) {
   const { t, lang } = useI18n();
   const toast = useToast();
   const cancel = useCancelOrder(order.number);
   const [asking, setAsking] = useState(false);
-  const unpaid = order.status === 'pending_payment' && order.paymentStatus === 'unpaid';
-  const canCancel = order.status === 'pending_payment' || order.status === 'awaiting_pickup_payment';
+  const [checking, setChecking] = useState(false);
+  const review = order.paymentStatus === 'unpaid' && (order.paymentUnderReview || isApiError(cancel.error, 'payment_under_review'));
+  const checkOrder = async () => {
+    setChecking(true);
+    setAsking(false);
+    try {
+      if (await refresh()) cancel.reset();
+      else toast.error(t('pay.checkFailed'));
+    } finally {
+      setChecking(false);
+    }
+  };
+  const unpaid = !review && order.status === 'pending_payment' && order.paymentStatus === 'unpaid';
+  const canCancel = !review && order.paymentStatus === 'unpaid' && (order.status === 'pending_payment' || order.status === 'awaiting_pickup_payment');
   const thanks = confirmationMessage(order, t);
 
   const copy = () => {
@@ -110,9 +122,17 @@ export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: 
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <PageTitle>{t('order.title', { number: order.number })}</PageTitle>
-            <StatusBadge status={order.status} />
+            {review ? <strong>{t('pay.receivedTitle')}</strong> : <StatusBadge status={order.status} />}
           </div>
           <p className="mt-2 text-sm text-graphite">{t('order.placedOn', { date: placed })}</p>
+          {review && (
+            <div className="mt-4 rounded-xl bg-chalk p-4">
+              <p role="status" className="leading-relaxed">{t('pay.receivedBody')}</p>
+              <Button className="mt-3" variant="secondary" loading={checking} onClick={() => void checkOrder()}>
+                {t('pay.checkAgain')}
+              </Button>
+            </div>
+          )}
           {unpaid && (
             <div className="mt-5 flex flex-wrap items-center gap-4 rounded-[14px] bg-vermilion/[0.06] p-4">
               <p className="flex-1 text-[15px] font-medium">{t('order.unpaidNote')}</p>
@@ -159,7 +179,7 @@ export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: 
         </aside>
       </div>
 
-      <Sheet open={asking} onClose={() => setAsking(false)} side="center" title={t('order.cancelTitle')}>
+      <Sheet open={asking && canCancel} onClose={() => setAsking(false)} side="center" title={t('order.cancelTitle')}>
         <p>{t('order.cancelBody')}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <Button
@@ -171,7 +191,7 @@ export function OrderDetailView({ order, backTo }: { order: OrderView; backTo?: 
                   setAsking(false);
                   toast.success(t('order.cancelled'));
                 },
-                onError: (e) => toast.error(isApiError(e) ? e.message : t('common.error')),
+                onError: (e) => toast.error(isApiError(e, 'payment_under_review') ? t('pay.receivedBody') : isApiError(e) ? e.message : t('common.error')),
               })
             }
           >

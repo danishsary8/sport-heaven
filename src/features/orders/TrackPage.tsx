@@ -51,9 +51,10 @@ export function TrackPage() {
           <div className="flex h-fit flex-col gap-5 rounded-[16px] border border-stone p-5 sm:p-6">
             <div className="flex flex-wrap items-center gap-3">
               <h2 className="font-display text-[30px] font-bold leading-none">{t('order.title', { number: o.number })}</h2>
-              <StatusBadge status={o.status} />
+              {o.paymentUnderReview ? <strong>{t('pay.receivedTitle')}</strong> : <StatusBadge status={o.status} />}
             </div>
-            {track.data?.orderAccessToken && o.status === 'pending_payment' && (
+            {o.paymentUnderReview && <p role="status">{t('pay.receivedBody')}</p>}
+            {!o.paymentUnderReview && track.data?.orderAccessToken && o.status === 'pending_payment' && (
               <Link to={`/pay/${o.number}`} className="inline-flex h-12 w-fit items-center rounded-[10px] bg-vermilion px-6 font-semibold text-paper hover:bg-[#A91D25]">
                 {t('order.payNow')}
               </Link>

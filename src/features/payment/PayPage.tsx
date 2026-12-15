@@ -54,8 +54,9 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
   const [choosing, setChoosing] = useState(false);
 
   const current = status.data;
-  // The newest attempt wins, whether it came from switching method or from polling.
-  const candidates = [switchPay.data?.payment, current?.latestPayment, initialPayment].filter((p): p is Payment => !!p);
+  // Prefer a fresh bank status over the original instructions for the same attempt.
+  // Keep a newly issued attempt while a poll still reports an older one.
+  const candidates = [current?.latestPayment, switchPay.data?.payment, initialPayment].filter((p): p is Payment => !!p);
   const payment: Payment | null = candidates.sort((a, b) => b.attempt - a.attempt)[0] ?? null;
   const orderStatus = current?.status ?? order.status;
   const paid = (current?.paymentStatus ?? order.paymentStatus) === 'paid';
@@ -66,6 +67,22 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
     // The order page must not show the cached unpaid order.
     void invalidateOrder(qc, order.number).then(() => navigate(`/order/${order.number}`, { replace: true }));
   }, [paid, navigate, order.number, qc]);
+
+  // The bank approved the payment but it needs a staff check (e.g. an amount in riel): never offer to pay again.
+  const review = order.paymentUnderReview || current?.paymentUnderReview || (payment?.status === 'approved' && orderStatus === 'pending_payment');
+  if (!paid && (review || isApiError(switchPay.error, 'payment_under_review'))) {
+    return (
+      <EmptyState
+        title={t('pay.receivedTitle')}
+        body={t('pay.receivedBody')}
+        action={
+          <Link to={`/order/${order.number}`} className="inline-flex h-11 items-center rounded-[6px] bg-obsidian px-5 font-semibold text-paper">
+            {t('pay.seeOrder')}
+          </Link>
+        }
+      />
+    );
+  }
 
   if (orderStatus === 'expired' || orderStatus === 'cancelled') {
     return (
@@ -80,7 +97,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
       />
     );
   }
-  if (orderStatus !== 'pending_payment') {
+  if (paid || orderStatus !== 'pending_payment') {
     return (
       <EmptyState
         title={t('pay.nothingToPay')}
@@ -93,18 +110,10 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
     );
   }
 
-  // The bank approved the payment but it needs a staff check (e.g. an amount in riel): never offer to pay again.
-  if (payment?.status === 'approved') {
+  if (status.isError) {
     return (
-      <EmptyState
-        title={t('pay.receivedTitle')}
-        body={t('pay.receivedBody')}
-        action={
-          <Link to={`/order/${order.number}`} className="inline-flex h-11 items-center rounded-[6px] bg-obsidian px-5 font-semibold text-paper">
-            {t('pay.seeOrder')}
-          </Link>
-        }
-      />
+      <EmptyState title={t('pay.checkFailed')} body={t('pay.checkFailedBody')}
+        action={<Button loading={status.isFetching} onClick={() => void status.refetch()}>{t('common.retry')}</Button>} />
     );
   }
 
@@ -170,6 +179,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
                   size="lg"
                   block
                   className="justify-between rounded-[10px]"
+                  disabled={switchPay.isPending}
                   loading={switchPay.isPending && switchPay.variables === m}
                   onClick={() => switchPay.mutate(m, { onSuccess: () => setChoosing(false) })}
                 >
