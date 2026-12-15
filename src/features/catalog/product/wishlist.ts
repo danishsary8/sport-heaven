@@ -11,13 +11,13 @@ export type Wishlist = ResponseOf<'/v1/me/wishlist', 'get'>;
 const wishlistKey = ['me', 'wishlist'] as const;
 const endpoint = (slug: string) => `/v1/me/wishlist/${encodeURIComponent(slug)}`;
 
-export function useWishlist() {
+export function useWishlist(enabled = true) {
   const { user, status } = useAuth();
   const { lang } = useI18n();
   return useQuery({
     queryKey: [...wishlistKey, user?.id, lang],
     queryFn: ({ signal }) => apiFetch<Wishlist>('/v1/me/wishlist', { withLang: true, signal }),
-    enabled: status === 'member',
+    enabled: enabled && status === 'member',
     staleTime: 30_000,
   });
 }

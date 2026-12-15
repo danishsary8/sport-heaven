@@ -4,35 +4,21 @@ import { useI18n } from '../../../lib/i18n';
 import { Picture } from '../../../ui';
 import type { ProductDetail } from '../api';
 
-const KEY = 'sport.recentProducts.v1';
-type Preview = Pick<ProductDetail, 'slug' | 'name' | 'imageUrl'>;
+import { HISTORY_KEY, readHistory } from './history';
 
-function readHistory(): Preview[] {
-  try {
-    const items: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '[]');
-    if (!Array.isArray(items)) return [];
-    return items.filter((item): item is Preview =>
-      item && typeof item.slug === 'string' && /^[a-z0-9-]+$/.test(item.slug) &&
-      typeof item.name === 'string' && (item.imageUrl === null || typeof item.imageUrl === 'string')
-    ).slice(0, 5);
-  } catch {
-    return [];
-  }
-}
-
-// Keep only links and thumbnails for this tab. Price and stock come from the live detail page.
-export function RecentlyViewed({ product }: { product: Preview }) {
+export function RecentlyViewed({ product }: { product: Pick<ProductDetail, 'slug' | 'name' | 'imageUrl' | 'brand' | 'category'> }) {
   const { t } = useI18n();
-  const { slug, name, imageUrl } = product;
+  const { slug, name, imageUrl, category } = product;
+  const brandSlug = product.brand.slug;
   const [previous, setPrevious] = useState(() => readHistory().filter((p) => p.slug !== slug).slice(0, 4));
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(KEY, JSON.stringify([{ slug, name, imageUrl }, ...readHistory().filter((p) => p.slug !== slug).slice(0, 4)]));
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify([{ slug, name, imageUrl, category, brandSlug }, ...readHistory().filter((p) => p.slug !== slug).slice(0, 4)]));
     } catch {
       // Browsing still works when storage is blocked.
     }
-  }, [slug, name, imageUrl]);
+  }, [slug, name, imageUrl, category, brandSlug]);
 
   if (!previous.length) return null;
   return (
@@ -41,7 +27,7 @@ export function RecentlyViewed({ product }: { product: Preview }) {
         <h2 id="recent-products" className="font-display text-2xl font-bold leading-snug lg:text-3xl">{t('product.recent')}</h2>
         <button type="button" className="min-h-11 text-sm text-graphite underline underline-offset-4 hover:text-obsidian"
           onClick={() => {
-            try { sessionStorage.removeItem(KEY); } catch { /* Storage may be disabled. */ }
+            try { sessionStorage.removeItem(HISTORY_KEY); } catch { /* Storage may be disabled. */ }
             setPrevious([]);
           }}>
           {t('product.clearRecent')}

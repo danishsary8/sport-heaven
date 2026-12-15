@@ -7,6 +7,8 @@ import { useAddToCart } from '../../cart/api';
 import { AddToBagButton } from '../../cart/AddToBagButton';
 import { useAddedAlert } from '../../cart/AddToBagButton.helpers';
 import { useProduct, type ProductDetail, type Variant } from '../api';
+import { recommend } from '../recommendations';
+import { usePreferences } from '../usePreferences';
 import { ProductCard } from '../ProductCard';
 import { BackButton } from './BackButton';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -63,6 +65,8 @@ function initialColor(product: ProductDetail, fromUrl: string | null): string {
 
 function ProductView({ product }: { product: ProductDetail }) {
   const app = useStandalone();
+  const preferences = usePreferences(product.related);
+  const related = recommend(product.related, preferences ?? { interests: [], exclude: new Set() }, product);
   const { t } = useI18n();
   const [params, setParams] = useSearchParams();
   const color = initialColor(product, params.get('color'));
@@ -222,13 +226,13 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </div>
 
-      {product.related.length > 0 && (
+      {related.length > 0 && (
         <section aria-labelledby="related" className="mx-auto mt-16 max-w-[1320px] border-t border-stone px-4 pt-12 lg:mt-24 lg:px-8 lg:pt-16">
           <h2 id="related" className="mb-6 font-display text-[34px] font-bold leading-[0.95] lg:text-5xl">
             {t('product.related')}
           </h2>
           <ul className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
-            {product.related.slice(0, 4).map((p) => (
+            {related.map((p) => (
               <li key={p.id}>
                 <ProductCard product={p} />
               </li>

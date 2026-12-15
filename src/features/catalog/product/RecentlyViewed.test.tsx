@@ -4,7 +4,7 @@ import { renderRoutes } from '../../../test/render';
 import { RecentlyViewed } from './RecentlyViewed';
 
 function visit(slug: string, lang: 'km' | 'en' = 'en') {
-  const product = { slug, name: slug.toUpperCase(), imageUrl: null };
+  const product = { slug, name: slug.toUpperCase(), imageUrl: null, category: 'boots', brand: { slug: 'nike', name: 'Nike' } };
   return renderRoutes([{ path: '/', element: <RecentlyViewed key={slug} product={product} /> }], '/', { lang });
 }
 
