@@ -52,7 +52,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <div className="rounded-[8px] bg-chalk p-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-graphite">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold tabular">{value}</p>
+      <p className="mt-1 font-display text-2xl font-bold tabular [overflow-wrap:anywhere]">{value}</p>
       {sub && <p className="text-xs text-graphite">{sub}</p>}
     </div>
   );
@@ -62,6 +62,8 @@ function Profile({ p }: { p: CustomerProfile }) {
   const u = p.user;
   const name = u.fullName ?? u.phone ?? u.email ?? 'Customer';
   const badges = customerBadges(p);
+  const { grossPaymentCents, netPaymentCents, creditIssuedCents, refundedCents } = p.stats;
+  const detailed = grossPaymentCents != null && netPaymentCents != null && creditIssuedCents != null;
   return (
     <AdminPage
       title={name}
@@ -91,8 +93,19 @@ function Profile({ p }: { p: CustomerProfile }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Spent" value={formatUsd(p.stats.spendCents)} sub={p.stats.refundedCents ? `${formatUsd(p.stats.refundedCents)} refunded` : undefined} />
+      {detailed && (
+        <section aria-label="Payment summary">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Gross payments" value={formatUsd(grossPaymentCents)} />
+            <Stat label="Money refunded" value={formatUsd(refundedCents)} />
+            <Stat label="Net payments" value={formatUsd(netPaymentCents)} />
+            <Stat label="Credit issued" value={formatUsd(creditIssuedCents)} sub="Returns and restored credit" />
+          </div>
+          <p className="mt-2 text-sm text-graphite">Net payments subtract recorded money refunds. Store credit is shown separately.</p>
+        </section>
+      )}
+      <div className={detailed ? 'grid gap-3 md:grid-cols-3' : 'grid grid-cols-2 gap-3 md:grid-cols-4'}>
+        {!detailed && <Stat label="Spent" value={formatUsd(p.stats.spendCents)} sub={refundedCents ? `${formatUsd(refundedCents)} refunded` : undefined} />}
         <Stat label="Orders" value={String(p.stats.orders)} sub={`${p.stats.paidOrders} paid`} />
         <Stat label="Average order" value={p.stats.averageCents ? formatUsd(p.stats.averageCents) : '–'} />
         <Stat label="Last order" value={p.stats.lastOrderAt ? day(p.stats.lastOrderAt) : '–'} />
