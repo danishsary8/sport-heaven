@@ -19,14 +19,16 @@ import {
 } from 'recharts';
 import {
   buildHourlyAverageLatencySeries,
-  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
   DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
   formatLatencyMs,
-  isCriticalLatency,
   type HealthCheckSample,
   type HourlyLatencySeries,
   type LatencyMinuteBucket,
-} from './types';
+} from './health.gen';
+import {
+  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
+  isCriticalLatency,
+} from './alerts';
 
 export interface HourlyAverageLatencyChartProps {
   /** Pre-aggregated 60-minute average latency series from GET /api/system-health */

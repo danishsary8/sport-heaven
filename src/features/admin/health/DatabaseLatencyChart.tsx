@@ -27,17 +27,20 @@ import {
   YAxis,
 } from 'recharts';
 import {
+  DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
+  DEFAULT_METRICS_LIMIT,
+  formatLatencyMs,
+  LATENCY_THRESHOLD_PRESETS_MS,
+  type SystemHealthMetricsResponse,
+} from './health.gen';
+import {
   ANOMALY_SENSITIVITY_PRESETS,
   DEFAULT_ANOMALY_STD_MULTIPLIER,
   DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
-  DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
   detectLatencyAnomalies,
-  formatLatencyMs,
   isCriticalLatency,
-  LATENCY_THRESHOLD_PRESETS_MS,
   type LatencyTrendPointWithAnomaly,
-  type SystemHealthMetricsResponse,
-} from './types';
+} from './alerts';
 import { fetchSystemHealthMetrics } from './api';
 
 export type PollIntervalSeconds = 0 | 5 | 15 | 30;
@@ -229,7 +232,7 @@ export function DatabaseLatencyChart({
   anomalySigma: controlledSigma,
   onAnomalySigmaChange,
   onMetricsLoaded,
-  limit = 30,
+  limit = DEFAULT_METRICS_LIMIT,
   defaultPollSeconds = 15,
   compact = false,
   showRecentTable = false,

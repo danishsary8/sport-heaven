@@ -19,14 +19,16 @@ import {
 import {
   buildHourlyLatencyHistogram,
   classifyHistogramBucketBand,
-  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
   DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
   formatLatencyMs,
   type HealthCheckSample,
   type LatencyHistogramBand,
   type LatencyHistogramBucket,
   type LatencyHistogramSeries,
-} from './types';
+} from './health.gen';
+import {
+  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
+} from './alerts';
 
 export interface LatencyHistogramChartProps {
   /** Pre-aggregated 1-hour latency distribution buckets from GET /api/system-health */

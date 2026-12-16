@@ -77,6 +77,8 @@ Tests: **Vitest** + Testing Library + MSW for units, **Playwright** + axe agains
 
 The API lives in a separate repository, **[sport-backend](https://github.com/danishsary8/sport-backend)** (Node, Express, PostgreSQL). API types are generated from its OpenAPI contract into `src/lib/api/types.gen.ts`.
 
+The admin health dashboard uses a checked-in module generated from `sport-backend/src/contracts/health.ts`. With both repositories side by side, run `npm run health:sync` after a contract change and `npm run health:check` to verify parity. Set `BACKEND_DIR` for other checkout locations. Standalone builds use the committed module.
+
 ## Getting started
 
 You need Node 22.13+ or Node 24 and a running [sport-backend](https://github.com/danishsary8/sport-backend) (it listens on port 3000 by default).

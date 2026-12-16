@@ -93,6 +93,9 @@ jobs:
         working-directory: sport-backend
       - run: npm ci
         working-directory: sport-heaven
+      - name: Verify the health contract against the selected backend
+        run: npm run health:check
+        working-directory: sport-heaven
       - run: npx playwright install --with-deps chromium
         working-directory: sport-heaven
       - run: npx playwright test --trace off

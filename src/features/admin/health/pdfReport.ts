@@ -4,25 +4,27 @@ import {
   buildUptime24hSeries,
   calculatePercentile,
   classifyHistogramBucketBand,
-  countCriticalLatencyPoints,
   countLatencyThresholdBreaches,
-  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
-  DEFAULT_HEALTH_ALERT_PREFERENCES,
   DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
   formatLatencyMs,
   getRecentConnectionAttemptLogs,
-  HEALTH_ALERT_CHANNELS,
-  sanitizeCriticalLatencyThresholdMs,
-  sanitizeHealthAlertPreferences,
   sanitizeLatencyThresholdMs,
-  SLA_AVAILABILITY_ALERT_FLOOR_PERCENT,
   type ConnectionAttemptLogEntry,
   type LatencyHistogramBucket,
-  type SystemHealthAlertPreferences,
   type SystemHealthSnapshot,
   type Uptime24hSeries,
   type UptimeHourlyBucket,
-} from './types';
+} from './health.gen';
+import {
+  countCriticalLatencyPoints,
+  DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
+  DEFAULT_HEALTH_ALERT_PREFERENCES,
+  HEALTH_ALERT_CHANNELS,
+  sanitizeCriticalLatencyThresholdMs,
+  sanitizeHealthAlertPreferences,
+  SLA_AVAILABILITY_ALERT_FLOOR_PERCENT,
+  type SystemHealthAlertPreferences,
+} from './alerts';
 
 export interface SystemHealthPdfReportOptions {
   /** Active warning/alert threshold in ms (default 500) */
