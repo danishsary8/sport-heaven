@@ -91,3 +91,16 @@ describe('admin customer profile', () => {
     expect(within(card).queryByRole('button', { name: 'Save credit' })).toBeNull();
   });
 });
+
+it('separates actual money returned from store credit and shows a zero net balance', async () => {
+  server.use(http.get(`${API}/v1/admin/customers/u1`, () => HttpResponse.json({
+    ...PROFILE,
+    stats: { ...PROFILE.stats, grossPaymentCents: 8980, refundedCents: 8980, netPaymentCents: 0, creditIssuedCents: 550 },
+  })));
+  renderRoutes(routes, '/admin/customers/u1', { signedIn: true });
+  const payments = await screen.findByRole('region', { name: 'Payment summary' });
+  expect(payments).toHaveTextContent('Gross payments$89.80');
+  expect(payments).toHaveTextContent('Money refunded$89.80');
+  expect(payments).toHaveTextContent('Net payments$0.00');
+  expect(payments).toHaveTextContent('Credit issued$5.50');
+});

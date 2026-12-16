@@ -2,7 +2,12 @@ import type { AdminUser } from '../types';
 
 export interface CustomerProfile {
   user: AdminUser & { createdAt: string; preferredBootSize?: string | null; preferredJerseySize?: string | null };
-  stats: { orders: number; paidOrders: number; spendCents: number; refundedCents: number; averageCents: number; firstOrderAt: string | null; lastOrderAt: string | null; wishlist: number };
+  stats: {
+    grossPaymentCents?: number;
+    netPaymentCents?: number;
+    creditIssuedCents?: number;
+    orders: number; paidOrders: number; spendCents: number; refundedCents: number; averageCents: number; firstOrderAt: string | null; lastOrderAt: string | null; wishlist: number;
+  };
   loyalty: { points: number; lifetimeSpendCents: number; tier: string };
   ledger: { id: number; delta: number; reason: string; note: string | null; orderNumber: string | null; createdAt: string }[];
   orders: { number: string; status: string; paymentStatus: string; paymentMethod: string; fulfillment: string; totalCents: number; items: number; guest: boolean; createdAt: string }[];
