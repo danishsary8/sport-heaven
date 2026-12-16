@@ -85,6 +85,7 @@ export function StockPage() {
   const [saleError, setSaleError] = useState<string | null>(null);
   // Restock mode: pick sizes (across filters and pages) and add the same amount to each.
   const [restocking, setRestocking] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [picked, setPicked] = useState<Map<string, string>>(new Map());
   const togglePick = (ids: { id: string; label: string }[], on: boolean) =>
     setPicked((prev) => {
@@ -121,7 +122,7 @@ export function StockPage() {
     }
   };
   const [dialog, setDialog] = useState<{ kind: 'count' | 'transfer' | 'history'; v: StockSize; name: string } | null>(null);
-  const record = useAdminMutation((body: unknown) => post('/v1/admin/stock/sale', body), [['stock'], ['overview']]);
+  const record = useAdminMutation((body: unknown) => post('/v1/admin/stock/sale', body), stockUpdates);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -141,6 +142,7 @@ export function StockPage() {
       actions={
         <Button
           variant={restocking ? 'primary' : 'secondary'}
+          disabled={saving || tickingAll}
           aria-pressed={restocking}
           onClick={() => {
             setRestocking((r) => !r);
@@ -156,6 +158,7 @@ export function StockPage() {
         {user?.role === 'admin' ? (
           <Select
             label="Store"
+            disabled={saving || tickingAll}
             value={branchId}
             onChange={(e) => {
               setBranch(e.target.value);
@@ -245,7 +248,7 @@ export function StockPage() {
         })}
       </div>
 
-      {!branchId || list.isPending || stepping ? (
+      {!branchId || list.isPending || (list.isPlaceholderData && list.data?.branchId !== branchId) || stepping ? (
         <div className="flex flex-col gap-3" aria-busy>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-44 w-full" />
@@ -260,16 +263,16 @@ export function StockPage() {
           {restocking && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[10px] bg-cobalt/5 px-4 py-3 text-[15px]">
               <span>Tick the sizes that arrived, then set how many to add to each.</span>
-              <button type="button" className="font-semibold underline underline-offset-4" onClick={() => togglePick(pageSizes, !allOnPagePicked)}>
+              <button type="button" className="font-semibold underline underline-offset-4" disabled={saving || tickingAll} onClick={() => togglePick(pageSizes, !allOnPagePicked)}>
                 {allOnPagePicked ? 'Untick this page' : `Tick all ${pageSizes.length} sizes on this page`}
               </button>
               {allInListPicked ? (
-                <button type="button" className="font-semibold underline underline-offset-4" onClick={() => togglePick(allInList!, false)}>
+                <button type="button" className="font-semibold underline underline-offset-4" disabled={saving || tickingAll} onClick={() => togglePick(allInList!, false)}>
                   Untick all {allInList!.length} sizes
                 </button>
               ) : (
                 list.data.total > list.data.products.length && (
-                  <button type="button" className="font-semibold underline underline-offset-4 disabled:opacity-60" disabled={tickingAll} onClick={() => void tickWholeList()}>
+                  <button type="button" className="font-semibold underline underline-offset-4 disabled:opacity-60" disabled={saving || tickingAll} onClick={() => void tickWholeList()}>
                     {tickingAll ? 'Ticking every size…' : `Tick every size in this list (${list.data.total} products)`}
                   </button>
                 )
@@ -288,6 +291,7 @@ export function StockPage() {
                       type="checkbox"
                       aria-label={`Restock every size of ${p.name}`}
                       className="size-5 shrink-0 accent-obsidian"
+                      disabled={saving || tickingAll}
                       checked={pickedHere === sizes.length}
                       ref={(el) => {
                         if (el) el.indeterminate = pickedHere > 0 && pickedHere < sizes.length;
@@ -327,6 +331,7 @@ export function StockPage() {
                                   type="checkbox"
                                   aria-label={`Restock ${v.size}`}
                                   className="mr-1 size-5 accent-obsidian"
+                                  disabled={saving || tickingAll}
                                   checked={picked.has(v.id)}
                                   onChange={(e) => togglePick([{ id: v.id, label: `${p.name}, ${v.size}` }], e.target.checked)}
                                 />
@@ -382,7 +387,20 @@ export function StockPage() {
         </div>
       )}
 
-      {restocking && picked.size > 0 && <RestockBar branchId={branchId} picked={picked} onDone={() => setPicked(new Map())} />}
+      {restocking && picked.size > 0 && (
+        <RestockBar
+          branchId={branchId}
+          picked={picked}
+          busy={tickingAll}
+          setSaving={setSaving}
+          onConfirmed={(ids) => setPicked((prev) => {
+            const next = new Map(prev);
+            for (const id of ids) next.delete(id);
+            return next;
+          })}
+          onDone={() => setPicked(new Map())}
+        />
+      )}
 
       {!restocking && sale.length > 0 && (
         <section aria-labelledby="sale-h" className="sticky bottom-3 z-20 rounded-[10px] border-2 border-vermilion/60 bg-paper p-4 shadow-[0_18px_40px_-20px_rgb(14_17_19/0.45)]">
@@ -454,8 +472,17 @@ export function StockPage() {
   );
 }
 
+const stockUpdates = [['stock'], ['overview'], ['reorder'], ['products'], ['product']];
+
 /** The restock tray: how many to add to each ticked size, an optional delivery note, and one button. */
-function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Map<string, string>; onDone(): void }) {
+function RestockBar({ branchId, picked, busy, setSaving, onConfirmed, onDone }: {
+  branchId: string;
+  picked: Map<string, string>;
+  busy: boolean;
+  setSaving(value: boolean): void;
+  onConfirmed(ids: string[]): void;
+  onDone(): void;
+}) {
   const toast = useToast();
   const [qty, setQty] = useState('1');
   const [note, setNote] = useState('');
@@ -471,12 +498,13 @@ function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Ma
           total.units += r.units;
         } catch (e) {
           if (total.sizes === 0) throw e;
-          throw new Error(`${total.sizes} sizes were restocked, then it stopped: ${isApiError(e) ? e.message : 'something went wrong'}. Untick those and try the rest again.`, { cause: e });
+          // Returning a partial result also refreshes stock for the committed batches.
+          return { ...total, confirmed: body.lines.slice(0, i).map((line) => line.variantId) };
         }
       }
-      return total;
+      return { ...total, confirmed: null };
     },
-    [['stock'], ['overview']],
+    stockUpdates,
   );
   const n = Number(qty);
   const valid = Number.isInteger(n) && n >= 1 && n <= 999;
@@ -498,7 +526,7 @@ function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Ma
         {names.slice(0, 3).join(' · ')}
         {names.length > 3 ? ` and ${names.length - 3} more products` : ''}
       </p>
-      <div className="mt-3 flex flex-wrap items-end gap-3">
+      <fieldset disabled={save.isPending} className="mt-3 flex flex-wrap items-end gap-3">
         <div className="flex items-end gap-1.5">
           <button type="button" aria-label="One less each" className="grid h-11 w-11 place-items-center rounded-[8px] border border-obsidian hover:bg-stone" onClick={() => step(-1)}>
             <Minus className="size-4" strokeWidth={2.5} aria-hidden />
@@ -518,18 +546,25 @@ function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Ma
         <Field label="Note (optional)" placeholder="Supplier, invoice number…" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="min-w-[200px] flex-1" />
         <Button
           variant="primary"
-          disabled={!valid}
+          disabled={!valid || busy}
           loading={save.isPending}
           onClick={() => {
             setError(null);
+            setSaving(true);
             save.mutate(
               { branchId, lines: [...picked.keys()].map((variantId) => ({ variantId, qty: n })), ...(note.trim() ? { note: note.trim() } : {}) },
               {
                 onSuccess: (r) => {
+                  if (r.confirmed) {
+                    onConfirmed(r.confirmed);
+                    setError(`${r.sizes} sizes were restocked and unticked. Check stock before retrying the remaining sizes.`);
+                    return;
+                  }
                   toast.success(`Added ${n} to ${r.sizes} ${r.sizes === 1 ? 'size' : 'sizes'} (${r.units} units)`);
                   setNote('');
                   onDone();
                 },
+                onSettled: () => setSaving(false),
                 onError: (e) => setError(isApiError(e) || e instanceof Error ? e.message : 'Something went wrong.'),
               },
             );
@@ -537,10 +572,10 @@ function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Ma
         >
           Add {valid ? n : ''} to each ({valid ? n * picked.size : 0} units)
         </Button>
-        <Button variant="ghost" onClick={onDone}>
+        <Button variant="ghost" disabled={save.isPending || busy} onClick={onDone}>
           Untick all
         </Button>
-      </div>
+      </fieldset>
       {error && <ErrorState message={error} className="mt-3" />}
     </section>
   );
@@ -554,7 +589,7 @@ function CountDialog({ v, name, branchId, onClose }: { v: StockSize; name: strin
   const [value, setValue] = useState(String(v.onHand));
   const [reason, setReason] = useState(REASONS[0]!);
   const [error, setError] = useState<string | null>(null);
-  const save = useAdminMutation((body: unknown) => post<{ delta: number }>('/v1/admin/stock/count', body), [['stock'], ['overview']]);
+  const save = useAdminMutation((body: unknown) => post<{ delta: number }>('/v1/admin/stock/count', body), stockUpdates);
   const n = value === '' ? NaN : Number(value);
   const diff = Number.isInteger(n) ? n - v.onHand : 0;
   const step = (d: number) => setValue((s) => String(Math.max(0, (Number(s) || 0) + d)));
@@ -636,7 +671,7 @@ function TransferDialog({ v, branchId, onClose }: { v: StockSize; branchId: stri
   const [to, setTo] = useState('');
   const [qty, setQty] = useState('1');
   const [error, setError] = useState<string | null>(null);
-  const move = useAdminMutation((body: unknown) => post('/v1/admin/stock/transfer', body), [['stock']]);
+  const move = useAdminMutation((body: unknown) => post('/v1/admin/stock/transfer', body), stockUpdates);
   return (
     <Sheet open onClose={onClose} side="center" title={`Transfer ${v.size}`}>
       <p className="mb-3 text-sm text-graphite">
