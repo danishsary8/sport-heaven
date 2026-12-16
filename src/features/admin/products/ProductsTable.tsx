@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
 import { Button, cx, Sheet, useToast } from '../../../ui';
-import { patch, put } from '../api';
+import { patch, put, refreshProductSummaries } from '../api';
 import type { AdminProductListRow } from '../types';
 import { usePriceRounding } from './usePriceRounding';
 import { RestockDialog } from './RestockDialog';
@@ -48,7 +48,7 @@ export function ProductsTable({ products }: { products: AdminProductListRow[] })
       return n;
     });
 
-  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'products'] }), qc.invalidateQueries({ queryKey: ['admin', 'product'] }), qc.invalidateQueries({ queryKey: ['catalog'] })]);
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'products'] }), qc.invalidateQueries({ queryKey: ['admin', 'product'] }), refreshProductSummaries(qc)]);
 
   const setStatus = async (ids: string[], status: Status) => {
     setBusy(ids.length === 1 ? ids[0]! : 'bulk');

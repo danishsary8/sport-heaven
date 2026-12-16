@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../../app/routes';
 import { configureApi } from '../../../lib/api';
+import { MEMBER, product } from '../../../test/fixtures';
 import { adminBase } from '../../../test/admin';
 import { API, server, setupMsw } from '../../../test/msw';
 import { renderRoutes } from '../../../test/render';
@@ -129,8 +130,10 @@ describe('admin products', () => {
   });
 
   it('sets one price for every size of all the ticked products', async () => {
-    renderRoutes(routes, '/admin/products', { signedIn: true });
+    const { queryClient, router } = renderRoutes(routes, '/admin/products', { signedIn: true });
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Select Predator Elite FG' }));
+    const key = ['me', 'wishlist', MEMBER.id, 'en'];
+    queryClient.setQueryData(key, { products: [product(5, { priceCents: 25500 })] });
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select Copa Pure FG' }));
     const bar = screen.getByRole('region', { name: '2 selected' });
     fireEvent.change(within(bar).getByLabelText('New price for the selected products'), { target: { value: '11.90' } });
@@ -139,6 +142,10 @@ describe('admin products', () => {
     expect(calls).toContainEqual({ method: 'PUT', url: `/v1/admin/products/${PID}/prices`, body: { priceCents: 1190, compareAtCents: null } });
     expect(calls).toContainEqual({ method: 'PUT', url: `/v1/admin/products/${PID2}/prices`, body: { priceCents: 1190, compareAtCents: null } });
     expect(await screen.findByText('2 products now $11.90')).toBeTruthy();
+
+    server.use(http.get(`${API}/v1/me/wishlist`, () => HttpResponse.json({ products: [product(5, { priceCents: 1190 })] })));
+    await act(async () => { await router.navigate('/account/wishlist'); });
+    await waitFor(() => expect(queryClient.getQueryData(key)).toMatchObject({ products: [{ priceCents: 1190 }] }));
   });
 
   it('exports just the ticked products', async () => {
@@ -570,13 +577,19 @@ describe('admin products', () => {
   });
 
   it('sets one price for every size, and each size can still be saved on its own', async () => {
-    renderRoutes(routes, `/admin/products/${PID}`, { signedIn: true });
+    const { queryClient, router } = renderRoutes(routes, `/admin/products/${PID}`, { signedIn: true });
     const sizes = await screen.findByRole('region', { name: 'Sizes and prices' });
+    const key = ['me', 'wishlist', MEMBER.id, 'en'];
+    queryClient.setQueryData(key, { products: [product(5, { priceCents: 25500 })] });
     fireEvent.change(within(sizes).getByLabelText('Price for all sizes'), { target: { value: '15' } });
     fireEvent.change(within(sizes).getByLabelText('Was, for all sizes (optional)'), { target: { value: '20.00' } });
     fireEvent.click(within(sizes).getByRole('button', { name: 'Apply to all sizes' }));
     await waitFor(() => expect(calls).toContainEqual({ method: 'PUT', url: `/v1/admin/products/${PID}/prices`, body: { priceCents: 1490, compareAtCents: 2000 } }));
     expect(await screen.findByText('Price set for all 1 size')).toBeTruthy();
     expect(within(sizes).getByRole('button', { name: 'Save EU 39' })).toBeTruthy();
+
+    server.use(http.get(`${API}/v1/me/wishlist`, () => HttpResponse.json({ products: [product(5, { priceCents: 1490 })] })));
+    await act(async () => { await router.navigate('/account/wishlist'); });
+    await waitFor(() => expect(queryClient.getQueryData(key)).toMatchObject({ products: [{ priceCents: 1490 }] }));
   });
 });

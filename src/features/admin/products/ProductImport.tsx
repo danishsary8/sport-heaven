@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
 import { Button, cx } from '../../../ui';
-import { post, useAdminQuery } from '../api';
+import { post, useAdminQuery, refreshProductSummaries } from '../api';
 import type { AdminProduct, Brand, Category } from '../types';
 import { findProducts } from './shopLookup';
 import { usePriceRounding } from './usePriceRounding';
@@ -91,7 +91,7 @@ export function ProductImport() {
       setResults([...out]);
     }
     setResults([...out]);
-    await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'products'] }), qc.invalidateQueries({ queryKey: ['admin', 'product'] }), qc.invalidateQueries({ queryKey: ['catalog'] })]);
+    await Promise.all([qc.invalidateQueries({ queryKey: ['admin', 'products'] }), qc.invalidateQueries({ queryKey: ['admin', 'product'] }), refreshProductSummaries(qc)]);
     setBusy(false);
   };
 
