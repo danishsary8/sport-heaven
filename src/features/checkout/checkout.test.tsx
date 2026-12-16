@@ -123,7 +123,10 @@ describe('checkout', () => {
         return HttpResponse.json({ order: order({ fulfillment: 'pickup', paymentMethod: 'cash_on_pickup', status: 'awaiting_pickup_payment' }), payment: null, paymentError: null, orderAccessToken: 'tok-9' }, { status: 201 });
       }),
     );
-    const { router } = renderRoutes(routes, '/checkout');
+    const { router, queryClient } = renderRoutes(routes, '/checkout', { staleTime: 30_000 });
+    const keys = [['me', 'orders', 1], ['me', 'orders', 2], ['me', 'order', 'SC-260001'], ['checkout', 'quote', 'km', {}], ['cart', 'km']];
+    for (const key of keys) queryClient.setQueryData(key, {});
+    queryClient.setQueryData(['me', 'order', 'OTHER'], {});
     fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'Dara' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '012345678' } });
     fireEvent.click(screen.getByRole('radio', { name: /Pick up in store/ }));
@@ -133,6 +136,8 @@ describe('checkout', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+    for (const key of keys) expect(queryClient.getQueryState(key)?.isInvalidated, String(key)).toBe(true);
+    expect(queryClient.getQueryState(['me', 'order', 'OTHER'])?.isInvalidated).toBe(false);
     expect(orders[0]!.body).toMatchObject({ fulfillment: 'pickup', pickupBranchId: 'sensok', paymentMethod: 'cash_on_pickup' });
     expect(orders[0]!.body.address).toBeUndefined();
   });
@@ -359,8 +364,11 @@ it('recovers the committed guest order after refresh even with an empty bag', as
       return HttpResponse.json({ status: 'placed', number: 'SC-260001', orderAccessToken: 'recovered' });
     }),
   );
-  const { router } = renderRoutes(routes, '/checkout');
+  const { router, queryClient } = renderRoutes(routes, '/checkout', { staleTime: 30_000 });
+  const keys = [['me', 'orders', 1], ['me', 'credit'], ['cart', 'km'], ['checkout', 'quote', 'km', {}]];
+  for (const key of keys) queryClient.setQueryData(key, {});
   await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+  for (const key of keys) expect(queryClient.getQueryState(key)?.isInvalidated, String(key)).toBe(true);
   expect(orders).toHaveLength(0);
   expect(sessionStorage.getItem('sc.pendingCheckout')).toBeNull();
   expect(JSON.parse(sessionStorage.getItem('sc.order.SC-260001')!).token).toBe('recovered');
@@ -405,4 +413,30 @@ it('shows Khmer pickup names and opening hours while keeping the quoted branch I
   expect(screen.getByRole('radio', { name: 'Sonthormuk Flagship' })).toBeEnabled();
   fireEvent.click(store);
   await waitFor(() => expect(quotes.at(-1)).toMatchObject({ fulfillment: 'pickup', pickupBranchId: 'sensok' }));
+});
+
+it('shows a fully credited order immediately after visiting an already cached empty history', async () => {
+  const placed = order({ status: 'confirmed', paymentStatus: 'paid' });
+  const summary = {
+    number: placed.number, status: 'confirmed', paymentStatus: 'paid', fulfillment: 'delivery', totalCents: 0,
+    itemCount: 1, firstItem: { name: 'Product 1', imageUrl: null }, createdAt: '2026-11-20T00:00:00Z',
+  };
+  server.use(
+    http.post(`${API}/v1/auth/session`, () => HttpResponse.json(sessionFor())),
+    http.get(`${API}/v1/me/addresses`, () => HttpResponse.json({ addresses: [ADDRESS] })),
+    http.get(`${API}/v1/me/credit`, () => HttpResponse.json({ balanceCents: 9750, history: [] })),
+    http.post(`${API}/v1/orders`, () => HttpResponse.json({ order: placed, payment: null, paymentError: null }, { status: 201 })),
+    http.get(`${API}/v1/orders/SC-260001`, () => HttpResponse.json({ order: placed, payment: null })),
+    http.get(`${API}/v1/me/orders`, () => HttpResponse.json({ orders: [summary], total: 1, page: 1, pageSize: 20 })),
+  );
+  const { router, queryClient } = renderRoutes(routes, '/checkout', { signedIn: true, staleTime: 30_000 });
+  fireEvent.click(await screen.findByRole('radio', { name: /Phnom Penh rider/ }));
+  queryClient.setQueryData(['me', 'orders', 1], { orders: [], total: 0, page: 1, pageSize: 20 });
+  expect(await screen.findByRole('checkbox', { name: /Use my store credit/ })).toBeChecked();
+  fireEvent.click(screen.getByRole('radio', { name: /^KHQR/ }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /I agree to the terms/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+  await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+  await router.navigate('/account/orders');
+  expect(await screen.findByRole('link', { name: /SC-260001/ })).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { invalidateOrder, orderKey } from './cache';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
@@ -10,17 +11,6 @@ export type Payment = NonNullable<OrderDetail['payment']>;
 export type PaymentStatus = ResponseOf<'/v1/orders/{number}/payment-status', 'get'>;
 export type PayMethod = NonNullable<BodyOf<'/v1/orders/{number}/payments', 'post'>['method']>;
 export type Tracked = ResponseOf<'/v1/orders/track', 'post'>;
-
-export const orderKey = (number: string) => ['order', number] as const;
-
-/** Every cached view of one order: the shop's, the member's, and the member's order list. */
-export function invalidateOrder(qc: ReturnType<typeof useQueryClient>, number: string) {
-  return Promise.all([
-    qc.invalidateQueries({ queryKey: orderKey(number) }),
-    qc.invalidateQueries({ queryKey: ['me', 'order', number] }),
-    qc.invalidateQueries({ queryKey: ['me', 'orders'] }),
-  ]);
-}
 
 /** The token header for a guest's order (members are recognised by their sign-in). */
 function accessHeaders(number: string): Record<string, string> {
@@ -77,7 +67,7 @@ export function useSwitchPayment(number: string) {
         body: { method, ...(access ? { contactPhone: access.phone, orderAccessToken: access.token } : {}) },
       });
     },
-    onSuccess: () => invalidateOrder(qc, number),
+    onSuccess: () => invalidateOrder(qc, number, 'method'),
   });
 }
 
@@ -88,7 +78,7 @@ export function useCancelOrder(number: string) {
       const access = readOrderAccess(number);
       return apiFetch(`/v1/orders/${encodeURIComponent(number)}/cancel`, { method: 'POST', body: access ? { contactPhone: access.phone, orderAccessToken: access.token } : {} });
     },
-    onSuccess: () => invalidateOrder(qc, number),
+    onSuccess: () => invalidateOrder(qc, number, 'settled'),
   });
 }
 

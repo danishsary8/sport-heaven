@@ -1,3 +1,5 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { invalidateOrder } from './cache';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { isApiError } from '../../lib/api';
@@ -45,6 +47,7 @@ export function OrderPage() {
 export function OrderDetailView({ order, refresh, backTo }: { order: OrderView; refresh: () => Promise<boolean>; backTo?: { href: string; label: string } }) {
   const { t, lang } = useI18n();
   const toast = useToast();
+  const qc = useQueryClient();
   const cancel = useCancelOrder(order.number);
   const [asking, setAsking] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -53,8 +56,10 @@ export function OrderDetailView({ order, refresh, backTo }: { order: OrderView; 
     setChecking(true);
     setAsking(false);
     try {
-      if (await refresh()) cancel.reset();
-      else toast.error(t('pay.checkFailed'));
+      if (await refresh()) {
+        cancel.reset();
+        void invalidateOrder(qc, order.number, 'checked');
+      } else toast.error(t('pay.checkFailed'));
     } finally {
       setChecking(false);
     }

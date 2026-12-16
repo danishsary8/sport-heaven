@@ -1,3 +1,4 @@
+import { invalidateOrder } from '../orders/cache';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -45,6 +46,7 @@ const SOON: { id: string; label: DictKey; marks: PaymentMarkKind[] }[] = [
 const NO_ADDRESSES: Address[] = [];
 
 export function CheckoutPage() {
+  const qc = useQueryClient();
   const { t } = useI18n();
   const { status, user } = useAuth();
   const navigate = useNavigate();
@@ -62,11 +64,12 @@ export function CheckoutPage() {
   useEffect(() => {
     if (!pending || !recovered || recovered.status === 'processing' || pendingKey() !== pending) return;
     if (recovered.status === 'placed') {
+      void invalidateOrder(qc, recovered.number, 'placed');
       saveOrderAccess(recovered.number, { token: recovered.orderAccessToken ?? '', phone: '' });
       void navigate('/order/' + recovered.number, { replace: true });
     }
     rememberAttempt(null);
-  }, [recovered, pending, navigate]);
+  }, [recovered, pending, navigate, qc]);
   const cart = useCart();
   if (pending && recovered?.status !== 'missing') {
     if (recovery.isError) return <div role="alert">{t('common.error')} <Button onClick={() => void recovery.refetch()}>{t('common.retry')}</Button></div>;
@@ -232,7 +235,6 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           rememberAttempt(null);
           attempt.current = null;
           saveOrderAccess(res.order.number, { token: res.orderAccessToken ?? '', phone: contact.phone.trim() });
-          void qc.invalidateQueries({ queryKey: ['cart'] });
           const pay = res.order.paymentMethod !== 'cash_on_pickup' && res.order.paymentStatus === 'unpaid';
           void navigate(pay ? `/pay/${res.order.number}` : `/order/${res.order.number}`, { replace: true });
         },
