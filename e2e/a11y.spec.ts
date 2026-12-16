@@ -55,6 +55,11 @@ test('account and admin pages have no serious accessibility problems', async ({ 
   await expect(page.locator('head title')).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Takings by day' }).locator('svg.recharts-surface').first()).toBeVisible();
   found.push(...(await audit(page, 'admin overview')));
+  await page.getByRole('combobox', { name: 'Chart metric' }).selectOption('paidOrders');
+  const trend = page.getByRole('region', { name: 'Paid orders by day' });
+  await trend.getByText('Daily breakdown').click();
+  await expect(trend.getByRole('table').locator('tbody tr')).toHaveCount(14);
+  found.push(...(await audit(page, 'daily sales table')));
 
   expect(found).toEqual([]);
 });

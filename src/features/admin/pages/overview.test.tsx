@@ -71,3 +71,35 @@ describe('admin overview', () => {
     await waitFor(() => expect(asked).toContain('30'));
   });
 });
+
+it('switches daily metrics locally and distinguishes a day without orders from a zero-value sale', async () => {
+  const data = sales(7);
+  data.days[1]!.revenueCents = 0;
+  data.days[2]!.revenueCents = 18001;
+  server.use(http.get(`${API}/v1/admin/overview/sales`, () => {
+    asked.push('sales');
+    return HttpResponse.json(data);
+  }));
+  renderRoutes(routes, '/admin', { signedIn: true });
+  const metric = await screen.findByRole('combobox', { name: 'Chart metric' });
+  fireEvent.change(metric, { target: { value: 'paidOrders' } });
+  expect(screen.getByRole('region', { name: 'Paid orders by day' })).toBeVisible();
+  fireEvent.change(metric, { target: { value: 'average' } });
+  expect(screen.getByRole('region', { name: 'Average order by day' })).toBeVisible();
+  fireEvent.click(screen.getByText('Daily breakdown'));
+  expect(screen.getByRole('row', { name: /1 Nov.*No orders/ })).toBeVisible();
+  expect(screen.getByRole('row', { name: /2 Nov.*1.*\$0.00.*\$0.00/ })).toBeVisible();
+  expect(screen.getByRole('row', { name: /3 Nov.*2.*\$180.01.*\$90.01/ })).toBeVisible();
+  expect(asked).toEqual(['sales']);
+});
+
+it('removes the old period on range change and lets staff retry a failed load', async () => {
+  renderRoutes(routes, '/admin', { signedIn: true });
+  await screen.findByText('Predator Elite FG');
+  server.use(http.get(`${API}/v1/admin/overview/sales`, () => new HttpResponse(null, { status: 503 }), { once: true }));
+  fireEvent.click(screen.getByRole('radio', { name: '30 days' }));
+  expect(screen.queryByText('Predator Elite FG')).toBeNull();
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry sales' }));
+  expect(await screen.findByRole('region', { name: 'Takings by day' })).toBeVisible();
+  expect(asked.at(-1)).toBe('30');
+});
