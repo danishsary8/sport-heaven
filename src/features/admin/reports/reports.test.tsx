@@ -96,3 +96,20 @@ it('separates retained buyers from repeat orders and resets costs when dates cha
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
   expect(await screen.findByLabelText('Other expenses')).toHaveValue('');
 });
+
+it('blocks 367 inclusive days before fetching or exporting and accepts a leap year', async () => {
+  renderRoutes(routes, '/admin/reports', { signedIn: true });
+  await screen.findByRole('region', { name: 'Refund activity' });
+  fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+  const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  set('From', '2024-01-01');
+  set('To', '2025-01-01');
+  expect(screen.getByText(/at most 366 days/)).toBeVisible();
+  for (const name of ['Orders CSV', 'Products CSV']) expect(screen.getByRole('button', { name })).toBeDisabled();
+  set('To', '2024-12-31');
+  await waitFor(() => expect(queries.at(-1)?.get('to')).toBe('2024-12-31'));
+  expect(queries.some((q) => q.get('from') === '2024-01-01' && q.get('to') === '2025-01-01')).toBe(false);
+  expect(screen.getByRole('button', { name: 'Orders CSV' })).toBeEnabled();
+  set('To', '2024-01-01');
+  expect(screen.getByRole('button', { name: 'Products CSV' })).toBeEnabled();
+});
