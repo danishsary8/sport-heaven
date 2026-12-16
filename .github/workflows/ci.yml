@@ -18,12 +18,15 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Test backend revision selection
+        if: runner.os == 'Linux'
+        run: bash scripts/backend-revision.test.sh
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
@@ -59,29 +62,31 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: sport-heaven
-      # The backend lives in its own repository. A private repository needs a read token in BACKEND_REPO_TOKEN.
-      # Use the backend branch with the same name when there is one, otherwise the backend's main.
-      - name: Pick the backend branch
+      - name: Resolve backend revision
         id: backend
         env:
           TOKEN: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
+        shell: bash
         run: |
-          if git ls-remote --exit-code --heads "https://x-access-token:${TOKEN}@github.com/danishsary8/sport-backend.git" "$BRANCH" > /dev/null; then
-            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
-          else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@v4
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          sha=$(bash sport-heaven/scripts/backend-revision.sh https://github.com/danishsary8/sport-backend.git "$BRANCH")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Backend revision: $sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
         with:
           repository: danishsary8/sport-backend
-          ref: ${{ steps.backend.outputs.ref }}
+          ref: ${{ steps.backend.outputs.sha }}
           path: sport-backend
+          persist-credentials: false
           token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci
@@ -102,7 +107,7 @@ jobs:
           CI: 'true'
           BACKEND_DIR: ../sport-backend
           E2E_PICKUP_PILOT_BRANCH_ID: sonthormuk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
