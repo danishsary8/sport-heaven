@@ -1,9 +1,9 @@
 import { AlertTriangle, Banknote, ClipboardList, Clock3, HelpCircle, Package, PackageCheck, Printer, RotateCcw, ShoppingBag, Truck, Warehouse } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { SalesTrend, type Metric } from './SalesTrend';
 import { formatUsd } from '../../../lib/i18n';
-import { Picture, QueryView, Skeleton, cx } from '../../../ui';
+import { Button, Picture, QueryView, Skeleton, cx } from '../../../ui';
 import { useIsAdmin } from '../AdminLayout.helpers';
 import { useAdminQuery } from '../api';
 import type { Overview, Sales } from '../types';
@@ -14,8 +14,9 @@ const RANGES = [7, 14, 30] as const;
 export function OverviewPage() {
   const admin = useIsAdmin();
   const [range, setRange] = useState<(typeof RANGES)[number]>(14);
+  const [metric, setMetric] = useState<Metric>('revenueCents');
   const overview = useAdminQuery<Overview>(['overview'], '/v1/admin/overview', undefined, { refetchInterval: 60_000 });
-  const sales = useAdminQuery<Sales>(['overview', 'sales'], '/v1/admin/overview/sales', { days: range }, { refetchInterval: 5 * 60_000, keepPrevious: true });
+  const sales = useAdminQuery<Sales>(['overview', 'sales'], '/v1/admin/overview/sales', { days: range }, { refetchInterval: 5 * 60_000 });
 
   return (
     <AdminPage title="Overview" description={overview.data?.branch ? `Numbers for your store (${overview.data.branch}).` : 'How the shop is doing, and what needs you now.'}>
@@ -42,18 +43,21 @@ export function OverviewPage() {
         </div>
       </div>
 
+      {sales.isError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-chalk p-4 text-sm">
+          {sales.data ? 'Refresh failed. Showing the last available sales figures.' : 'Sales figures could not be loaded.'}
+          <Button size="sm" variant="secondary" loading={sales.isFetching} onClick={() => void sales.refetch()}>Retry sales</Button>
+        </div>
+      )}
       {sales.data ? (
         <>
-          <section aria-label="Key figures" className={cx('grid grid-cols-1 gap-3 transition-opacity sm:grid-cols-3', sales.isFetching && sales.isPlaceholderData && 'opacity-60')}>
+          <section aria-label="Key figures" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Kpi label="Takings" value={formatUsd(sales.data.totals.revenueCents)} now={sales.data.totals.revenueCents} before={sales.data.previous.revenueCents} icon={<Banknote className="size-4" />} />
             <Kpi label="Paid orders" value={String(sales.data.totals.paidOrders)} now={sales.data.totals.paidOrders} before={sales.data.previous.paidOrders} icon={<ShoppingBag className="size-4" />} />
-            <Kpi label="Average order" value={formatUsd(sales.data.totals.averageOrderCents)} now={sales.data.totals.averageOrderCents} before={sales.data.previous.averageOrderCents} icon={<ClipboardList className="size-4" />} />
+            <Kpi label="Average order" value={sales.data.totals.paidOrders ? formatUsd(sales.data.totals.averageOrderCents) : '—'} now={sales.data.totals.paidOrders ? sales.data.totals.averageOrderCents : null} before={sales.data.previous.averageOrderCents} icon={<ClipboardList className="size-4" />} />
           </section>
           <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
-            <section aria-label="Takings by day" className="rounded-[14px] border border-stone p-4 sm:p-5">
-              <h3 className="text-sm font-semibold text-graphite">Takings by day</h3>
-              <SalesChart days={sales.data.days} />
-            </section>
+            <SalesTrend days={sales.data.days} metric={metric} onMetricChange={setMetric} />
             <div className="flex flex-col gap-4">
               <section aria-labelledby="top-h" className="rounded-[14px] border border-stone p-4 sm:p-5">
                 <h3 id="top-h" className="mb-3 text-sm font-semibold text-graphite">Best sellers</h3>
@@ -98,10 +102,11 @@ export function OverviewPage() {
             </div>
           </div>
         </>
-      ) : sales.isError ? (
-        <p className="rounded-[14px] bg-chalk p-4 text-sm text-graphite">The sales figures did not load. They refresh by themselves every few minutes.</p>
-      ) : (
-        <Skeleton className="h-72 w-full rounded-[14px]" />
+      ) : sales.isError ? null : (
+        <div role="status">
+          <span className="sr-only">Loading sales for the last {range} days</span>
+          <Skeleton className="h-72 w-full rounded-[14px]" />
+        </div>
       )}
 
       {overview.data && (
@@ -138,8 +143,8 @@ function TodayFigure({ label, unit, value }: { label: string; unit: string; valu
 }
 
 /** A figure for the period and how it moved against the period before (green up, red down). */
-function Kpi({ label, value, now, before, icon }: { label: string; value: string; now: number; before: number; icon: ReactNode }) {
-  const change = before > 0 ? Math.round(((now - before) / before) * 100) : null;
+function Kpi({ label, value, now, before, icon }: { label: string; value: string; now: number | null; before: number; icon: ReactNode }) {
+  const change = now !== null && before > 0 ? Math.round(((now - before) / before) * 100) : null;
   const up = change !== null && change > 0;
   const down = change !== null && change < 0;
   return (
@@ -152,37 +157,8 @@ function Kpi({ label, value, now, before, icon }: { label: string; value: string
       </span>
       <span className="tabular font-display text-[34px] font-bold leading-none">{value}</span>
       <span className={cx('text-sm font-semibold', up ? 'text-success' : down ? 'text-vermilion' : 'text-graphite')}>
-        {change === null ? 'No earlier figures' : `${change > 0 ? '+' : ''}${change}% vs previous period`}
+        {now === null ? 'No paid orders' : change === null ? 'No earlier figures' : `${change > 0 ? '+' : ''}${change}% vs previous period`}
       </span>
-    </div>
-  );
-}
-
-const shortDate = (iso: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
-
-function SalesChart({ days }: { days: Sales['days'] }) {
-  const data = days.map((d) => ({ ...d, label: shortDate(d.date), dollars: d.revenueCents / 100 }));
-  return (
-    <div className="mt-3 h-72">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart accessibilityLayer title="Daily takings in US dollars" data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-          <defs>
-            <linearGradient id="takings" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#032EA1" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#032EA1" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid stroke="#EAE7DF" vertical={false} />
-          <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#5A5D57' }} tickLine={false} axisLine={false} minTickGap={16} />
-          <YAxis tick={{ fontSize: 12, fill: '#5A5D57' }} tickLine={false} axisLine={false} width={56} tickFormatter={(v: number) => `$${v >= 1000 ? `${Math.round(v / 100) / 10}k` : v}`} />
-          <Tooltip
-            cursor={{ stroke: '#0E1113', strokeOpacity: 0.15 }}
-            contentStyle={{ borderRadius: 10, border: '1px solid #EAE7DF', fontSize: 13 }}
-            formatter={(v) => [`$${Number(v).toFixed(2)}`, 'Takings']}
-          />
-          <Area type="monotone" dataKey="dollars" stroke="#032EA1" strokeWidth={2.5} fill="url(#takings)" animationDuration={600} />
-        </AreaChart>
-      </ResponsiveContainer>
     </div>
   );
 }
