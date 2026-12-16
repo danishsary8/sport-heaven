@@ -1,5 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
+import { refreshProductSummaries } from '../catalog/cache';
+
 export const orderKey = (number: string) => ['order', number] as const;
 
 type Change = 'placed' | 'settled' | 'method' | 'checked';
@@ -8,7 +10,7 @@ type Change = 'placed' | 'settled' | 'method' | 'checked';
 export function invalidateOrder(qc: QueryClient, number: string, change: Change) {
   // A manual check already refreshed the active detail. Refresh only its other copies.
   const detail = change === 'checked' ? { type: 'inactive' as const } : {};
-  const updates = [
+  const updates: Promise<unknown>[] = [
     qc.invalidateQueries({ queryKey: orderKey(number), ...detail }),
     qc.invalidateQueries({ queryKey: ['me', 'order', number], ...detail }),
     qc.invalidateQueries({ queryKey: ['me', 'orders'] }),
@@ -19,6 +21,7 @@ export function invalidateOrder(qc: QueryClient, number: string, change: Change)
       qc.invalidateQueries({ queryKey: ['me', 'loyalty'] }),
     );
   }
+  if (change === 'placed' || change === 'settled') updates.push(refreshProductSummaries(qc));
   if (change === 'placed') {
     updates.push(
       qc.invalidateQueries({ queryKey: ['cart'] }),
