@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { Button, Field, Select, Sheet, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
-import { post } from '../api';
+import { post, refreshProductSummaries } from '../api';
 import type { AdminProduct } from '../types';
 
 /** The restock endpoint takes at most this many sizes per call; bigger restocks are sent in parts. */
@@ -65,7 +65,7 @@ export function RestockDialog({ open, productIds, onClose, onDone }: { open: boo
         units += r.units;
       }
       toast.success(`Added ${n} to ${done} ${done === 1 ? 'size' : 'sizes'} (${units} units) at ${branchName}`);
-      await Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), qc.invalidateQueries({ queryKey: ['catalog'] })]);
+      await Promise.all([qc.invalidateQueries({ queryKey: ['admin'] }), refreshProductSummaries(qc)]);
       setSizes(null);
       setQty('1');
       setNote('');

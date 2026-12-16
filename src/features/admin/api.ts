@@ -1,6 +1,7 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { apiFetch, type FetchOptions } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
+import { wishlistKey } from '../catalog/product/wishlistSync';
 
 type Query = FetchOptions['query'];
 
@@ -19,6 +20,14 @@ export function useAdminQuery<T>(key: QueryKey, path: string, query?: Query, opt
   });
 }
 
+/** Member wishlists also embed product summaries, including prices and availability. */
+export function refreshProductSummaries(qc: QueryClient) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: ['catalog'] }),
+    qc.invalidateQueries({ queryKey: wishlistKey }),
+  ]);
+}
+
 /**
  * Admin writes: on success, refresh every admin query whose key starts with one of `invalidate`, and mark the
  * shop's catalog data stale so an edit (a new photo, price or name) shows on the next shop page in this tab.
@@ -27,7 +36,13 @@ export function useAdminMutation<V, R = unknown>(send: (v: V) => Promise<R>, inv
   const qc = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: () => Promise.all([...invalidate.map((k) => qc.invalidateQueries({ queryKey: ['admin', ...k] })), qc.invalidateQueries({ queryKey: ['catalog'] })]),
+    onSuccess: () => {
+      const affectsProducts = invalidate.some(([key]) => key === 'product' || key === 'products' || key === 'stock');
+      return Promise.all([
+        ...invalidate.map((key) => qc.invalidateQueries({ queryKey: ['admin', ...key] })),
+        affectsProducts ? refreshProductSummaries(qc) : qc.invalidateQueries({ queryKey: ['catalog'] }),
+      ]);
+    },
   });
 }
 
