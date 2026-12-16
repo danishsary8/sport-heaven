@@ -22,9 +22,9 @@ export async function verifyHuman(token: string | null): Promise<void> {
   } catch (err) {
     if (isApiError(err, 'human_check_unavailable') && err.status === 503) {
       setHumanPass(null);
-      throw new Error('human-check-unavailable');
+      throw new Error('human-check-unavailable', { cause: err });
     }
-    throw new Error('human-check-failed');
+    throw new Error('human-check-failed', { cause: err });
   }
   // An older API answers without a pass; keep any earlier one rather than drop it.
   if (answer.pass) setHumanPass(answer.pass);

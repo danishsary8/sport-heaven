@@ -471,7 +471,7 @@ function RestockBar({ branchId, picked, onDone }: { branchId: string; picked: Ma
           total.units += r.units;
         } catch (e) {
           if (total.sizes === 0) throw e;
-          throw new Error(`${total.sizes} sizes were restocked, then it stopped: ${isApiError(e) ? e.message : 'something went wrong'}. Untick those and try the rest again.`);
+          throw new Error(`${total.sizes} sizes were restocked, then it stopped: ${isApiError(e) ? e.message : 'something went wrong'}. Untick those and try the rest again.`, { cause: e });
         }
       }
       return total;
