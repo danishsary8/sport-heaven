@@ -22,32 +22,34 @@ import {
 import {
   buildConnectionLogsCsv,
   buildConnectionLogsCsvFilename,
+  countLatencyThresholdBreaches,
+  DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
+  evaluateLatencyAlert,
+  formatLatencyMs,
+  getRecentConnectionAttemptLogs,
+  LATENCY_THRESHOLD_PRESETS_MS,
+  MAX_LATENCY_ALERT_THRESHOLD_MS,
+  MIN_LATENCY_ALERT_THRESHOLD_MS,
+  sanitizeLatencyThresholdMs,
+  type HealthCheckSample,
+  type SystemHealthMetricsResponse,
+  type SystemHealthSnapshot,
+} from './health.gen';
+import {
   countCriticalLatencyPoints,
   countEnabledAlertPreferences,
-  countLatencyThresholdBreaches,
   DEFAULT_ANOMALY_STD_MULTIPLIER,
   DEFAULT_CRITICAL_LATENCY_THRESHOLD_MS,
   DEFAULT_HEALTH_ALERT_PREFERENCES,
-  DEFAULT_LATENCY_ALERT_THRESHOLD_MS,
-  evaluateLatencyAlert,
   evaluateSystemHealthAlerts,
-  formatLatencyMs,
-  getRecentConnectionAttemptLogs,
   HEALTH_ALERT_CHANNELS,
-  LATENCY_THRESHOLD_PRESETS_MS,
   MAX_CRITICAL_LATENCY_THRESHOLD_MS,
-  MAX_LATENCY_ALERT_THRESHOLD_MS,
   MIN_CRITICAL_LATENCY_THRESHOLD_MS,
-  MIN_LATENCY_ALERT_THRESHOLD_MS,
   sanitizeCriticalLatencyThresholdMs,
   sanitizeHealthAlertPreferences,
-  sanitizeLatencyThresholdMs,
-  type HealthCheckSample,
   type SystemHealthAlertPreferences,
   type SystemHealthAlertType,
-  type SystemHealthMetricsResponse,
-  type SystemHealthSnapshot,
-} from './types';
+} from './alerts';
 import { DatabaseLatencyChart } from './DatabaseLatencyChart';
 import { HourlyAverageLatencyChart } from './HourlyAverageLatencyChart';
 import { LatencyHistogramChart } from './LatencyHistogramChart';
