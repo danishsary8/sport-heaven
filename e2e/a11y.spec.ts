@@ -63,3 +63,15 @@ test('account and admin pages have no serious accessibility problems', async ({ 
 
   expect(found).toEqual([]);
 });
+
+test('admins can review retention and estimate profit with the live reports API', async ({ page }) => {
+  await signInAs(page, testPhone('011'), 'admin');
+  await nav(page, '/admin/reports');
+  await expect(page.getByRole('region', { name: 'Customer retention' })).toBeVisible();
+  const estimate = page.getByRole('region', { name: 'Profit estimate' });
+  for (const label of ['Cost of goods sold', 'Delivery expenses', 'Other expenses']) {
+    await estimate.getByLabel(label).fill('0');
+  }
+  await expect(estimate.getByRole('status')).toContainText('Estimated profit');
+  expect(await audit(page, 'sales reports')).toEqual([]);
+});

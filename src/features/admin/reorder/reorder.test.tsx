@@ -55,3 +55,22 @@ describe('reorder page', () => {
     expect(within(row).getByRole('link', { name: 'Restock' }).getAttribute('href')).toBe('/admin/stock?q=MERC-42&branch=sonthormuk');
   });
 });
+
+it('totals the selected priority without fetching again', async () => {
+  let requests = 0;
+  server.use(http.get(`${API}/v1/admin/stock/reorder`, () => {
+    requests++;
+    return HttpResponse.json({
+      items: [ITEM, { ...ITEM, variantId: 'v2', size: 'EU 43', available: 2, daysLeft: 7, suggested: 5 }],
+      threshold: 2, days: 30, cover: 30, branch: 'bkk1',
+    });
+  }));
+  renderRoutes(routes, '/admin/reorder', { signedIn: true });
+  expect(await screen.findByText(/16 units suggested/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Up to 7 days left (1)' }));
+  expect(screen.getByText(/5 units suggested/)).toBeVisible();
+  expect(screen.queryByRole('row', { name: 'Mercurial EU 42' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'No recent sales (0)' }));
+  expect(screen.getByText('No sizes match this priority.')).toBeVisible();
+  expect(requests).toBe(1);
+});
