@@ -14,6 +14,7 @@ setupMsw();
 const REPORT: SalesReport = {
   from: '2026-11-01',
   to: '2026-11-30',
+  refundActivity: { approvedReturns: 1, approvedCents: 3000, pendingCents: 1200, recordedCents: 4300, creditCents: 750, unmatchedReturns: 1 },
   totals: { orders: 4, revenueCents: 24000, merchandiseCents: 23000, discountCents: 500, shippingCents: 1500, units: 6, customers: 3, averageOrderCents: 6000, refunds: 1, refundedCents: 3000 },
   days: [
     { date: '2026-11-29', orders: 1, revenueCents: 6000 },
@@ -55,11 +56,21 @@ describe('admin sales reports', () => {
   it('shows totals, breakdowns and best sellers, and refetches on a new range', async () => {
     renderRoutes(routes, '/admin/reports', { signedIn: true });
     expect((await screen.findAllByText('$240.00')).length).toBeGreaterThan(0);
-    expect(screen.getByText('$30.00')).toBeTruthy();
+    const refunds = within(screen.getByRole('region', { name: 'Refund activity' }));
+    for (const amount of ['$30.00', '$12.00', '$43.00', '$7.50']) expect(refunds.getByText(amount)).toBeVisible();
+    expect(refunds.getByText(/1 return needs review/)).toBeVisible();
     const store = screen.getByRole('listitem', { name: 'By store: BKK1' });
     expect(within(store).getByText(/100% · 6 items/)).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Mercurial' }).getAttribute('href')).toBe('/admin/products/p1');
     fireEvent.click(screen.getByRole('button', { name: 'Today' }));
     await waitFor(() => expect(queries.at(-1)?.get('from')).toBe(queries.at(-1)?.get('to')));
   });
+});
+
+it('shows only approval totals when the older API omits the breakdown', async () => {
+  server.use(http.get(`${API}/v1/admin/reports/sales`, () => HttpResponse.json({ ...REPORT, refundActivity: undefined })));
+  renderRoutes(routes, '/admin/reports', { signedIn: true });
+  expect(await screen.findByText('Approved returns')).toBeVisible();
+  expect(screen.getByText('The refund breakdown is unavailable.')).toBeVisible();
+  expect(screen.queryByText('Refunds recorded')).toBeNull();
 });
