@@ -41,3 +41,12 @@ export function presetRange(p: Exclude<Preset, 'custom'>, now = new Date()): { f
       return { from: `${y}-01-01`, to: today };
   }
 }
+
+/** Match the API's inclusive limit using UTC dates so daylight saving cannot change the day count. */
+export function reportRangeError({ from, to }: { from: string; to: string }): string | null {
+  if (!from || !to) return 'Choose both dates';
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+  if (!Number.isInteger(days)) return 'Choose valid dates';
+  if (days < 1) return 'End date must be on or after the start date';
+  return days > 366 ? 'Choose at most 366 days including both dates' : null;
+}

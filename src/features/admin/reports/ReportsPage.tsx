@@ -11,7 +11,7 @@ import { AdminOnly } from '../AdminLayout';
 import { useAdminQuery } from '../api';
 import { AdminPage } from '../ui';
 import { methodName } from '../ui.helpers';
-import { presetRange, PRESETS, type Preset } from './ReportsPage.helpers';
+import { reportRangeError, presetRange, PRESETS, type Preset } from './ReportsPage.helpers';
 
 /** Sales over any date range: totals, a daily chart, breakdowns, best sellers and CSV downloads. */
 
@@ -69,7 +69,8 @@ function ReportsBody() {
   const [branch, setBranch] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
   const range = preset === 'custom' ? custom : presetRange(preset);
-  const valid = Boolean(range.from && range.to && range.from <= range.to);
+  const rangeError = reportRangeError(range);
+  const valid = rangeError === null;
   const query = { ...range, branch: branch || undefined };
   const report = useAdminQuery<SalesReport>(['reports', 'sales'], '/v1/admin/reports/sales', query, { enabled: valid });
 
@@ -122,7 +123,7 @@ function ReportsBody() {
         {preset === 'custom' && (
           <>
             <Field label="From" type="date" value={custom.from} max={custom.to} onChange={(e) => setCustom({ ...custom, from: e.target.value })} />
-            <Field label="To" type="date" value={custom.to} min={custom.from} onChange={(e) => setCustom({ ...custom, to: e.target.value })} error={valid ? null : 'Must be after the start'} />
+            <Field label="To" type="date" value={custom.to} min={custom.from} onChange={(e) => setCustom({ ...custom, to: e.target.value })} error={rangeError} />
           </>
         )}
         <Select label="Store" value={branch} onChange={(e) => setBranch(e.target.value)}>
