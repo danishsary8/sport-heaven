@@ -79,7 +79,7 @@ The API lives in a separate repository, **[sport-backend](https://github.com/dan
 
 ## Getting started
 
-You need Node 22 and a running [sport-backend](https://github.com/danishsary8/sport-backend) (it listens on port 3000 by default).
+You need Node 22.13+ or Node 24 and a running [sport-backend](https://github.com/danishsary8/sport-backend) (it listens on port 3000 by default).
 
 ```bash
 npm ci

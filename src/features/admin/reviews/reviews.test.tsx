@@ -60,7 +60,7 @@ describe('admin reviews', () => {
     handled = true;
     fireEvent.click(within(row).getByRole('button', { name: 'Publish review by Sok Dara' }));
     expect(await screen.findByRole('listitem', { name: /Chan Vanna/ })).toBeTruthy();
-    expect(pages.at(-1)).toBe('1');
+    await waitFor(() => expect(pages.at(-1)).toBe('1'));
     expect(screen.queryByText('All caught up')).toBeNull();
   });
 });
