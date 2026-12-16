@@ -74,3 +74,38 @@ it('totals the selected priority without fetching again', async () => {
   expect(screen.getByText('No sizes match this priority.')).toBeVisible();
   expect(requests).toBe(1);
 });
+
+it('uses totals across pages and resets paging when the priority or cover changes', async () => {
+  server.use(http.get(`${API}/v1/admin/stock/reorder`, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    queries.push(params);
+    const idle = params.get('priority') === 'idle';
+    const page = Number(params.get('page'));
+    return HttpResponse.json({
+      items: [{ ...ITEM, name: `Page ${page} product`, sold: idle ? 0 : 9 }],
+      threshold: 2, days: 30, cover: 30, branch: 'bkk1', pageSize: 50,
+      counts: { all: 1200, out: 101, idle: 60, soon: 10 },
+      total: idle ? 60 : 1200, suggestedUnits: idle ? 180 : 3600,
+    });
+  }));
+  renderRoutes(routes, '/admin/reorder', { signedIn: true });
+  expect(await screen.findByText('Page 1 of 24')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(await screen.findByText('Page 2 product')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'No recent sales (60)' }));
+  expect(await screen.findByText('180 units suggested across 60 matching sizes')).toBeVisible();
+  expect(screen.getByText('Page 1 of 2')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Order enough for'), { target: { value: '60' } });
+  expect(await screen.findByText('Page 1 of 24')).toBeVisible();
+  expect(queries.at(-1)?.get('priority')).toBe('all');
+});
+
+it('does not offer unavailable pages when the previous API returns a single list', async () => {
+  const items = Array.from({ length: 51 }, (_, index) => ({ ...ITEM, variantId: String(index), size: String(index) }));
+  server.use(http.get(`${API}/v1/admin/stock/reorder`, () => HttpResponse.json({
+    items, threshold: 2, days: 30, cover: 30, branch: 'bkk1',
+  })));
+  renderRoutes(routes, '/admin/reorder', { signedIn: true });
+  expect(await screen.findByText('561 units suggested across 51 matching sizes')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+});

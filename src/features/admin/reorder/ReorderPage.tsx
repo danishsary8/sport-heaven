@@ -13,6 +13,10 @@ import { runsOutThisWeek, urgency, type ReorderItem } from './ReorderPage.helper
 
 interface ReorderData {
   items: ReorderItem[];
+  counts?: Record<Priority, number>;
+  suggestedUnits?: number;
+  total?: number;
+  pageSize?: number;
   threshold: number;
   days: number;
   cover: number;
@@ -30,8 +34,11 @@ export function ReorderPage() {
   const [cover, setCover] = useState('30');
   const [threshold, setThreshold] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const [view, setView] = useState(initialView);
   const query = { branch: branch || undefined, days, cover, threshold: threshold || undefined };
-  const data = useAdminQuery<ReorderData>(['reorder'], '/v1/admin/stock/reorder', query);
+  const data = useAdminQuery<ReorderData>(['reorder'], '/v1/admin/stock/reorder', {
+    ...query, priority: view.request, page: view.page, pageSize: 50,
+  });
 
   const download = async () => {
     setDownloading(true);
@@ -62,7 +69,7 @@ export function ReorderPage() {
     >
       <div className="flex flex-wrap items-end gap-3">
         {admin && (
-          <Select label="Store" value={branch} onChange={(e) => setBranch(e.target.value)}>
+          <Select label="Store" value={branch} onChange={(e) => { setBranch(e.target.value); setView(initialView); }}>
             <option value="">All stores</option>
             {(branches.data?.branches ?? []).map((b) => (
               <option key={b.id} value={b.id}>
@@ -71,55 +78,75 @@ export function ReorderPage() {
             ))}
           </Select>
         )}
-        <Select label="Sales speed from the last" value={days} onChange={(e) => setDays(e.target.value)}>
+        <Select label="Sales speed from the last" value={days} onChange={(e) => { setDays(e.target.value); setView(initialView); }}>
           <option value="14">14 days</option>
           <option value="30">30 days</option>
           <option value="60">60 days</option>
           <option value="90">90 days</option>
         </Select>
-        <Select label="Order enough for" value={cover} onChange={(e) => setCover(e.target.value)}>
+        <Select label="Order enough for" value={cover} onChange={(e) => { setCover(e.target.value); setView(initialView); }}>
           <option value="14">2 weeks</option>
           <option value="30">1 month</option>
           <option value="60">2 months</option>
           <option value="90">3 months</option>
         </Select>
-        <Field label="Low when at or under" type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => setThreshold(e.target.value)} className="w-40" />
+        <Field label="Low when at or under" type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => { setThreshold(e.target.value); setView(initialView); }} className="w-40" />
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="Nothing to reorder" body="Every size is above the low-stock line." />}>
-        {(d) => <Priorities data={d} branch={branch} />}
+      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body="Every size is above the low-stock line." />}>
+        {(d) => <Priorities data={d} branch={branch} view={view} onChange={setView} />}
       </QueryView>
     </AdminPage>
   );
 }
 
 const filters = {
-  'All sizes': () => true,
-  'Sold out': (item: ReorderItem) => item.available === 0,
-  'Up to 7 days left': runsOutThisWeek,
-  'No recent sales': (item: ReorderItem) => item.sold === 0,
+  all: { label: 'All sizes', matches: () => true },
+  out: { label: 'Sold out', matches: (item: ReorderItem) => item.available === 0 },
+  soon: { label: 'Up to 7 days left', matches: runsOutThisWeek },
+  idle: { label: 'No recent sales', matches: (item: ReorderItem) => item.sold === 0 },
 };
+type Priority = keyof typeof filters;
+type View = { filter: Priority; request: Priority; page: number };
+const initialView: View = { filter: 'all', request: 'all', page: 1 };
 
-function Priorities({ data: d, branch }: { data: ReorderData; branch: string }) {
-  const [filter, setFilter] = useState<keyof typeof filters>('All sizes');
-  const visible = d.items.filter(filters[filter]);
+function Priorities({ data: d, branch, view, onChange }: {
+  data: ReorderData;
+  branch: string;
+  view: View;
+  onChange: (view: View) => void;
+}) {
+  // Small lists and older API responses can filter immediately in the browser.
+  const complete = view.request === 'all' && (d.counts?.all ?? d.items.length) === d.items.length;
+  const local = complete || !d.counts;
+  const visible = local ? d.items.filter(filters[view.filter].matches) : d.items;
+  const total = local ? visible.length : d.total ?? visible.length;
+  const units = local ? visible.reduce((sum, item) => sum + item.suggested, 0) : d.suggestedUnits;
+  const pages = local ? 1 : Math.ceil(total / (d.pageSize ?? 50));
   return (
     <>
       <div role="group" aria-label="Restock priorities" className="flex flex-wrap gap-2">
-        {(Object.keys(filters) as Array<keyof typeof filters>).map((label) => (
+        {(Object.keys(filters) as Priority[]).map((key) => (
           <button
             type="button"
-            key={label}
-            aria-pressed={filter === label}
+            key={key}
+            aria-pressed={(local ? view.filter : view.request) === key}
             className="rounded-lg border border-stone px-3 py-2 text-sm font-semibold aria-pressed:bg-obsidian aria-pressed:text-paper"
-            onClick={() => setFilter(label)}
+            onClick={() => onChange({ filter: key, request: complete ? 'all' : key, page: 1 })}
           >
-            {label} ({d.items.filter(filters[label]).length})
+            {filters[key].label} ({d.counts?.[key] ?? d.items.filter(filters[key].matches).length})
           </button>
         ))}
       </div>
       <p role="status" className="text-sm text-graphite">
-        {visible.length ? `${visible.reduce((sum, item) => sum + item.suggested, 0)} units suggested for the sizes shown` : 'No sizes match this priority.'}
+        {total ? `${units} units suggested across ${total} matching size${total === 1 ? '' : 's'}` : 'No sizes match this priority.'}
       </p>
+      {(pages > 1 || view.page > 1) && (
+        <nav aria-label="Reorder pages" className="flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="secondary" disabled={view.page === 1} onClick={() => onChange({ ...view, page: Math.min(view.page - 1, Math.max(1, pages)) })}>Previous</Button>
+          <span className="text-sm tabular">{view.page > pages ? 'This page is now empty' : `Page ${view.page} of ${pages}`}</span>
+          <Button size="sm" variant="secondary" disabled={view.page >= pages} onClick={() => onChange({ ...view, page: view.page + 1 })}>Next</Button>
+        </nav>
+      )}
       {visible.length > 0 && (
         <div className="overflow-x-auto rounded-[8px] border border-stone">
           <table className="w-full min-w-[720px] text-[15px]">
