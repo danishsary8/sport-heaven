@@ -8,7 +8,8 @@ import { formatDate, formatKhr, formatUsd, useI18n } from '../../lib/i18n';
 import { Clock3, CreditCard, Lock, ScanLine } from 'lucide-react';
 import { Button, EmptyState, ErrorState, METHOD_MARKS, PageTitle, PaymentMarks, QueryView, Seo, Skeleton, cx } from '../../ui';
 import { rememberCardReturn } from '../checkout/orderAccess';
-import { invalidateOrder, useOrder, usePaymentStatus, useSwitchPayment, type OrderView, type Payment, type PayMethod } from '../orders/api';
+import { invalidateOrder } from '../orders/cache';
+import { useOrder, usePaymentStatus, useSwitchPayment, type OrderView, type Payment, type PayMethod } from '../orders/api';
 import { PaySkeleton } from '../shell/skeletons';
 
 const METHODS: PayMethod[] = ['aba_khqr', 'card'];
@@ -63,9 +64,14 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
   const reservedUntil = current?.reservedUntil ?? order.reservedUntil;
 
   useEffect(() => {
+    if (paid || (orderStatus !== 'cancelled' && orderStatus !== 'expired')) return;
+    void invalidateOrder(qc, order.number, order.status === orderStatus ? 'checked' : 'settled');
+  }, [paid, order.number, order.status, orderStatus, qc]);
+
+  useEffect(() => {
     if (!paid) return;
     // The order page must not show the cached unpaid order.
-    void invalidateOrder(qc, order.number).then(() => navigate(`/order/${order.number}`, { replace: true }));
+    void invalidateOrder(qc, order.number, 'settled').then(() => navigate(`/order/${order.number}`, { replace: true }));
   }, [paid, navigate, order.number, qc]);
 
   // The bank approved the payment but it needs a staff check (e.g. an amount in riel): never offer to pay again.

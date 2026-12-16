@@ -80,12 +80,14 @@ describe('order page', () => {
 
   it('cancels an unpaid order after asking', async () => {
     saveOrderAccess('SC-260001', { token: 'tok-1', phone: '012345678' });
-    renderRoutes(routes, '/order/SC-260001');
+    const { queryClient } = renderRoutes(routes, '/order/SC-260001', { staleTime: 30_000 });
+    queryClient.setQueryData(['me', 'credit'], { balanceCents: 0 });
     fireEvent.click(await screen.findByRole('button', { name: 'Cancel order' }));
     const dialog = await screen.findByRole('dialog', { name: 'Cancel this order?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, cancel it' }));
     await waitFor(() => expect(cancels).toEqual([{ contactPhone: '012345678', orderAccessToken: 'tok-1' }]));
     expect(await screen.findAllByText('Cancelled')).toBeTruthy();
+    expect(queryClient.getQueryState(['me', 'credit'])?.isInvalidated).toBe(true);
   });
 
   it('asks people without access to find the order by tracking it', async () => {

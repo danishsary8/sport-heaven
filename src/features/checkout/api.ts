@@ -1,3 +1,4 @@
+import { invalidateOrder } from '../orders/cache';
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { ApiError, NETWORK_MESSAGE, apiFetch, type BodyOf, type ResponseOf } from '../../lib/api';
 import { useI18n } from '../../lib/i18n';
@@ -42,7 +43,6 @@ export function usePlaceOrder() {
       }
       return result;
     },
-    // Spending store credit changes the balance shown elsewhere.
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['me', 'credit'] }),
+    onSuccess: ({ order }) => void invalidateOrder(qc, order.number, 'placed'),
   });
 }

@@ -65,11 +65,13 @@ describe('payment page', () => {
   });
 
   it('moves to the confirmation as soon as the payment is approved', async () => {
-    const { router } = renderRoutes(routes, '/pay/SC-260001', { staleTime: 30_000 });
+    const { router, queryClient } = renderRoutes(routes, '/pay/SC-260001', { staleTime: 30_000 });
     await screen.findByRole('img', { name: 'KHQR code for order SC-260001' });
+    queryClient.setQueryData(['me', 'loyalty'], {});
     paid = true;
     await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'), { timeout: 5000 });
     expect(await screen.findByText('Thank you. Your order is confirmed.')).toBeTruthy();
+    expect(queryClient.getQueryState(['me', 'loyalty'])?.isInvalidated).toBe(true);
     expect(statusCalls).toBeGreaterThan(0);
   });
 
@@ -119,8 +121,10 @@ describe('payment page', () => {
       http.get(`${API}/v1/orders/SC-260001`, () => HttpResponse.json({ order: order({ status: 'expired', reservedUntil: null }), payment: null })),
       http.get(`${API}/v1/orders/SC-260001/payment-status`, () => HttpResponse.json({ status: 'expired', paymentStatus: 'unpaid', latestPayment: null, reservedUntil: null })),
     );
-    renderRoutes(routes, '/pay/SC-260001');
+    const { queryClient } = renderRoutes(routes, '/pay/SC-260001');
+    queryClient.setQueryData(['me', 'credit'], { balanceCents: 0 });
     expect(await screen.findByRole('heading', { name: 'The hold on your items ended' })).toBeTruthy();
+    expect(queryClient.getQueryState(['me', 'credit'])?.isInvalidated).toBe(true);
     expect(screen.getByRole('link', { name: 'Return to your bag' })).toHaveAttribute('href', '/bag');
   });
 
