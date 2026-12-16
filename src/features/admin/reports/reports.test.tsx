@@ -74,3 +74,25 @@ it('shows only approval totals when the older API omits the breakdown', async ()
   expect(screen.getByText('The refund breakdown is unavailable.')).toBeVisible();
   expect(screen.queryByText('Refunds recorded')).toBeNull();
 });
+
+it('separates retained buyers from repeat orders and resets costs when dates change', async () => {
+  server.use(http.get(`${API}/v1/admin/reports/sales`, () => HttpResponse.json({
+    ...REPORT,
+    purchasing: { previousCustomers: 4, retainedCustomers: 2, repeatCustomers: 1, repeatRevenueCents: 9010 },
+    adjustments: { creditSpentCents: 500, approvedReturnsCents: 4500 },
+  })));
+  renderRoutes(routes, '/admin/reports', { signedIn: true });
+  const buyers = within(await screen.findByRole('region', { name: 'Customer retention' }));
+  expect(buyers.getByText('50.0%')).toBeVisible();
+  expect(buyers.getByText('$90.10')).toBeVisible();
+  expect(screen.getByText('Net sales $200.00')).toBeVisible();
+  const enter = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  enter('Cost of goods sold', '199.99');
+  enter('Delivery expenses', '0');
+  enter('Other expenses', '2.011');
+  expect(screen.getByText(/Enter all three/)).toBeVisible();
+  enter('Other expenses', '2.01');
+  expect(screen.getByText('Estimated profit -$2.00 · Margin -1.0%')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+  expect(await screen.findByLabelText('Other expenses')).toHaveValue('');
+});

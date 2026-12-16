@@ -1,3 +1,4 @@
+import { ProfitEstimate } from './ProfitEstimate';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -23,6 +24,13 @@ interface Row {
 export interface SalesReport {
   from: string;
   to: string;
+  purchasing?: {
+    previousCustomers: number;
+    retainedCustomers: number;
+    repeatCustomers: number;
+    repeatRevenueCents: number;
+  };
+  adjustments?: { creditSpentCents: number; approvedReturnsCents: number };
   refundActivity?: {
     approvedReturns: number;
     approvedCents: number;
@@ -61,7 +69,7 @@ function ReportsBody() {
   const [branch, setBranch] = useState('');
   const [downloading, setDownloading] = useState<string | null>(null);
   const range = preset === 'custom' ? custom : presetRange(preset);
-  const valid = range.from <= range.to;
+  const valid = Boolean(range.from && range.to && range.from <= range.to);
   const query = { ...range, branch: branch || undefined };
   const report = useAdminQuery<SalesReport>(['reports', 'sales'], '/v1/admin/reports/sales', query, { enabled: valid });
 
@@ -129,7 +137,7 @@ function ReportsBody() {
 
       {valid && (
         <QueryView query={report} skeleton={<Skeleton className="h-[520px] w-full" />}>
-          {(r) => <Report r={r} />}
+          {(r) => <Report key={`${branch}:${range.from}:${range.to}`} r={r} />}
         </QueryView>
       )}
     </AdminPage>
@@ -143,6 +151,25 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
       <p className="mt-1 font-display text-3xl font-bold leading-none tabular [overflow-wrap:anywhere]">{value}</p>
       {sub && <p className="mt-1.5 text-xs text-graphite">{sub}</p>}
     </div>
+  );
+}
+
+function Purchasing({ stats }: { stats: NonNullable<SalesReport['purchasing']> }) {
+  const { previousCustomers, retainedCustomers, repeatCustomers, repeatRevenueCents } = stats;
+  return (
+    <section aria-label="Customer retention">
+      <h2 className="font-semibold">Customer retention</h2>
+      <p className="mt-1 text-sm text-graphite">
+        Compared with the preceding period of the same length. We match members by account and guests by phone.
+        A guest who signs in later may count twice.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        <Tile label="Retention" value={previousCustomers ? `${(100 * retainedCustomers / previousCustomers).toFixed(1)}%` : '—'}
+          sub={previousCustomers ? `${retainedCustomers} of ${previousCustomers} previous buyers returned` : 'No buyers in the previous period'} />
+        <Tile label="Repeat buyers" value={String(repeatCustomers)} sub="At least two paid orders this period" />
+        <Tile label="Repeat buyer takings" value={formatUsd(repeatRevenueCents)} sub="All their orders this period" />
+      </div>
+    </section>
   );
 }
 
@@ -179,6 +206,9 @@ function Report({ r }: { r: SalesReport }) {
           </p>
         )}
       </section>
+
+      {r.purchasing && <Purchasing stats={r.purchasing} />}
+      {r.adjustments && <ProfitEstimate takings={t.revenueCents} adjustments={r.adjustments} />}
 
       {r.days.length > 1 && (
         <section className="rounded-[10px] border border-stone p-4">
