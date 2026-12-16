@@ -23,6 +23,14 @@ interface Row {
 export interface SalesReport {
   from: string;
   to: string;
+  refundActivity?: {
+    approvedReturns: number;
+    approvedCents: number;
+    pendingCents: number;
+    recordedCents: number;
+    creditCents: number;
+    unmatchedReturns: number;
+  };
   totals: { orders: number; revenueCents: number; merchandiseCents: number; discountCents: number; shippingCents: number; units: number; customers: number; averageOrderCents: number; refunds: number; refundedCents: number };
   days: { date: string; orders: number; revenueCents: number }[];
   byBranch: { id: string; name: string; units: number; revenueCents: number }[];
@@ -55,7 +63,7 @@ function ReportsBody() {
   const range = preset === 'custom' ? custom : presetRange(preset);
   const valid = range.from <= range.to;
   const query = { ...range, branch: branch || undefined };
-  const report = useAdminQuery<SalesReport>(['reports', 'sales'], '/v1/admin/reports/sales', query, { enabled: valid, keepPrevious: true });
+  const report = useAdminQuery<SalesReport>(['reports', 'sales'], '/v1/admin/reports/sales', query, { enabled: valid });
 
   const download = async (type: 'orders' | 'products') => {
     setDownloading(type);
@@ -77,7 +85,7 @@ function ReportsBody() {
   return (
     <AdminPage
       title="Sales reports"
-      description="Paid orders, counted on the day they were paid (Phnom Penh time). Cancelled and expired orders are left out."
+      description="Paid orders, counted on the day they were paid (Phnom Penh time). Takings exclude cancelled and expired orders. Refund activity includes them."
       actions={
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" loading={downloading === 'orders'} disabled={!valid} onClick={() => void download('orders')}>
@@ -132,7 +140,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <div className="rounded-[10px] border border-stone p-4">
       <p className="text-sm font-semibold text-graphite">{label}</p>
-      <p className="mt-1 font-display text-3xl font-bold leading-none tabular">{value}</p>
+      <p className="mt-1 font-display text-3xl font-bold leading-none tabular [overflow-wrap:anywhere]">{value}</p>
       {sub && <p className="mt-1.5 text-xs text-graphite">{sub}</p>}
     </div>
   );
@@ -140,14 +148,37 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
 
 function Report({ r }: { r: SalesReport }) {
   const t = r.totals;
+  const activity = r.refundActivity;
+  const count = activity?.approvedReturns ?? t.refunds;
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-3">
         <Tile label="Takings" value={formatUsd(t.revenueCents)} sub={`${formatUsd(t.discountCents)} discounts · ${formatUsd(t.shippingCents)} delivery`} />
         <Tile label="Paid orders" value={String(t.orders)} sub={`${t.customers} customer${t.customers === 1 ? '' : 's'}`} />
         <Tile label="Average order" value={t.orders ? formatUsd(t.averageOrderCents) : '–'} sub={`${t.units} item${t.units === 1 ? '' : 's'} sold`} />
-        <Tile label="Refunded" value={formatUsd(t.refundedCents)} sub={`${t.refunds} approved return${t.refunds === 1 ? '' : 's'}`} />
       </div>
+
+      <section aria-label="Refund activity">
+        <h2 className="font-semibold">Refund activity</h2>
+        <p className="mt-1 text-sm text-graphite">Each amount uses its own date. A return can appear in more than one total.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <Tile label="Approved returns" value={formatUsd(activity?.approvedCents ?? t.refundedCents)} sub={`${count} return${count === 1 ? '' : 's'} approved in this period, including credit`} />
+          {activity && (
+            <>
+              <Tile label="Pending refunds" value={formatUsd(activity.pendingCents)} sub="Money still owed from this period" />
+              <Tile label="Refunds recorded" value={formatUsd(activity.recordedCents)} sub="Money marked refunded by staff in this period" />
+              <Tile label="Store credit returned" value={formatUsd(activity.creditCents)} sub="Credit posted for returns or restored to an account in this period" />
+            </>
+          )}
+        </div>
+        {!activity && <p className="mt-2 text-sm text-graphite">The refund breakdown is unavailable.</p>}
+        {activity && activity.unmatchedReturns > 0 && (
+          <p className="mt-3 rounded-lg bg-chalk p-3 text-sm" role="status">
+            {activity.unmatchedReturns === 1 ? '1 return needs' : `${activity.unmatchedReturns} returns need`} review.
+            {' '}The payment history is incomplete, so these amounts are excluded from pending and recorded refunds.
+          </p>
+        )}
+      </section>
 
       {r.days.length > 1 && (
         <section className="rounded-[10px] border border-stone p-4">
