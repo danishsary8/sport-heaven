@@ -10,11 +10,19 @@ type Change = 'placed' | 'settled' | 'method' | 'checked';
 export function invalidateOrder(qc: QueryClient, number: string, change: Change) {
   // A manual check already refreshed the active detail. Refresh only its other copies.
   const detail = change === 'checked' ? { type: 'inactive' as const } : {};
+  // A terminal payment poll already has the answer. Keep its cache stale for the
+  // next visit without waiting for a second bank request before navigation.
+  const settled = change === 'settled';
   const updates: Promise<unknown>[] = [
-    qc.invalidateQueries({ queryKey: orderKey(number), ...detail }),
+    qc.invalidateQueries({
+      queryKey: orderKey(number),
+      ...detail,
+      predicate: (query) => !settled || query.queryKey[2] !== 'payment-status',
+    }),
     qc.invalidateQueries({ queryKey: ['me', 'order', number], ...detail }),
     qc.invalidateQueries({ queryKey: ['me', 'orders'] }),
   ];
+  if (settled) updates.push(qc.invalidateQueries({ queryKey: [...orderKey(number), 'payment-status'], refetchType: 'none' }));
   if (change !== 'method') {
     updates.push(
       qc.invalidateQueries({ queryKey: ['me', 'credit'] }),

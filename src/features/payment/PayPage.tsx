@@ -54,7 +54,8 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
   const switchPay = useSwitchPayment(order.number);
   const [choosing, setChoosing] = useState(false);
 
-  const current = status.data;
+  // Disabled queries retain cached data, including earlier unpaid polls.
+  const current = unpaid ? status.data : undefined;
   // Prefer a fresh bank status over the original instructions for the same attempt.
   // Keep a newly issued attempt while a poll still reports an older one.
   const candidates = [current?.latestPayment, switchPay.data?.payment, initialPayment].filter((p): p is Payment => !!p);

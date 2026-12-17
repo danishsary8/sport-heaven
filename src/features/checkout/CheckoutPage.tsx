@@ -1,5 +1,5 @@
 import { invalidateOrder } from '../orders/cache';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CircleAlert, Clock3, Lock, MapPin, Store, Truck, UserRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -95,6 +95,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const qc = useQueryClient();
   const addresses = useAddresses();
   const place = usePlaceOrder();
+  const checkPrevious = useMutation({ mutationFn: (key: string) => recoverOrder(key) });
   // The API hashes the entire body, including its language. Replay it unchanged.
   const attempt = useRef<{ fingerprint: string; key: string; body: OrderBody } | null>(null);
 
@@ -188,7 +189,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
-    if (!q || place.isPending || quotePending || pilotQuotePending || pilotUnavailable) return;
+    if (!q || place.isPending || checkPrevious.isPending || quotePending || pilotQuotePending || pilotUnavailable) return;
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length) {
@@ -221,7 +222,30 @@ function CheckoutForm({ cart }: { cart: Cart }) {
         };
     }
     const fingerprint = JSON.stringify(body);
-    if (attempt.current?.fingerprint !== fingerprint) {
+    if (attempt.current && attempt.current.fingerprint !== fingerprint) {
+      // The earlier request may already have committed. Never send an edited
+      // order under a fresh key until that uncertainty has been resolved.
+      const previous = attempt.current;
+      checkPrevious.mutate(previous.key, {
+        onSuccess: (result) => {
+          if (result.status === 'placed') {
+            saveOrderAccess(result.number, { token: result.orderAccessToken ?? '', phone: previous.body.contact.phone });
+            void invalidateOrder(qc, result.number, 'placed');
+            rememberAttempt(null);
+            void navigate('/order/' + result.number, { replace: true });
+          } else if (result.status === 'missing') {
+            attempt.current = null;
+            rememberAttempt(null);
+            setFormError(t('co.err.reviewEdits'));
+          } else {
+            setFormError(t('co.err.processing'));
+          }
+        },
+        onError: () => setFormError(t('common.error')),
+      });
+      return;
+    }
+    if (!attempt.current) {
       // Freeze the quote with the key so a retry after a lost response always
       // replays the original request, even if the quote refreshed meanwhile.
       const confirmedQuote = { version: q.quoteVersion, creditCents };
@@ -505,8 +529,8 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           {errors.acceptTerms && <p role={formError ? undefined : "alert"} className="-mt-2 text-sm font-medium text-vermilion">{errors.acceptTerms}</p>}
           {pilotUnavailable && pilotBranchId && <p role="status" className="text-sm font-medium text-vermilion">{t('co.pickupStockUnavailable')}</p>}
           {quote.isError && <div role="alert">{t('common.error')} <button type="button" onClick={() => void quote.refetch()}>{t('common.retry')}</button></div>}
-          <Button type="submit" variant="buy" size="lg" block loading={place.isPending} disabled={quotePending || pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
-            {!place.isPending && <Lock className="size-4" aria-hidden />}
+          <Button type="submit" variant="buy" size="lg" block loading={place.isPending || checkPrevious.isPending} disabled={quotePending || pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
+            {!place.isPending && !checkPrevious.isPending && <Lock className="size-4" aria-hidden />}
             {t('co.place')}
           </Button>
           <p className="flex items-start gap-2 text-sm text-graphite">

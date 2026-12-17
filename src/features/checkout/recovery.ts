@@ -27,7 +27,7 @@ export function rememberAttempt(key: string | null): void {
   }
 }
 
-export function recoverOrder(key: string, signal: AbortSignal) {
+export function recoverOrder(key: string, signal?: AbortSignal) {
   return apiFetch<ResponseOf<'/v1/checkout/recover', 'post'>>('/v1/checkout/recover', {
     method: 'POST', headers: { 'idempotency-key': key }, signal,
   });
