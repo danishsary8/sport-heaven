@@ -44,6 +44,24 @@ beforeEach(() => {
 });
 
 describe('admin promotions, delivery and settings', () => {
+  it('shows segment counts and creates a restricted code without changing public defaults', async () => {
+    server.use(http.get(`${API}/v1/admin/promotions`, () => HttpResponse.json({
+      promotions: [{ ...PROMO, scope: { tier: 'gold' } }], segments: [{ tier: 'gold', members: 12 }],
+    })));
+    renderRoutes(routes, '/admin/promotions', { signedIn: true });
+    expect(await screen.findByText('GOLD only')).toBeVisible();
+    const audience = screen.getByLabelText('Audience');
+    expect(audience).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'Gold · 12 verified' })).toBeTruthy();
+    fireEvent.change(audience, { target: { value: 'gold' } });
+    fireEvent.change(screen.getByLabelText('Code'), { target: { value: 'gold15' } });
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Gold discount' } });
+    fireEvent.change(screen.getByLabelText('Percent off'), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create code' }));
+    await waitFor(() => expect(calls[0]).toMatchObject({ method: 'POST', body: { code: 'GOLD15', scope: { tier: 'gold' } } }));
+    await waitFor(() => expect(audience).toHaveValue(''));
+  });
+
   it('switches a promo code off and creates a new one', async () => {
     renderRoutes(routes, '/admin/promotions', { signedIn: true });
     const row = await screen.findByRole('listitem', { name: /CASTLE10/ });

@@ -32,7 +32,8 @@ export function PromotionsPage() {
 
 function PromotionsPageBody() {
   const toast = useToast();
-  const list = useAdminQuery<{ promotions: Promotion[] }>(['promotions'], '/v1/admin/promotions');
+  const [tier, setTier] = useState('');
+  const list = useAdminQuery<{ promotions: Promotion[]; segments?: { tier: string; members: number }[] }>(['promotions'], '/v1/admin/promotions');
   const toggle = useAdminMutation(({ id, active }: { id: string; active: boolean }) => patch(`/v1/admin/promotions/${id}`, { active }), [['promotions']]);
   const create = useAdminMutation((body: unknown) => post('/v1/admin/promotions', body), [['promotions']]);
   const [f, setF] = useState({ code: '', name: '', type: 'percent' as Promotion['type'], value: '', min: '' });
@@ -56,8 +57,8 @@ function PromotionsPageBody() {
     if (min === null) return setError('Enter the minimum spend like 50, or leave it empty.');
     setError(null);
     create.mutate(
-      { code, name: f.name.trim(), type: f.type, value, minSubtotalCents: min, active: true },
-      { onSuccess: () => (toast.success(`Code ${code} created`), setF({ code: '', name: '', type: 'percent', value: '', min: '' })), onError: (er) => setError(errText(er)) },
+      { code, name: f.name.trim(), type: f.type, value, minSubtotalCents: min, active: true, ...(tier ? { scope: { tier } } : {}) },
+      { onSuccess: () => (toast.success(`Code ${code} created`), setTier(''), setF({ code: '', name: '', type: 'percent', value: '', min: '' })), onError: (er) => setError(errText(er)) },
     );
   };
 
@@ -70,6 +71,7 @@ function PromotionsPageBody() {
               {d.promotions.map((p) => (
                 <li key={p.id} aria-label={`${p.code} ${p.name}`} className="flex flex-wrap items-center justify-between gap-3 p-3">
                   <span>
+                    {p.scope?.tier && <span className="mr-2 inline-block rounded bg-cobalt/10 px-2 py-1 text-xs font-semibold text-cobalt">{p.scope.tier.toUpperCase()} only</span>}
                     <span className="font-mono font-semibold">{p.code}</span> <span>{p.name}</span>
                     <span className="block text-sm text-graphite">
                       {p.type === 'percent' ? `${p.value}% off` : p.type === 'fixed' ? `${formatUsd(p.value)} off` : 'Free delivery'}
@@ -90,6 +92,17 @@ function PromotionsPageBody() {
         </QueryView>
         <Card title="New promo code">
           <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {list.data?.segments && (
+              <Select label="Audience" value={tier} onChange={(e) => setTier(e.target.value)}
+                hint={tier ? 'Only verified members in this tier can use the code. Counts are before cart rules and usage limits.' : 'Includes guests. Choose a tier to limit this code.'}>
+                <option value="">Everyone</option>
+                {list.data.segments.map((segment) => (
+                  <option key={segment.tier} value={segment.tier}>
+                    {segment.tier.charAt(0).toUpperCase() + segment.tier.slice(1)} · {segment.members} verified
+                  </option>
+                ))}
+              </Select>
+            )}
             <Field label="Code" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} autoCapitalize="characters" />
             <Field label="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             <Select label="Type" value={f.type} onChange={(e) => setF({ ...f, type: e.target.value as Promotion['type'] })}>
