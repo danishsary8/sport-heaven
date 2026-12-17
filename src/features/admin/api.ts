@@ -1,7 +1,9 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { apiFetch, type FetchOptions } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
-import { wishlistKey } from '../catalog/product/wishlistSync';
+import { refreshProductSummaries } from '../catalog/cache';
+
+export { refreshProductSummaries };
 
 type Query = FetchOptions['query'];
 
@@ -18,14 +20,6 @@ export function useAdminQuery<T>(key: QueryKey, path: string, query?: Query, opt
     // Filters, pages and ranges: keep showing the last answer while the next one loads (no flash).
     placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
   });
-}
-
-/** Member wishlists also embed product summaries, including prices and availability. */
-export function refreshProductSummaries(qc: QueryClient) {
-  return Promise.all([
-    qc.invalidateQueries({ queryKey: ['catalog'] }),
-    qc.invalidateQueries({ queryKey: wishlistKey }),
-  ]);
 }
 
 /**

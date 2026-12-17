@@ -2,9 +2,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../lib/auth';
 import { claimGuest, readSaved, useSavedItems, type SavedItem } from './savedItems';
+import { wishlistKey } from '../cache';
 import { transfer } from './wishlistTransfer';
 
-export const wishlistKey = ['me', 'wishlist'] as const;
 export const SavedContext = createContext<{ saved: SavedItem[]; failed: boolean }>({ saved: [], failed: false });
 export const useSaved = () => useContext(SavedContext);
 

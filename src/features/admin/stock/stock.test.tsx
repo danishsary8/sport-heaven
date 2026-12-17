@@ -71,6 +71,24 @@ describe('stock screen', () => {
     expect(within(row).getByText('To count')).toBeTruthy();
   });
 
+  it('hides the previous store’s stock controls while switching stores', async () => {
+    server.use(...adminBase('admin'));
+    await open();
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    server.use(http.get(`${API}/v1/admin/stock/list`, async () => {
+      await pending;
+      return HttpResponse.json({ ...LIST, branchId: 'sonthormuk' });
+    }));
+    try {
+      fireEvent.change(screen.getByLabelText('Store'), { target: { value: 'sonthormuk' } });
+      expect(screen.queryByRole('button', { name: 'Sell EU 41' })).toBeNull();
+    } finally {
+      release();
+    }
+    await screen.findByRole('button', { name: 'Sell EU 41' });
+  });
+
   it('searches as you type and filters to what needs attention', async () => {
     await open();
     fireEvent.change(screen.getByLabelText('Scan or search'), { target: { value: 'pred' } });
@@ -193,7 +211,7 @@ describe('stock screen', () => {
     await waitFor(() => expect(screen.queryByRole('heading', { name: /Restock \d+ size/ })).toBeNull());
   });
 
-  it('sends a very big restock in parts of 500 sizes', async () => {
+  it.each([false, true])('restocks in parts of 500 without repeating confirmed sizes (retry %s)', async (retry) => {
     const all = Array.from({ length: 520 }, (_, i) => ({ ...LIST.products[0]!, id: `p${i}`, name: `Boot ${i}`, variants: [size(`00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, 'EU 40', 3, 0)] }));
     server.use(
       http.get(`${API}/v1/admin/stock/list`, ({ request }) => {
@@ -205,6 +223,7 @@ describe('stock screen', () => {
       http.post(`${API}/v1/admin/stock/restock`, async ({ request }) => {
         const body = (await request.json()) as { lines: unknown[] };
         posts.push({ path: 'restock', body });
+        if (retry && posts.length === 2) return new HttpResponse(null, { status: 503 });
         return HttpResponse.json({ refId: 'R', sizes: body.lines.length, units: body.lines.length * 2 });
       }),
     );
@@ -216,6 +235,13 @@ describe('stock screen', () => {
     fireEvent.change(within(bar).getByLabelText('Add to each'), { target: { value: '2' } });
     fireEvent.click(within(bar).getByRole('button', { name: /^Add/ }));
     await waitFor(() => expect(posts.map((p) => (p.body as { lines: unknown[] }).lines.length)).toEqual([500, 20]));
+    if (retry) {
+      const remaining = await screen.findByRole('region', { name: 'Restock 20 sizes' });
+      fireEvent.click(within(remaining).getByRole('button', { name: /^Add/ }));
+      expect(await screen.findByText('Added 2 to 20 sizes (40 units)')).toBeTruthy();
+      expect(posts[2]).toEqual(posts[1]);
+      return;
+    }
     expect(await screen.findByText('Added 2 to 520 sizes (1040 units)')).toBeTruthy();
   }, 20_000);
 

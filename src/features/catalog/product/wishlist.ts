@@ -5,7 +5,7 @@ import { useI18n } from '../../../lib/i18n';
 import { useToast } from '../../../ui';
 import { readSaved, save, type SavedItem } from './savedItems';
 
-import { wishlistKey } from './wishlistSync';
+import { wishlistKey } from '../cache';
 export { useSaved } from './wishlistSync';
 
 export type Wishlist = ResponseOf<'/v1/me/wishlist', 'get'>;
