@@ -84,6 +84,17 @@ describe('search', () => {
     expect(suggestCalls).toEqual(['mes']);
   });
 
+  it('skips overlong suggestions while preserving all 100 characters for full search', async () => {
+    const { router } = renderRoutes(routes, '/search');
+    const box = await screen.findByRole('searchbox');
+    const value = 'a'.repeat(100);
+    fireEvent.change(box, { target: { value } });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+    expect(suggestCalls).toEqual([]);
+    fireEvent.submit(box.closest('form')!);
+    await waitFor(() => expect(router.state.location.search).toBe('?q=' + value));
+  });
+
   it('submits to the results page', async () => {
     const { router } = renderRoutes(routes, '/');
     fireEvent.click(await screen.findByRole('button', { name: 'Search' }));

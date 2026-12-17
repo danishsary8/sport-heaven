@@ -71,8 +71,10 @@ export function SearchBody({ onClose, inPage = false }: { onClose(): void; inPag
   const [recent, setRecent] = useState(readRecent);
   const typed = text.trim();
   const q = useDebounced(typed, 150);
-  const suggest = useSuggest(q);
-  const showSuggest = q.length >= 2 && typed.length >= 2;
+  // The suggestions endpoint accepts 60 characters. Full search accepts 100.
+  const longQuery = typed.length > 60;
+  const suggest = useSuggest(longQuery || q.length > 60 ? '' : q);
+  const showSuggest = q.length >= 2 && q.length <= 60 && typed.length >= 2 && !longQuery;
   const data = suggest.data;
   const stale = suggest.isFetching && (suggest.isPlaceholderData || q !== typed);
 
@@ -244,6 +246,10 @@ export function SearchBody({ onClose, inPage = false }: { onClose(): void; inPag
               </section>
             )}
           </div>
+        ) : longQuery ? (
+          <button type="button" className="text-left font-semibold underline" onClick={() => go(typed)}>
+            {t('search.seeAll', { q: typed })}
+          </button>
         ) : !showSuggest ? (
           <div className="flex flex-col gap-4">
             {quick.length > 0 && (
