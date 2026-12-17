@@ -112,10 +112,25 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const errorSummary = useRef<HTMLParagraphElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+
+  // Wait for React to commit the error and its description before moving focus.
+  useEffect(() => {
+    const field = pendingFocus.current;
+    if (field === null) return;
+    pendingFocus.current = null;
+    if (field === 'checkout-error') {
+      errorSummary.current?.focus();
+      return;
+    }
+    const group = Array.from(document.querySelectorAll<HTMLElement>('[data-field]')).find((el) => el.dataset.field === field);
+    const input = document.getElementById(field) ?? group?.querySelector<HTMLElement>('input:enabled');
+    (input ?? errorSummary.current)?.focus();
+  }, [errors, formError]);
+
   const showOrderError = (message: string) => {
+    pendingFocus.current = 'checkout-error';
     setFormError(message);
-    // The submit button can be several screens below the message on mobile.
-    requestAnimationFrame(() => errorSummary.current?.focus());
   };
 
   // The choices below are corrected during render (React's "adjust state when inputs change"), so a
@@ -194,16 +209,6 @@ function CheckoutForm({ cart }: { cart: Cart }) {
     if (key && errors[key]) setErrors((previous) => ({ ...previous, [key]: undefined }));
   };
 
-  const focusFirst = (e: Errors) => {
-    const first = Object.keys(e)[0];
-    if (!first) return;
-    requestAnimationFrame(() => {
-      const group = Array.from(document.querySelectorAll<HTMLElement>('[data-field]')).find((el) => el.dataset.field === first);
-      const input = document.getElementById(first) ?? group?.querySelector<HTMLElement>('input:enabled');
-      (input ?? errorSummary.current)?.focus();
-    });
-  };
-
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     if (!q || place.isPending || checkPrevious.isPending || quotePending || pilotQuotePending || pilotUnavailable) return;
@@ -211,7 +216,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
     setErrors(e);
     if (Object.keys(e).length) {
       setFormError(t('co.err.summary'));
-      focusFirst(e);
+      pendingFocus.current = Object.keys(e)[0] ?? 'checkout-error';
       return;
     }
     setFormError(null);
@@ -292,7 +297,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             void qc.invalidateQueries({ queryKey: ['cart'] });
             void qc.invalidateQueries({ queryKey: ['me', 'credit'] });
             void qc.invalidateQueries({ queryKey: ['checkout', 'quote'] });
-            focusFirst({ acceptTerms: t('co.err.quoteChanged') });
+            pendingFocus.current = 'acceptTerms';
             return;
           }
           if (isApiError(err, 'validation_failed') && Array.isArray(err.details)) {
@@ -300,7 +305,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             for (const d of err.details as { path?: string; message?: string }[]) if (d.path) mapped[d.path] = d.message;
             setErrors(mapped);
             setFormError(t('co.err.summary'));
-            focusFirst(mapped);
+            pendingFocus.current = Object.keys(mapped)[0] ?? 'checkout-error';
             return;
           }
           showOrderError(isApiError(err) ? err.message : t('common.error'));
