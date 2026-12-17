@@ -111,6 +111,12 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const errorSummary = useRef<HTMLParagraphElement>(null);
+  const showOrderError = (message: string) => {
+    setFormError(message);
+    // The submit button can be several screens below the message on mobile.
+    requestAnimationFrame(() => errorSummary.current?.focus());
+  };
 
   // The choices below are corrected during render (React's "adjust state when inputs change"), so a
   // stale choice is never painted. Each correction's condition is false once it has run.
@@ -181,10 +187,21 @@ function CheckoutForm({ cart }: { cart: Cart }) {
     return e;
   };
 
+  const clearFieldError = (event: FormEvent<HTMLFormElement>) => {
+    const input = event.target;
+    if (!(input instanceof HTMLElement)) return;
+    const key = input.closest<HTMLElement>('[data-field]')?.dataset.field ?? input.id;
+    if (key && errors[key]) setErrors((previous) => ({ ...previous, [key]: undefined }));
+  };
+
   const focusFirst = (e: Errors) => {
     const first = Object.keys(e)[0];
     if (!first) return;
-    requestAnimationFrame(() => (document.getElementById(first) ?? document.querySelector<HTMLElement>(`[data-field="${first}"] input`))?.focus());
+    requestAnimationFrame(() => {
+      const group = Array.from(document.querySelectorAll<HTMLElement>('[data-field]')).find((el) => el.dataset.field === first);
+      const input = document.getElementById(first) ?? group?.querySelector<HTMLElement>('input:enabled');
+      (input ?? errorSummary.current)?.focus();
+    });
   };
 
   const submit = (ev: FormEvent) => {
@@ -236,12 +253,12 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           } else if (result.status === 'missing') {
             attempt.current = null;
             rememberAttempt(null);
-            setFormError(t('co.err.reviewEdits'));
+            showOrderError(t('co.err.reviewEdits'));
           } else {
-            setFormError(t('co.err.processing'));
+            showOrderError(t('co.err.processing'));
           }
         },
-        onError: () => setFormError(t('common.error')),
+        onError: () => showOrderError(t('common.error')),
       });
       return;
     }
@@ -286,7 +303,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
             focusFirst(mapped);
             return;
           }
-          setFormError(isApiError(err) ? err.message : t('common.error'));
+          showOrderError(isApiError(err) ? err.message : t('common.error'));
         },
       },
     );
@@ -302,10 +319,10 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const itemCount = summaryLines.reduce((n, l) => n + l.qty, 0);
 
   return (
-    <form onSubmit={submit} noValidate className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
+    <form onSubmit={submit} onChange={clearFieldError} noValidate className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-12">
       <div className="flex min-w-0 flex-col gap-5">
         {formError && (
-          <p role="alert" className="flex items-start gap-2.5 rounded-[12px] bg-vermilion/[0.07] px-4 py-3 font-medium text-vermilion">
+          <p ref={errorSummary} tabIndex={-1} role="alert" className="scroll-mt-28 flex items-start gap-2.5 rounded-[12px] bg-vermilion/[0.07] px-4 py-3 font-medium text-vermilion">
             <CircleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
             {formError}
           </p>
@@ -349,7 +366,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           {fulfillment === 'delivery' ? (
             <div className="mt-6 flex flex-col gap-6">
               {status === 'member' && saved.length > 0 && (
-                <fieldset data-field="addressId">
+                <fieldset data-field="addressId" aria-invalid={errors.addressId ? true : undefined} aria-describedby={errors.addressId ? 'addressId-error' : undefined}>
                   <legend className="mb-2 text-sm font-semibold">{t('co.savedAddresses')}</legend>
                   <div className="flex flex-col gap-2">
                     {saved.map((a) => (
@@ -367,11 +384,12 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                       <span className="font-semibold">{t('co.newAddress')}</span>
                     </Option>
                   </div>
+                  {errors.addressId && <p id="addressId-error" className="mt-1.5 text-sm font-medium text-vermilion">{errors.addressId}</p>}
                 </fieldset>
               )}
               {!useSaved && <AddressFields value={address} onChange={setAddress} errors={errors} />}
 
-              <fieldset data-field="shippingMethodId">
+              <fieldset data-field="shippingMethodId" aria-invalid={errors.shippingMethodId ? true : undefined} aria-describedby={errors.shippingMethodId ? 'shippingMethodId-error' : undefined}>
                 <legend className="mb-2 text-sm font-semibold">{t('co.deliveryOption')}</legend>
                 {!provinceCode ? (
                   <div className="rounded-[10px] border border-dashed border-[#C9C5BB] px-4 py-3 text-sm text-graphite">
@@ -396,11 +414,11 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                     ))}
                   </div>
                 )}
-                {errors.shippingMethodId && <p className="mt-1.5 text-sm font-medium text-vermilion">{errors.shippingMethodId}</p>}
+                {errors.shippingMethodId && <p id="shippingMethodId-error" className="mt-1.5 text-sm font-medium text-vermilion">{errors.shippingMethodId}</p>}
               </fieldset>
             </div>
           ) : (
-            <fieldset data-field="pickupBranchId" className="mt-6">
+            <fieldset data-field="pickupBranchId" aria-invalid={errors.pickupBranchId ? true : undefined} aria-describedby={errors.pickupBranchId ? 'pickupBranchId-error' : undefined} className="mt-6">
               <legend className="mb-2 text-sm font-semibold">{t('co.pickupStore')}</legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {(q?.pickupBranches ?? []).map((b) => {
@@ -418,13 +436,13 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                   );
                 })}
               </div>
-              {errors.pickupBranchId && <p className="mt-1.5 text-sm font-medium text-vermilion">{errors.pickupBranchId}</p>}
+              {errors.pickupBranchId && <p id="pickupBranchId-error" className="mt-1.5 text-sm font-medium text-vermilion">{errors.pickupBranchId}</p>}
             </fieldset>
           )}
         </Step>
 
         <Step n={3} done={!!paymentMethod} title={t('co.payment')}>
-          <fieldset data-field="paymentMethod">
+          <fieldset data-field="paymentMethod" aria-invalid={errors.paymentMethod ? true : undefined} aria-describedby={errors.paymentMethod ? 'paymentMethod-error' : undefined}>
             <legend className="sr-only">{t('co.payment')}</legend>
             <div className="flex flex-col gap-2">
               {(q?.paymentMethods ?? []).map((m) => (
@@ -465,7 +483,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
                 </div>
               )}
             </div>
-            {errors.paymentMethod && <p className="mt-1.5 text-sm font-medium text-vermilion">{errors.paymentMethod}</p>}
+            {errors.paymentMethod && <p id="paymentMethod-error" className="mt-1.5 text-sm font-medium text-vermilion">{errors.paymentMethod}</p>}
           </fieldset>
         </Step>
 
@@ -515,10 +533,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           )}
           <Totals quote={q} cart={cart} known={fulfillment === 'pickup' || !!shippingMethodId} creditCents={creditCents} />
           <label data-field="acceptTerms" className={cx('flex cursor-pointer items-start gap-3 rounded-[10px] p-3 text-[15px] transition-colors', errors.acceptTerms ? 'bg-vermilion/[0.07]' : 'bg-paper')}>
-            <input id="acceptTerms" type="checkbox" className="mt-0.5 size-5 shrink-0 accent-obsidian" checked={terms} onChange={(e) => {
-              setTerms(e.target.checked);
-              if (e.target.checked) setErrors((prev) => ({ ...prev, acceptTerms: undefined }));
-            }} aria-invalid={errors.acceptTerms ? true : undefined} />
+            <input id="acceptTerms" aria-describedby={errors.acceptTerms ? 'acceptTerms-error' : undefined} type="checkbox" className="mt-0.5 size-5 shrink-0 accent-obsidian" checked={terms} onChange={(e) => setTerms(e.target.checked)} aria-invalid={errors.acceptTerms ? true : undefined} />
             <span>
               {t('co.terms')}{' '}
               <Link to="/help/terms" target="_blank" className="underline underline-offset-4">
@@ -526,7 +541,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
               </Link>
             </span>
           </label>
-          {errors.acceptTerms && <p role={formError ? undefined : "alert"} className="-mt-2 text-sm font-medium text-vermilion">{errors.acceptTerms}</p>}
+          {errors.acceptTerms && <p id="acceptTerms-error" role={formError ? undefined : "alert"} className="-mt-2 text-sm font-medium text-vermilion">{errors.acceptTerms}</p>}
           {pilotUnavailable && pilotBranchId && <p role="status" className="text-sm font-medium text-vermilion">{t('co.pickupStockUnavailable')}</p>}
           {quote.isError && <div role="alert">{t('common.error')} <button type="button" onClick={() => void quote.refetch()}>{t('common.retry')}</button></div>}
           <Button type="submit" variant="buy" size="lg" block loading={place.isPending || checkPrevious.isPending} disabled={quotePending || pilotQuotePending || pilotUnavailable} className="rounded-[10px]">
