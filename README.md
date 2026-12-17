@@ -139,3 +139,11 @@ docs/            hosting guide, screenshots, design notes
 <br/>
 <sub>Made in Phnom Penh 🇰🇭</sub>
 </div>
+
+### Maintaining the stock screen
+
+Under `src/features/admin/stock/`, `StockPage.tsx` owns the selected store, filters, sales and picked sizes. `StockDialogs.tsx` contains counts, transfers and movement history. History uses the shared query view so a failed request offers a retry and only a successful empty response shows “No movements yet.”
+
+`RestockBar.tsx` sends the selected sizes through `stockApi.ts`. Each batch of up to 500 sizes commits independently. On partial success, remove only confirmed sizes and refresh the stock views. Check the remaining quantities before retrying because a lost response can follow a successful write.
+
+Run `npm test -- admin/stock/stock.test` to verify the screen, including multi-batch retries and movement history recovery.
