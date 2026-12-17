@@ -89,9 +89,24 @@ describe('checkout', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Place order' })).toBeEnabled());
     fireEvent.click(await screen.findByRole('button', { name: 'Place order' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check the highlighted fields');
+    await waitFor(() => expect(screen.getByLabelText('Full name')).toHaveFocus());
+    expect(screen.getByRole('group', { name: 'Payment' })).toHaveAccessibleDescription('Choose how to pay.');
     expect(screen.getByText('Enter your name.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Dara' } });
+    expect(screen.queryByText('Enter your name.')).toBeNull();
     expect(screen.getByText('Enter a phone number we can call.')).toBeTruthy();
     expect(orders).toEqual([]);
+  });
+
+  it('focuses the first missing field with a Khmer correction', async () => {
+    renderRoutes(routes, '/checkout', { lang: 'km' });
+    const place = await screen.findByRole('button', { name: 'បញ្ជាទិញ' });
+    await waitFor(() => expect(place).toBeEnabled());
+    fireEvent.click(place);
+    const name = screen.getByLabelText('ឈ្មោះពេញ');
+    await waitFor(() => expect(name).toHaveFocus());
+    expect(name).toHaveAccessibleDescription('សូមបញ្ចូលឈ្មោះពេញរបស់អ្នក។');
+    expect(orders).toHaveLength(0);
   });
 
   it('places a guest delivery order with a fresh idempotency key and goes to payment', async () => {
@@ -192,6 +207,7 @@ describe('checkout', () => {
     const place = screen.getByRole('button', { name: 'Place order' });
     fireEvent.click(place);
     await screen.findByText('Busy');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
     fireEvent.click(place);
     expect(await screen.findByText('Only 1 left in EU 41.')).toBeTruthy();
     fireEvent.click(place);
@@ -432,6 +448,9 @@ it('refreshes a changed quote and requires confirmation before another order', a
   const before = quotes.length;
   fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
   await screen.findByText(/Review the updated total/);
+  const terms = screen.getByRole('checkbox', { name: /I agree to the terms/ });
+  await waitFor(() => expect(terms).toHaveFocus());
+  expect(terms).toHaveAccessibleDescription(/Review the updated total/);
   await waitFor(() => expect(quotes.length).toBeGreaterThan(before));
   expect((document.getElementById('acceptTerms') as HTMLInputElement).checked).toBe(false);
 });

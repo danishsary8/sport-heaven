@@ -28,7 +28,13 @@ test('a guest finds boots, pays with KHQR and tracks the order', async ({ page, 
   await page.getByRole('dialog', { name: 'Your bag' }).getByRole('link', { name: 'Check out' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Checkout' })).toBeVisible();
 
-  await page.getByLabel('Full name').fill('E2E Guest');
+  // On a phone the submit action is far below the first missing field.
+  await page.getByRole('button', { name: 'Place order' }).click();
+  const name = page.getByLabel('Full name');
+  await expect(name).toBeFocused();
+  await expect(name).toHaveAccessibleDescription('Enter your name.');
+  await name.fill('E2E Guest');
+  await expect(name).not.toHaveAttribute('aria-invalid', 'true');
   await page.getByLabel('Phone number').fill(phone);
   await page.getByLabel('Province or city').selectOption({ label: 'Phnom Penh' });
   const district = page.getByLabel('District');
