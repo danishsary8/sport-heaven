@@ -29,7 +29,7 @@ export function invalidateOrder(qc: QueryClient, number: string, change: Change)
       qc.invalidateQueries({ queryKey: ['me', 'loyalty'] }),
     );
   }
-  if (change === 'placed' || change === 'settled') updates.push(refreshProductSummaries(qc));
+  if (change === 'placed' || change === 'settled') updates.push(refreshProductSummaries(qc, 'inventory'));
   if (change === 'placed') {
     updates.push(
       qc.invalidateQueries({ queryKey: ['cart'] }),
