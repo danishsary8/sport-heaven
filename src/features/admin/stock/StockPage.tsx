@@ -3,13 +3,16 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { Button, EmptyState, ErrorState, Field, Picture, Select, Sheet, Skeleton, cx, useToast } from '../../../ui';
+import { Button, EmptyState, ErrorState, Field, Picture, Select, Skeleton, cx, useToast } from '../../../ui';
 import { useBranches, useMenu } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
-import type { Movement, StockList, StockSize, StockView } from '../types';
+import type { StockList, StockSize, StockView } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
 import { useStepBack } from '../useStepBack';
-import { dateTime, human } from '../ui.helpers';
+import { human } from '../ui.helpers';
+import { RestockBar } from './RestockBar';
+import { CountDialog, HistoryDialog, TransferDialog } from './StockDialogs';
+import { stockError, stockUpdates } from './stockApi';
 
 interface SaleLine {
   variant: StockSize;
@@ -451,7 +454,7 @@ export function StockPage() {
                       setSale([]);
                       toast.success('Sale recorded');
                     },
-                    onError: (e) => setSaleError(isApiError(e) ? e.message : 'Something went wrong.'),
+                    onError: (e) => setSaleError(stockError(e)),
                   },
                 );
               }}
@@ -469,266 +472,5 @@ export function StockPage() {
       {dialog?.kind === 'transfer' && <TransferDialog v={dialog.v} branchId={branchId} onClose={() => setDialog(null)} />}
       {dialog?.kind === 'history' && <HistoryDialog v={dialog.v} branchId={branchId} onClose={() => setDialog(null)} />}
     </AdminPage>
-  );
-}
-
-const stockUpdates = [['stock'], ['overview'], ['reorder'], ['products'], ['product']];
-
-/** The restock tray: how many to add to each ticked size, an optional delivery note, and one button. */
-function RestockBar({ branchId, picked, busy, setSaving, onConfirmed, onDone }: {
-  branchId: string;
-  picked: Map<string, string>;
-  busy: boolean;
-  setSaving(value: boolean): void;
-  onConfirmed(ids: string[]): void;
-  onDone(): void;
-}) {
-  const toast = useToast();
-  const [qty, setQty] = useState('1');
-  const [note, setNote] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  // The server takes up to 500 sizes per restock, so a bigger one goes in parts (each part is recorded on its own).
-  const save = useAdminMutation(
-    async (body: { branchId: string; lines: { variantId: string; qty: number }[]; note?: string }) => {
-      const total = { sizes: 0, units: 0 };
-      for (let i = 0; i < body.lines.length; i += 500) {
-        try {
-          const r = await post<{ sizes: number; units: number }>('/v1/admin/stock/restock', { ...body, lines: body.lines.slice(i, i + 500) });
-          total.sizes += r.sizes;
-          total.units += r.units;
-        } catch (e) {
-          if (total.sizes === 0) throw e;
-          // Returning a partial result also refreshes stock for the committed batches.
-          return { ...total, confirmed: body.lines.slice(0, i).map((line) => line.variantId) };
-        }
-      }
-      return { ...total, confirmed: null };
-    },
-    stockUpdates,
-  );
-  const n = Number(qty);
-  const valid = Number.isInteger(n) && n >= 1 && n <= 999;
-  // "Product, EU 40" labels grouped by product: "Product: EU 40, EU 41".
-  const groups = new Map<string, string[]>();
-  for (const label of picked.values()) {
-    const at = label.lastIndexOf(', ');
-    const product = label.slice(0, at);
-    groups.set(product, [...(groups.get(product) ?? []), label.slice(at + 2)]);
-  }
-  const names = [...groups].map(([product, sizes]) => `${product}: ${sizes.join(', ')}`);
-  const step = (d: number) => setQty((s) => String(Math.min(999, Math.max(1, (Number(s) || 0) + d))));
-  return (
-    <section aria-labelledby="restock-h" className="sticky bottom-3 z-20 rounded-[10px] border-2 border-obsidian bg-paper p-4 shadow-[0_18px_40px_-20px_rgb(14_17_19/0.45)]">
-      <h2 id="restock-h" className="font-semibold">
-        Restock {picked.size} {picked.size === 1 ? 'size' : 'sizes'}
-      </h2>
-      <p className="mt-0.5 line-clamp-2 text-sm text-graphite">
-        {names.slice(0, 3).join(' · ')}
-        {names.length > 3 ? ` and ${names.length - 3} more products` : ''}
-      </p>
-      <fieldset disabled={save.isPending} className="mt-3 flex flex-wrap items-end gap-3">
-        <div className="flex items-end gap-1.5">
-          <button type="button" aria-label="One less each" className="grid h-11 w-11 place-items-center rounded-[8px] border border-obsidian hover:bg-stone" onClick={() => step(-1)}>
-            <Minus className="size-4" strokeWidth={2.5} aria-hidden />
-          </button>
-          <Field
-            label="Add to each"
-            inputMode="numeric"
-            value={qty}
-            onChange={(e) => setQty(e.target.value.replace(/\D/g, '').slice(0, 3))}
-            onFocus={(e) => e.target.select()}
-            className="w-24 [&_input]:text-center [&_input]:text-lg [&_input]:font-bold"
-          />
-          <button type="button" aria-label="One more each" className="grid h-11 w-11 place-items-center rounded-[8px] border border-obsidian hover:bg-stone" onClick={() => step(1)}>
-            <Plus className="size-4" strokeWidth={2.5} aria-hidden />
-          </button>
-        </div>
-        <Field label="Note (optional)" placeholder="Supplier, invoice number…" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="min-w-[200px] flex-1" />
-        <Button
-          variant="primary"
-          disabled={!valid || busy}
-          loading={save.isPending}
-          onClick={() => {
-            setError(null);
-            setSaving(true);
-            save.mutate(
-              { branchId, lines: [...picked.keys()].map((variantId) => ({ variantId, qty: n })), ...(note.trim() ? { note: note.trim() } : {}) },
-              {
-                onSuccess: (r) => {
-                  if (r.confirmed) {
-                    onConfirmed(r.confirmed);
-                    setError(`${r.sizes} sizes were restocked and unticked. Check stock before retrying the remaining sizes.`);
-                    return;
-                  }
-                  toast.success(`Added ${n} to ${r.sizes} ${r.sizes === 1 ? 'size' : 'sizes'} (${r.units} units)`);
-                  setNote('');
-                  onDone();
-                },
-                onSettled: () => setSaving(false),
-                onError: (e) => setError(isApiError(e) || e instanceof Error ? e.message : 'Something went wrong.'),
-              },
-            );
-          }}
-        >
-          Add {valid ? n : ''} to each ({valid ? n * picked.size : 0} units)
-        </Button>
-        <Button variant="ghost" disabled={save.isPending || busy} onClick={onDone}>
-          Untick all
-        </Button>
-      </fieldset>
-      {error && <ErrorState message={error} className="mt-3" />}
-    </section>
-  );
-}
-
-const REASONS = ['Shelf count', 'Delivery received', 'Damaged', 'Found', 'Returned to supplier'];
-
-/** Count a size: type (or step to) the number on the shelf. The server writes the difference and clears "to count". */
-function CountDialog({ v, name, branchId, onClose }: { v: StockSize; name: string; branchId: string; onClose(): void }) {
-  const toast = useToast();
-  const [value, setValue] = useState(String(v.onHand));
-  const [reason, setReason] = useState(REASONS[0]!);
-  const [error, setError] = useState<string | null>(null);
-  const save = useAdminMutation((body: unknown) => post<{ delta: number }>('/v1/admin/stock/count', body), stockUpdates);
-  const n = value === '' ? NaN : Number(value);
-  const diff = Number.isInteger(n) ? n - v.onHand : 0;
-  const step = (d: number) => setValue((s) => String(Math.max(0, (Number(s) || 0) + d)));
-  return (
-    <Sheet open onClose={onClose} side="center" title={`Count ${v.size}`}>
-      <p className="text-[15px]">
-        {name}, size {v.size} <span className="font-mono text-xs text-graphite">{v.sku}</span>
-      </p>
-      <p className="mt-1 text-sm text-graphite">
-        The system has {v.onHand} on the shelf{v.reserved ? `, ${v.reserved} of them held for online orders` : ''}.
-      </p>
-      <div className="mt-4 flex items-end gap-2">
-        <button type="button" aria-label="One less" className="grid h-[50px] w-12 shrink-0 place-items-center rounded-[8px] border border-obsidian hover:bg-stone" onClick={() => step(-1)}>
-          <Minus className="size-5" strokeWidth={2.5} aria-hidden />
-        </button>
-        <Field
-          label="On the shelf now"
-          inputMode="numeric"
-          value={value}
-          onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 5))}
-          onFocus={(e) => e.target.select()}
-          className="w-36 [&_input]:text-center [&_input]:text-xl [&_input]:font-bold"
-        />
-        <button type="button" aria-label="One more" className="grid h-[50px] w-12 shrink-0 place-items-center rounded-[8px] border border-obsidian hover:bg-stone" onClick={() => step(1)}>
-          <Plus className="size-5" strokeWidth={2.5} aria-hidden />
-        </button>
-      </div>
-      <p className={cx('mt-2 text-sm font-semibold', diff > 0 ? 'text-success' : diff < 0 ? 'text-vermilion' : 'text-graphite')} aria-live="polite">
-        {diff > 0 ? `${diff} will be added` : diff < 0 ? `${-diff} will be taken off` : 'Same as the system: the size is marked as counted'}
-      </p>
-      <fieldset className="mt-4">
-        <legend className="mb-2 text-sm font-semibold">Why</legend>
-        <div className="flex flex-wrap gap-2">
-          {REASONS.map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === reason}
-              onClick={() => setReason(r)}
-              className={cx('h-9 rounded-full border px-3.5 text-sm font-medium', r === reason ? 'border-obsidian bg-obsidian text-paper' : 'border-[#C9C5BB] hover:border-obsidian')}
-            >
-              {r}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      {error && <ErrorState message={error} className="mt-3" />}
-      <Button
-        className="mt-5"
-        variant="primary"
-        block
-        loading={save.isPending}
-        onClick={() => {
-          if (!Number.isInteger(n)) return setError('Enter how many are on the shelf.');
-          if (n < v.reserved) return setError(`${v.reserved} ${v.reserved === 1 ? 'is' : 'are'} held for online orders, so the count can't be below ${v.reserved}.`);
-          setError(null);
-          save.mutate(
-            { variantId: v.id, branchId, count: n, note: reason },
-            {
-              onSuccess: () => {
-                toast.success(diff === 0 ? `${v.size} counted` : `${v.size} now ${n} on the shelf`);
-                onClose();
-              },
-              onError: (e) => setError(isApiError(e) ? e.message : 'Something went wrong.'),
-            },
-          );
-        }}
-      >
-        Save count
-      </Button>
-    </Sheet>
-  );
-}
-
-function TransferDialog({ v, branchId, onClose }: { v: StockSize; branchId: string; onClose(): void }) {
-  const toast = useToast();
-  const branches = useBranches();
-  const others = (branches.data?.branches ?? []).filter((b) => b.id !== branchId);
-  const [to, setTo] = useState('');
-  const [qty, setQty] = useState('1');
-  const [error, setError] = useState<string | null>(null);
-  const move = useAdminMutation((body: unknown) => post('/v1/admin/stock/transfer', body), stockUpdates);
-  return (
-    <Sheet open onClose={onClose} side="center" title={`Transfer ${v.size}`}>
-      <p className="mb-3 text-sm text-graphite">
-        {v.sku}: {v.available} free to move.
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Select label="To store" value={to} onChange={(e) => setTo(e.target.value)}>
-          <option value="">Choose</option>
-          {others.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.shortName}
-            </option>
-          ))}
-        </Select>
-        <Field label="Quantity" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/\D/g, ''))} />
-      </div>
-      {error && <ErrorState message={error} className="mt-3" />}
-      <Button
-        className="mt-4"
-        variant="primary"
-        loading={move.isPending}
-        onClick={() => {
-          if (!to) return setError('Choose the store.');
-          const n = Number(qty);
-          if (!n) return setError('Enter how many.');
-          if (n > v.available) return setError(`Only ${v.available} free to move.`);
-          move.mutate({ variantId: v.id, from: branchId, to, qty: n }, { onSuccess: () => (toast.success('Transfer recorded'), onClose()), onError: (e) => setError(isApiError(e) ? e.message : 'Something went wrong.') });
-        }}
-      >
-        Transfer
-      </Button>
-    </Sheet>
-  );
-}
-
-function HistoryDialog({ v, branchId, onClose }: { v: StockSize; branchId: string; onClose(): void }) {
-  const moves = useAdminQuery<{ movements: Movement[] }>(['stock', 'movements', v.id], '/v1/admin/stock/movements', { variantId: v.id, branchId, limit: 50 });
-  return (
-    <Sheet open onClose={onClose} side="right" title={`History of ${v.sku}`}>
-      {moves.isPending ? (
-        <Skeleton className="h-40 w-full" />
-      ) : (
-        <ul className="divide-y divide-stone text-[15px]">
-          {(moves.data?.movements ?? []).map((m) => (
-            <li key={m.id} className="flex justify-between gap-3 py-2">
-              <span>
-                {human(m.reason)}
-                {m.refId && <span className="text-graphite"> {m.refId}</span>}
-                {m.note && <span className="block text-sm text-graphite">{m.note}</span>}
-                <span className="block text-sm text-graphite">{dateTime(m.createdAt)}</span>
-              </span>
-              <span className={cx('tabular font-semibold', m.deltaOnHand > 0 ? 'text-success' : m.deltaOnHand < 0 ? 'text-vermilion' : '')}>{m.deltaOnHand > 0 ? `+${m.deltaOnHand}` : m.deltaOnHand}</span>
-            </li>
-          ))}
-          {moves.data?.movements.length === 0 && <li className="py-2 text-graphite">No movements yet.</li>}
-        </ul>
-      )}
-    </Sheet>
   );
 }

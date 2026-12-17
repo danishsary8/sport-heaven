@@ -179,6 +179,18 @@ describe('stock screen', () => {
     await waitFor(() => expect(posts).toEqual([{ path: 'transfer', body: { variantId: '60981c81-5e86-4baf-84e2-cddd1b9083db', from: 'sensok', to: 'sonthormuk', qty: 1 } }]));
   });
 
+  it('offers a retry instead of a blank history when movement loading fails', async () => {
+    const row = await open();
+    server.use(http.get(`${API}/v1/admin/stock/movements`, () =>
+      HttpResponse.json({ error: { code: 'unavailable', message: 'History unavailable' } }, { status: 503 })));
+    fireEvent.click(within(row).getByRole('button', { name: 'History EU 41' }));
+    const dialog = await screen.findByRole('dialog', { name: 'History of PRED-EU41' });
+    const retry = await within(dialog).findByRole('button', { name: /retry|try again/i });
+    server.use(http.get(`${API}/v1/admin/stock/movements`, () => HttpResponse.json({ movements: [] })));
+    fireEvent.click(retry);
+    expect(await within(dialog).findByText('No movements yet.')).toBeTruthy();
+  });
+
   it('shows the movement history of a size', async () => {
     const row = await open();
     fireEvent.click(within(row).getByRole('button', { name: 'History EU 41' }));
