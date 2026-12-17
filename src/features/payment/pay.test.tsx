@@ -64,15 +64,26 @@ describe('payment page', () => {
     expect(tokens[0]).toBe('tok-1');
   });
 
+  it('ignores an old unpaid poll after the order has been confirmed', async () => {
+    paid = true;
+    const { router, queryClient } = renderRoutes(routes, '/pay/SC-260001');
+    queryClient.setQueryData(['order', 'SC-260001', 'payment-status'], {
+      status: 'pending_payment', paymentStatus: 'unpaid', latestPayment: qrPayment(),
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+    expect(statusCalls).toBe(0);
+  });
+
   it('moves to the confirmation as soon as the payment is approved', async () => {
     const { router, queryClient } = renderRoutes(routes, '/pay/SC-260001', { staleTime: 30_000 });
     await screen.findByRole('img', { name: 'KHQR code for order SC-260001' });
     queryClient.setQueryData(['me', 'loyalty'], {});
+    const before = statusCalls;
     paid = true;
     await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'), { timeout: 5000 });
     expect(await screen.findByText('Thank you. Your order is confirmed.')).toBeTruthy();
     expect(queryClient.getQueryState(['me', 'loyalty'])?.isInvalidated).toBe(true);
-    expect(statusCalls).toBeGreaterThan(0);
+    expect(statusCalls).toBe(before + 1);
   });
 
   it('says the payment was received when the bank approved it but staff must check it, and never asks to pay again', async () => {
