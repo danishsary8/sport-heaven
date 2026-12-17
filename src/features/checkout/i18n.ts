@@ -1,4 +1,6 @@
 export const checkoutEn = {
+  'co.err.reviewEdits': 'We found no previous order. Review your changes and place the order again.',
+  'co.err.processing': 'Your previous order is still processing. Wait a moment and try again.',
   'co.recovering': 'Checking your previous order…',
   'co.title': 'Checkout',
   'co.itemCount': '{n} items',

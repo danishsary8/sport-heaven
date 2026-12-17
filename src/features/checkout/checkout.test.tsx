@@ -200,8 +200,13 @@ describe('checkout', () => {
     expect(orders[2]!.key).not.toBe(orders[1]!.key);
   });
 
-  it('uses a new key when the shopper changes the order after a failed attempt', async () => {
+  it('allows a new key for edited details only after the first attempt is confirmed missing', async () => {
+    let processing = true;
     server.use(
+      http.post(`${API}/v1/checkout/recover`, ({ request }) => {
+        expect(request.headers.get('idempotency-key')).toBe(orders[0]!.key);
+        return HttpResponse.json({ status: processing ? 'processing' : 'missing' });
+      }),
       http.post(`${API}/v1/orders`, ({ request }) => {
         orders.push({ body: {}, key: request.headers.get('idempotency-key') });
         return HttpResponse.json({ error: { code: 'internal', message: 'Busy' } }, { status: 503 });
@@ -212,6 +217,13 @@ describe('checkout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     await screen.findByText('Busy');
     fireEvent.change(screen.getByLabelText('Note for the shop (optional)'), { target: { value: 'Call first' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    await screen.findByText(/previous order is still processing/);
+    expect(orders).toHaveLength(1);
+    processing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    await screen.findByText(/We found no previous order/);
+    expect(orders).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
     await waitFor(() => expect(orders.length).toBe(2));
     expect(orders[1]!.key).not.toBe(orders[0]!.key);
@@ -352,6 +364,28 @@ it.each([
   await waitFor(() => expect(orders.length).toBe(2));
   expect(orders[0]!.key).toBeTruthy();
   expect(orders[1]!.key).toBe(orders[0]!.key);
+});
+
+it('checks an uncertain order before submitting edited details under a new key', async () => {
+  server.use(
+    http.post(`${API}/v1/orders`, ({ request }) => {
+      orders.push({ body: {}, key: request.headers.get('idempotency-key') });
+      return HttpResponse.error();
+    }),
+    http.post(`${API}/v1/checkout/recover`, ({ request }) => {
+      expect(request.headers.get('idempotency-key')).toBe(orders[0]!.key);
+      return HttpResponse.json({ status: 'placed', number: 'SC-260001', orderAccessToken: 'recovered' });
+    }),
+  );
+  const { router } = renderRoutes(routes, '/checkout');
+  await fillGuestDelivery();
+  const place = screen.getByRole('button', { name: 'Place order' });
+  fireEvent.click(place);
+  await screen.findByRole('alert');
+  fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Dara Lee' } });
+  fireEvent.click(place);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/order/SC-260001'));
+  expect(orders).toHaveLength(1);
 });
 
 it('recovers the committed guest order after refresh even with an empty bag', async () => {
