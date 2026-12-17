@@ -12,6 +12,7 @@ import { runsOutThisWeek, urgency, type ReorderItem } from './ReorderPage.helper
 /** Sizes running low, fastest to run out first, with a suggested quantity to order. */
 
 interface ReorderData {
+  mode?: 'low' | 'forecast';
   items: ReorderItem[];
   counts?: Record<Priority, number>;
   suggestedUnits?: number;
@@ -30,12 +31,13 @@ export function ReorderPage() {
   const admin = useIsAdmin();
   const branches = useBranches();
   const [branch, setBranch] = useState('');
+  const [forecast, setForecast] = useState(false);
   const [days, setDays] = useState('30');
   const [cover, setCover] = useState('30');
   const [threshold, setThreshold] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [view, setView] = useState(initialView);
-  const query = { branch: branch || undefined, days, cover, threshold: threshold || undefined };
+  const query = { mode: forecast ? 'forecast' : undefined, branch: branch || undefined, days, cover, threshold: threshold || undefined };
   const data = useAdminQuery<ReorderData>(['reorder'], '/v1/admin/stock/reorder', {
     ...query, priority: view.request, page: view.page, pageSize: 50,
   });
@@ -60,14 +62,20 @@ export function ReorderPage() {
   return (
     <AdminPage
       title="Reorder"
-      description={data.data ? `Sizes with ${data.data.threshold} or fewer left to sell${data.data.branch ? ` at ${data.data.branch}` : ' across all stores'}. Suggested amounts cover the next ${data.data.cover} days of sales.` : undefined}
+      description={forecast
+        ? 'Sizes forecast to fall below your reserve, including those above the low-stock line. Demand assumes the recent sales pace continues. Sizes without net sales are excluded.'
+        : data.data ? `Sizes with ${data.data.threshold} or fewer left to sell${data.data.branch ? ` at ${data.data.branch}` : ' across all stores'}. Suggested amounts cover the next ${data.data.cover} days of sales.` : undefined}
       actions={
         <Button size="sm" variant="secondary" loading={downloading} onClick={() => void download()}>
-          <Download aria-hidden className="size-4" /> Download full order list
+          <Download aria-hidden className="size-4" /> {forecast ? 'Download forecast' : 'Download full order list'}
         </Button>
       }
     >
       <div className="flex flex-wrap items-end gap-3">
+        <Select label="Planning view" value={forecast ? 'forecast' : 'low'} onChange={(e) => { setForecast(e.target.value === 'forecast'); setView(initialView); }}>
+          <option value="low">Low stock</option>
+          <option value="forecast">Forecast shortages</option>
+        </Select>
         {admin && (
           <Select label="Store" value={branch} onChange={(e) => { setBranch(e.target.value); setView(initialView); }}>
             <option value="">All stores</option>
@@ -90,9 +98,9 @@ export function ReorderPage() {
           <option value="60">2 months</option>
           <option value="90">3 months</option>
         </Select>
-        <Field label="Low when at or under" type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => { setThreshold(e.target.value); setView(initialView); }} className="w-40" />
+        <Field label={forecast ? 'Reserve units per size' : 'Low when at or under'} type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => { setThreshold(e.target.value); setView(initialView); }} className="w-40" />
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body="Every size is above the low-stock line." />}>
+      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body={forecast ? 'No projected shortages for sizes with recent sales.' : 'Every size is above the low-stock line.'} />}>
         {(d) => <Priorities data={d} branch={branch} view={view} onChange={setView} />}
       </QueryView>
     </AdminPage>
@@ -124,8 +132,13 @@ function Priorities({ data: d, branch, view, onChange }: {
   const pages = local ? 1 : Math.ceil(total / (d.pageSize ?? 50));
   return (
     <>
+      {d.mode === 'forecast' && (
+        <p className="rounded-lg bg-chalk px-4 py-3 text-sm text-graphite">
+          Based on {d.days} days of net sales. Order quantities cover {d.cover} days of demand plus {d.threshold} reserve units per size, minus available stock. Stockouts may hide demand.
+        </p>
+      )}
       <div role="group" aria-label="Restock priorities" className="flex flex-wrap gap-2">
-        {(Object.keys(filters) as Priority[]).map((key) => (
+        {(Object.keys(filters) as Priority[]).filter((key) => d.mode !== 'forecast' || key !== 'idle').map((key) => (
           <button
             type="button"
             key={key}
@@ -156,6 +169,7 @@ function Priorities({ data: d, branch, view, onChange }: {
                 <th className="px-3 py-2 font-semibold">Size</th>
                 <th className="px-3 py-2 text-right font-semibold">Left</th>
                 <th className="px-3 py-2 text-right font-semibold">Sold ({d.days}d)</th>
+                {d.mode === 'forecast' && <th className="px-3 py-2 text-right font-semibold">Demand ({d.cover}d)</th>}
                 <th className="px-3 py-2 font-semibold">Status</th>
                 <th className="px-3 py-2 text-right font-semibold">Order</th>
                 <th className="px-3 py-2" />
@@ -176,8 +190,9 @@ function Priorities({ data: d, branch, view, onChange }: {
                     <td className="px-3 py-2">{i.size}</td>
                     <td className={cx('px-3 py-2 text-right font-semibold tabular', i.available === 0 && 'text-vermilion')}>{i.available}</td>
                     <td className="px-3 py-2 text-right tabular">{i.sold}</td>
+                    {d.mode === 'forecast' && <td className="px-3 py-2 text-right font-semibold tabular">{i.demand}</td>}
                     <td className="px-3 py-2">
-                      <Pill tone={u.tone}>{u.label}</Pill>
+                      <Pill tone={u.tone}>{d.mode === 'forecast' && i.available > 0 && u.tone === 'neutral' ? `${i.daysLeft} days left` : u.label}</Pill>
                     </td>
                     <td className="px-3 py-2 text-right font-display text-xl font-bold tabular">{i.suggested}</td>
                     <td className="px-3 py-2 text-right">

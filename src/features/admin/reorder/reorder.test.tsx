@@ -109,3 +109,23 @@ it('does not offer unavailable pages when the previous API returns a single list
   expect(await screen.findByText('561 units suggested across 51 matching sizes')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
 });
+
+it('projects demand for a size above the low line and keeps the forecast horizon', async () => {
+  server.use(http.get(`${API}/v1/admin/stock/reorder`, ({ request }) => {
+    const params = new URL(request.url).searchParams;
+    queries.push(params);
+    const forecast = params.get('mode') === 'forecast';
+    return HttpResponse.json({
+      mode: forecast ? 'forecast' : 'low', threshold: 2, days: 30, cover: Number(params.get('cover')), branch: 'bkk1',
+      items: forecast ? [{ ...ITEM, available: 12, daysLeft: 40, demand: 18, suggested: 8 }] : [],
+    });
+  }));
+  renderRoutes(routes, '/admin/reorder', { signedIn: true });
+  await screen.findByText('Nothing to reorder');
+  fireEvent.change(screen.getByLabelText('Order enough for'), { target: { value: '60' } });
+  fireEvent.change(screen.getByLabelText('Planning view'), { target: { value: 'forecast' } });
+  expect(await screen.findByText('Demand (60d)')).toBeVisible();
+  expect(screen.getByText('40 days left')).toBeVisible();
+  expect(screen.getByText('18')).toBeVisible();
+  expect(queries.at(-1)?.get('mode')).toBe('forecast');
+});
