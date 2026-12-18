@@ -8,6 +8,7 @@ export interface ReorderItem {
   sku: string;
   available: number;
   sold: number;
+  shortage?: number;
   demand?: number;
   perDay: number;
   daysLeft: number | null;
