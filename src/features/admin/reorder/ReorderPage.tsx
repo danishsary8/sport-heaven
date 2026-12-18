@@ -20,6 +20,7 @@ interface ReorderData {
   pageSize?: number;
   threshold: number;
   days: number;
+  lead?: number;
   cover: number;
   branch: string | null;
 }
@@ -33,11 +34,12 @@ export function ReorderPage() {
   const [branch, setBranch] = useState('');
   const [forecast, setForecast] = useState(false);
   const [days, setDays] = useState('30');
+  const [lead, setLead] = useState('0');
   const [cover, setCover] = useState('30');
   const [threshold, setThreshold] = useState('');
   const [downloading, setDownloading] = useState(false);
   const [view, setView] = useState(initialView);
-  const query = { mode: forecast ? 'forecast' : undefined, branch: branch || undefined, days, cover, threshold: threshold || undefined };
+  const query = { mode: forecast ? 'forecast' : undefined, branch: branch || undefined, days, cover, lead: lead === '0' ? undefined : lead, threshold: threshold || undefined };
   const data = useAdminQuery<ReorderData>(['reorder'], '/v1/admin/stock/reorder', {
     ...query, priority: view.request, page: view.page, pageSize: 50,
   });
@@ -64,7 +66,7 @@ export function ReorderPage() {
       title="Reorder"
       description={forecast
         ? 'Sizes forecast to fall below your reserve, including those above the low-stock line. Demand assumes the recent sales pace continues. Sizes without net sales are excluded.'
-        : data.data ? `Sizes with ${data.data.threshold} or fewer left to sell${data.data.branch ? ` at ${data.data.branch}` : ' across all stores'}. Suggested amounts cover the next ${data.data.cover} days of sales.` : undefined}
+        : data.data ? `Sizes with ${data.data.threshold} or fewer left to sell${data.data.branch ? ` at ${data.data.branch}` : ' across all stores'}. Suggested amounts cover the next ${data.data.cover + (data.data.lead ?? 0)} days of sales.` : undefined}
       actions={
         <Button size="sm" variant="secondary" loading={downloading} onClick={() => void download()}>
           <Download aria-hidden className="size-4" /> {forecast ? 'Download forecast' : 'Download full order list'}
@@ -92,6 +94,10 @@ export function ReorderPage() {
           <option value="60">60 days</option>
           <option value="90">90 days</option>
         </Select>
+        <Select label="Supplier lead time" value={lead} onChange={(e) => { setLead(e.target.value); setView(initialView); }}>
+          <option value="0">Same day</option>
+          {[7, 14, 30].map((n) => <option key={n} value={n}>{n} days</option>)}
+        </Select>
         <Select label="Order enough for" value={cover} onChange={(e) => { setCover(e.target.value); setView(initialView); }}>
           <option value="14">2 weeks</option>
           <option value="30">1 month</option>
@@ -100,6 +106,7 @@ export function ReorderPage() {
         </Select>
         <Field label={forecast ? 'Reserve units per size' : 'Low when at or under'} type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => { setThreshold(e.target.value); setView(initialView); }} className="w-40" />
       </div>
+      {Number(lead) > 0 && <p className="text-sm">The order covers {lead} days in transit plus {cover} days after delivery. Shortages before delivery may need an earlier shipment.</p>}
       <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body={forecast ? 'No projected shortages for sizes with recent sales.' : 'Every size is above the low-stock line.'} />}>
         {(d) => <Priorities data={d} branch={branch} view={view} onChange={setView} />}
       </QueryView>
@@ -134,7 +141,7 @@ function Priorities({ data: d, branch, view, onChange }: {
     <>
       {d.mode === 'forecast' && (
         <p className="rounded-lg bg-chalk px-4 py-3 text-sm text-graphite">
-          Based on {d.days} days of net sales. Order quantities cover {d.cover} days of demand plus {d.threshold} reserve units per size, minus available stock. Stockouts may hide demand.
+          Based on {d.days} days of net sales. Order quantities cover {d.cover + (d.lead ?? 0)} days of demand plus {d.threshold} reserve units per size, minus available stock. Stockouts may hide demand.
         </p>
       )}
       <div role="group" aria-label="Restock priorities" className="flex flex-wrap gap-2">
@@ -169,7 +176,7 @@ function Priorities({ data: d, branch, view, onChange }: {
                 <th className="px-3 py-2 font-semibold">Size</th>
                 <th className="px-3 py-2 text-right font-semibold">Left</th>
                 <th className="px-3 py-2 text-right font-semibold">Sold ({d.days}d)</th>
-                {d.mode === 'forecast' && <th className="px-3 py-2 text-right font-semibold">Demand ({d.cover}d)</th>}
+                {d.mode === 'forecast' && <th className="px-3 py-2 text-right font-semibold">Demand ({d.cover + (d.lead ?? 0)}d)</th>}
                 <th className="px-3 py-2 font-semibold">Status</th>
                 <th className="px-3 py-2 text-right font-semibold">Order</th>
                 <th className="px-3 py-2" />
@@ -194,7 +201,10 @@ function Priorities({ data: d, branch, view, onChange }: {
                     <td className="px-3 py-2">
                       <Pill tone={u.tone}>{d.mode === 'forecast' && i.available > 0 && u.tone === 'neutral' ? `${i.daysLeft} days left` : u.label}</Pill>
                     </td>
-                    <td className="px-3 py-2 text-right font-display text-xl font-bold tabular">{i.suggested}</td>
+                    <td className="px-3 py-2 text-right font-display text-xl font-bold tabular">
+                      {i.suggested}
+                      {!!i.shortage && <span className="block text-xs font-semibold">Short {i.shortage} before delivery</span>}
+                    </td>
                     <td className="px-3 py-2 text-right">
                       <Link to={`/admin/stock?q=${encodeURIComponent(i.sku)}${branch ? `&branch=${encodeURIComponent(branch)}` : ''}`} className="whitespace-nowrap text-sm font-semibold underline underline-offset-4">
                         Restock

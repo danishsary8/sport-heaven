@@ -116,7 +116,7 @@ it('projects demand for a size above the low line and keeps the forecast horizon
     queries.push(params);
     const forecast = params.get('mode') === 'forecast';
     return HttpResponse.json({
-      mode: forecast ? 'forecast' : 'low', threshold: 2, days: 30, cover: Number(params.get('cover')), branch: 'bkk1',
+      lead: Number(params.get('lead')), mode: forecast ? 'forecast' : 'low', threshold: 2, days: 30, cover: Number(params.get('cover')), branch: 'bkk1',
       items: forecast ? [{ ...ITEM, available: 12, daysLeft: 40, demand: 18, suggested: 8 }] : [],
     });
   }));
@@ -128,4 +128,7 @@ it('projects demand for a size above the low line and keeps the forecast horizon
   expect(screen.getByText('40 days left')).toBeVisible();
   expect(screen.getByText('18')).toBeVisible();
   expect(queries.at(-1)?.get('mode')).toBe('forecast');
+  fireEvent.change(screen.getByLabelText('Supplier lead time'), { target: { value: '14' } });
+  expect(await screen.findByText('Demand (74d)')).toBeVisible();
+  expect(queries.at(-1)?.get('lead')).toBe('14');
 });

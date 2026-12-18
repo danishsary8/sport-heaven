@@ -7,7 +7,8 @@ import { API_HERO_PHOTO, CAMPAIGN_SLIDES } from './heroSlides';
 import { HERO_FALLBACK, readHero } from './sections';
 import { HomeSectionsSkeleton, HomeSkeleton } from '../../shell/skeletons';
 
-// Loaded after the first screen: only guests see it.
+// Defer secondary content until the first screen is ready.
+const BagReminder = lazy(() => import('../../cart/BagReminder'));
 const SignInNudge = lazy(() => import('../../account/SignInNudge').then((m) => ({ default: m.SignInNudge })));
 const HomeSections = lazy(() => import('./HomeSections').then((m) => ({ default: m.HomeSections })));
 
@@ -27,9 +28,10 @@ export function HomePage() {
           <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
             {/* The hero(es) from the API open the carousel, followed by the campaign slides. */}
             <HeroCarousel slides={heroSlides(data.sections, t)} />
-            {/* Guests only: what an account gives them. */}
+            {/* Returning shoppers and guest sign-in. */}
             <div className={`${CONTAINER} -my-6 w-full empty:hidden lg:-my-10`}>
               <Suspense fallback={null}>
+                <BagReminder />
                 <SignInNudge />
               </Suspense>
             </div>

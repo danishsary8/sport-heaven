@@ -1,4 +1,8 @@
 export const cartEn = {
+  'bag.saved': 'You still have items in your bag',
+  'bag.recheck': 'Check current prices and availability before ordering.',
+  'bag.review': 'Review bag',
+  'bag.hide': 'Dismiss reminder',
   'bag.title': 'Your bag',
   'bag.weAccept': 'We accept',
   'bag.summary': 'Order summary',

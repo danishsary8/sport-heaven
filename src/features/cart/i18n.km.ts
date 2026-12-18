@@ -2,6 +2,10 @@ import type { cartEn } from './i18n';
 
 /** Khmer copy for this feature, loaded only when the shop is shown in Khmer. */
 export const cartKm: Record<keyof typeof cartEn, string> = {
+  'bag.saved': 'អ្នកនៅមានទំនិញក្នុងកន្ត្រក',
+  'bag.recheck': 'មុននឹងបញ្ជាទិញ សូមពិនិត្យតម្លៃ និងមើលថាតើទំនិញនៅមានស្តុកឬអត់។',
+  'bag.review': 'មើលកន្ត្រក',
+  'bag.hide': 'លាក់ការរំលឹកនេះ',
   'bag.title': 'កន្ត្រករបស់អ្នក',
   'bag.weAccept': 'យើងទទួល',
   'bag.summary': 'សរុបការបញ្ជាទិញ',

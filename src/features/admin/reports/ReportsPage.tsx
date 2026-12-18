@@ -24,6 +24,7 @@ interface Row {
 export interface SalesReport {
   from: string;
   to: string;
+  previousPeriod?: { orders: number; revenueCents: number; averageOrderCents: number };
   purchasing?: {
     previousCustomers: number;
     retainedCustomers: number;
@@ -174,8 +175,15 @@ function Purchasing({ stats }: { stats: NonNullable<SalesReport['purchasing']> }
   );
 }
 
+function comparison(current: number, prior: number, money = true) {
+  const change = prior ? ((current - prior) * 100 / prior).toFixed(1) : null;
+  const value = money ? formatUsd(prior) : String(prior);
+  return change === null ? `Previously ${value}` : `${current > prior ? '+' : ''}${change}% · Previously ${value}`;
+}
+
 function Report({ r }: { r: SalesReport }) {
   const t = r.totals;
+  const prior = r.previousPeriod;
   const activity = r.refundActivity;
   const count = activity?.approvedReturns ?? t.refunds;
   return (
@@ -186,6 +194,16 @@ function Report({ r }: { r: SalesReport }) {
         <Tile label="Average order" value={t.orders ? formatUsd(t.averageOrderCents) : '–'} sub={`${t.units} item${t.units === 1 ? '' : 's'} sold`} />
       </div>
 
+      {prior && (
+        <section aria-label="Previous period comparison" className="rounded-xl border p-4">
+          <h2 className="font-semibold">Compared with the preceding {r.days.length} {r.days.length === 1 ? 'day' : 'days'}</h2>
+          <div className="mt-2 grid gap-3 text-sm tabular sm:grid-cols-3">
+            <p>Takings · {comparison(t.revenueCents, prior.revenueCents)}</p>
+            <p>Paid orders · {comparison(t.orders, prior.orders, false)}</p>
+            <p>Average order · {t.orders && prior.orders ? comparison(t.averageOrderCents, prior.averageOrderCents) : '—'}</p>
+          </div>
+        </section>
+      )}
       <section aria-label="Refund activity">
         <h2 className="font-semibold">Refund activity</h2>
         <p className="mt-1 text-sm text-graphite">Each amount uses its own date. A return can appear in more than one total.</p>
@@ -209,7 +227,7 @@ function Report({ r }: { r: SalesReport }) {
       </section>
 
       {r.purchasing && <Purchasing stats={r.purchasing} />}
-      {r.adjustments && <ProfitEstimate takings={t.revenueCents} adjustments={r.adjustments} />}
+      {r.adjustments && <ProfitEstimate orders={t.orders} takings={t.revenueCents} adjustments={r.adjustments} />}
 
       {r.days.length > 1 && (
         <section className="rounded-[10px] border border-stone p-4">
