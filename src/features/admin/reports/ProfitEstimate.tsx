@@ -11,9 +11,9 @@ function cents(input: string) {
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 
-type Props = { takings: number; adjustments: NonNullable<SalesReport['adjustments']> };
+type Props = { orders: number; takings: number; adjustments: NonNullable<SalesReport['adjustments']> };
 
-export function ProfitEstimate({ takings, adjustments }: Props) {
+export function ProfitEstimate({ orders, takings, adjustments }: Props) {
   const [amounts, setAmounts] = useState(() => labels.map(() => ''));
   const costs = amounts.map(cents);
   const { creditSpentCents, approvedReturnsCents } = adjustments;
@@ -42,6 +42,8 @@ export function ProfitEstimate({ takings, adjustments }: Props) {
         {profit === null ? 'Enter all three costs to estimate profit.' :
           `Estimated profit ${formatUsd(profit)} · Margin ${net > 0 ? (100 * profit / net).toFixed(1) + '%' : '—'}`}
       </p>
+      {costs[0] != null && <p>Gross profit {formatUsd(net - costs[0])}</p>}
+      {profit !== null && orders > 0 && <p>Profit per paid order {formatUsd(Math.round(profit / orders))}</p>}
     </section>
   );
 }

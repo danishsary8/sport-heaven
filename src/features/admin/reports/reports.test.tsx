@@ -79,6 +79,7 @@ it('separates retained buyers from repeat orders and resets costs when dates cha
   server.use(http.get(`${API}/v1/admin/reports/sales`, () => HttpResponse.json({
     ...REPORT,
     purchasing: { previousCustomers: 4, retainedCustomers: 2, repeatCustomers: 1, repeatRevenueCents: 9010 },
+    previousPeriod: { orders: 2, revenueCents: 12000, averageOrderCents: 6000 },
     adjustments: { creditSpentCents: 500, approvedReturnsCents: 4500 },
   })));
   renderRoutes(routes, '/admin/reports', { signedIn: true });
@@ -92,6 +93,9 @@ it('separates retained buyers from repeat orders and resets costs when dates cha
   enter('Other expenses', '2.011');
   expect(screen.getByText(/Enter all three/)).toBeVisible();
   enter('Other expenses', '2.01');
+  expect(screen.getByText('Takings · +100.0% · Previously $120.00')).toBeVisible();
+  expect(screen.getByText('Gross profit $0.01')).toBeVisible();
+  expect(screen.getByText('Profit per paid order -$0.50')).toBeVisible();
   expect(screen.getByText('Estimated profit -$2.00 · Margin -1.0%')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Today' }));
   expect(await screen.findByLabelText('Other expenses')).toHaveValue('');
