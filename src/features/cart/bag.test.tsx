@@ -1,3 +1,5 @@
+import { rememberAttempt } from '../checkout/recovery';
+import BagReminder from './BagReminder';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -158,4 +160,37 @@ describe('bag', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Your bag' })).toBeNull());
     expect(router.state.location.pathname).toBe('/c/jerseys');
   });
+});
+
+it('remembers a dismissed reminder only for the same bag change', async () => {
+  const { cart: saved } = cart([cartLine(1)]);
+  const response = { cart: { ...saved, recoverableSince: '2026-01-01T00:00:00.000Z' } };
+  server.use(http.get(`${API}/v1/cart`, () => HttpResponse.json(response)));
+  const show = () => renderRoutes([{ path: '/', element: <BagReminder /> }]);
+  const first = show();
+  expect(await screen.findByRole('link', { name: 'Review bag' })).toHaveAttribute('href', '/bag');
+  fireEvent.click(screen.getByText('Dismiss reminder'));
+  expect(screen.queryByText('Review bag')).toBeNull();
+  first.unmount();
+  const second = show();
+  await waitFor(() => expect(second.queryClient.getQueryState(['cart', 'en'])?.status).toBe('success'));
+  expect(screen.queryByText('Review bag')).toBeNull();
+  second.unmount();
+  response.cart.recoverableSince = '2026-01-02T00:00:00.000Z';
+  show();
+  expect(await screen.findByText('Review bag')).toBeVisible();
+});
+
+it('keeps the bag reminder hidden during checkout recovery', async () => {
+  const { cart: saved } = cart([cartLine(1)]);
+  const response = { cart: { ...saved, recoverableSince: '2026-02-01T00:00:00.000Z' } };
+  server.use(http.get(`${API}/v1/cart`, () => HttpResponse.json(response)));
+  rememberAttempt('pending');
+  try {
+    const { queryClient } = renderRoutes([{ path: '/', element: <BagReminder /> }]);
+    await waitFor(() => expect(queryClient.getQueryData(['cart', 'en'])).toEqual(response));
+    expect(screen.queryByText('Review bag')).toBeNull();
+  } finally {
+    rememberAttempt(null);
+  }
 });

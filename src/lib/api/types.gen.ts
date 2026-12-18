@@ -2052,6 +2052,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2195,6 +2197,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2320,6 +2324,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2439,6 +2445,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2562,6 +2570,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2670,6 +2680,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
@@ -2934,6 +2946,8 @@ export interface paths {
                                     freeDeliveryRemainingCents: number | null;
                                     messages: string[];
                                 };
+                                /** Format: date-time */
+                                recoverableSince?: string;
                                 promoCode: string | null;
                                 checkoutReady: boolean;
                                 deliveryFromCents: number | null;
