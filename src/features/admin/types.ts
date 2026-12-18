@@ -167,7 +167,7 @@ export interface Promotion {
   type: 'percent' | 'fixed' | 'free_shipping';
   value: number;
   minSubtotalCents: number;
-  scope: { categories?: string[]; brands?: string[]; methods?: string[] };
+  scope: { tier?: 'bronze' | 'silver' | 'gold' | 'pro'; categories?: string[]; brands?: string[]; methods?: string[] };
   startsAt: string | null;
   endsAt: string | null;
   maxUses: number | null;
