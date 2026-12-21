@@ -36,6 +36,22 @@ describe('apiFetch', () => {
     ]);
   });
 
+  it('loads public catalog pages independently of Firebase', async () => {
+    token = 'signed-in';
+    server.use(http.get(API + '/v1/catalog/*', ({ request }) =>
+      HttpResponse.json({ auth: request.headers.get('authorization') })));
+    for (const path of ['menu', 'home', 'filters', 'products', 'products/boots']) {
+      expect(await apiFetch('/v1/catalog/' + path)).toEqual({ auth: null });
+    }
+    expect(getToken).not.toHaveBeenCalled();
+  });
+
+  it('retains Retry-After from an HTML rate limit page', async () => {
+    server.use(http.get(API + '/v1/catalog/home', () =>
+      new HttpResponse('Too many requests', { status: 429, headers: { 'Retry-After': '12' } })));
+    await expect(apiFetch('/v1/catalog/home')).rejects.toMatchObject({ status: 429, retryAfterMs: 12000 });
+  });
+
   it('repeats array params, drops undefined and adds lang on request', async () => {
     let url = '';
     server.use(

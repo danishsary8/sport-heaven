@@ -5,7 +5,7 @@ import { useHome, type HomeSection } from '../api';
 import { HeroCarousel, type HeroSlide } from './parts/HeroCarousel';
 import { API_HERO_PHOTO, CAMPAIGN_SLIDES } from './heroSlides';
 import { HERO_FALLBACK, readHero } from './sections';
-import { HomeSectionsSkeleton, HomeSkeleton } from '../../shell/skeletons';
+import { HomeSectionsSkeleton } from '../../shell/skeletons';
 
 // Defer secondary content until the first screen is ready.
 const BagReminder = lazy(() => import('../../cart/BagReminder'));
@@ -19,28 +19,25 @@ export function HomePage() {
   return (
     <>
       <Seo title="Sport Heaven" description={t('home.description')} canonical="/" />
-      <QueryView
-        query={home}
-        skeleton={<HomeSkeleton />}
-      >
-        {(data) => (
-          // -mb-24 cancels the footer's top margin so the stores band meets it.
-          <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
-            {/* The hero(es) from the API open the carousel, followed by the campaign slides. */}
-            <HeroCarousel slides={heroSlides(data.sections, t)} />
-            {/* Returning shoppers and guest sign-in. */}
-            <div className={`${CONTAINER} -my-6 w-full empty:hidden lg:-my-10`}>
-              <Suspense fallback={null}>
-                <BagReminder />
-                <SignInNudge />
+      {/* Campaigns ship with the storefront. Only the live sections need to wait for the API. */}
+      <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
+        <HeroCarousel slides={heroSlides(home.data?.sections ?? [], t)} />
+        <QueryView query={home} skeleton={<HomeSectionsSkeleton />}>
+          {(data) => (
+            <>
+              <div className={`${CONTAINER} -my-6 w-full empty:hidden lg:-my-10`}>
+                <Suspense fallback={null}>
+                  <BagReminder />
+                  <SignInNudge />
+                </Suspense>
+              </div>
+              <Suspense fallback={<HomeSectionsSkeleton />}>
+                <HomeSections sections={data.sections} />
               </Suspense>
-            </div>
-            <Suspense fallback={<HomeSectionsSkeleton />}>
-              <HomeSections sections={data.sections} />
-            </Suspense>
-          </div>
-        )}
-      </QueryView>
+            </>
+          )}
+        </QueryView>
+      </div>
     </>
   );
 }

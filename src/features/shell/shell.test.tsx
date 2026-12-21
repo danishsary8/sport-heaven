@@ -170,6 +170,9 @@ describe('account menu', () => {
     expect(within(panel).getByRole('link', { name: 'Order history' })).toHaveAttribute('href', '/account/orders');
     fireEvent.click(within(panel).getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    // The router publishes its location before React commits the page.
+    // Opening the menu on the departing page races its close-on-navigation handler.
+    await screen.findByRole('region', { name: 'Featured' });
     // Signed out: the same icon now opens the guest welcome.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Your account' }).querySelector('.bg-success')).toBeNull());
     const again = screen.getByRole('button', { name: 'Your account' });

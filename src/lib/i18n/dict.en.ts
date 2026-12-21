@@ -70,7 +70,7 @@ const base = {
   'lang.km': 'ខ្មែរ',
   'cart.count': '{n} items in your bag',
   'common.loading': 'Loading…',
-  'common.stillLoading': 'Still loading. Check your connection or try again.',
+  'common.stillLoading': 'Still loading. This page will update automatically.',
   'common.retry': 'Try again',
   'common.error': 'Something went wrong.',
   'common.errorTitle': "We couldn't load this",

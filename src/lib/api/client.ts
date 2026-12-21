@@ -73,16 +73,24 @@ async function send(url: string, opts: FetchOptions, token: string | null): Prom
   }
 }
 
+function retryAfter(value: string | null): number | undefined {
+  if (!value) return undefined;
+  if (/^\d+$/.test(value)) return Number(value) * 1000;
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? Math.max(0, time - Date.now()) : undefined;
+}
+
 async function toError(res: Response): Promise<ApiError> {
+  const wait = retryAfter(res.headers.get('Retry-After'));
   try {
     const json = (await res.json()) as { error?: { code?: string; message?: string; details?: unknown } };
     if (json?.error?.code) {
-      return new ApiError(json.error.code, res.status, json.error.message ?? NETWORK_MESSAGE, json.error.details);
+      return new ApiError(json.error.code, res.status, json.error.message ?? NETWORK_MESSAGE, json.error.details, wait);
     }
   } catch {
     // not JSON
   }
-  return new ApiError('network', res.status, NETWORK_MESSAGE);
+  return new ApiError('network', res.status, NETWORK_MESSAGE, undefined, wait);
 }
 
 export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promise<T> {
@@ -115,7 +123,11 @@ export async function apiFetch<T>(path: string, opts: FetchOptions = {}): Promis
 
 async function request<T>(path: string, opts: FetchOptions): Promise<T> {
   const url = buildUrl(path, opts.query, opts.withLang ? config.lang() : undefined);
-  const token = await config.getToken();
+  // These GETs are identical for guests and members. A delayed Firebase import
+  // or token refresh must not block browsing. Keep all writes and private reads authenticated.
+  const publicRead = (opts.method ?? 'GET') === 'GET' &&
+    /^\/v1\/(?:search(?:\/suggest)?|catalog\/(?:home|menu|filters|products(?:\/[^/]+)?|collections\/[^/]+))$/.test(path);
+  const token = publicRead ? null : await config.getToken();
   let res = await send(url, opts, token);
 
   if (res.status === 401 && token) {

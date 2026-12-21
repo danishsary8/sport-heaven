@@ -29,22 +29,6 @@ export function TitleSkeleton({ wide = false }: { wide?: boolean }) {
   );
 }
 
-/** Home: hero banner, category tiles and a row of products. */
-export function HomeSkeleton() {
-  return (
-    <div aria-hidden className="flex flex-col gap-10 pb-10">
-      <div className="skeleton relative h-[52vh] min-h-[320px] w-full">
-        <div className="absolute bottom-8 left-4 flex w-[min(520px,80%)] flex-col gap-3 lg:left-8">
-          <div className="h-12 w-4/5 rounded-[6px] bg-paper/50" />
-          <div className="h-5 w-3/5 rounded-[6px] bg-paper/40" />
-          <div className="mt-2 h-12 w-40 rounded-[8px] bg-paper/60" />
-        </div>
-      </div>
-      <HomeSectionsSkeleton />
-    </div>
-  );
-}
-
 export function HomeSectionsSkeleton() {
   return (
     <div aria-hidden className="flex flex-col gap-10">

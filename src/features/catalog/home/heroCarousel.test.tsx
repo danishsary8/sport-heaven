@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../lib/i18n';
 import { HeroCarousel, SLIDE_MS, type HeroSlide } from './parts/HeroCarousel';
@@ -30,6 +30,18 @@ describe('HeroCarousel', () => {
     expect(screen.getAllByRole('heading')).toHaveLength(1);
     expect(screen.getByRole('link', { name: 'Shop new arrivals' })).toHaveAttribute('href', '/collections/new-arrivals');
     expect(screen.queryByRole('link', { name: 'Shop the UCL drop' })).toBeNull();
+  });
+
+  it('keeps a campaign visible while the selected live slide reloads', () => {
+    const view = (items: HeroSlide[]) => (
+      <I18nProvider initial="en"><MemoryRouter><HeroCarousel slides={items} /></MemoryRouter></I18nProvider>
+    );
+    const { rerender } = render(view(slides));
+    fireEvent.click(screen.getByRole('button', { name: 'Go to slide 3' }));
+    rerender(view(slides.slice(0, 2)));
+    expect(visibleTitle()).toBe('Matchday gear');
+    rerender(view(slides));
+    expect(visibleTitle()).toBe('Retro classics');
   });
 
   it('moves with the arrows and wraps around', () => {

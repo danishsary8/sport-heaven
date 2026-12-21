@@ -33,7 +33,7 @@ describe('home page', () => {
     renderRoutes(routes, '/');
     // The carousel opens on the first campaign slide; the API's hero follows the campaign slides.
     expect(await screen.findByRole('heading', { level: 1, name: 'Wear your nation' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Go to slide 7' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to slide 7' }));
     expect(screen.getByRole('heading', { name: 'Matchday gear for Phnom Penh' })).toBeTruthy();
     expect(within(screen.getByRole('main')).getByRole('link', { name: 'Shop new arrivals' })).toHaveAttribute('href', '/collections/new-arrivals');
 
@@ -93,6 +93,23 @@ describe('home page', () => {
     expect(screen.getByRole('link', { name: 'Shop now' })).toHaveAttribute('href', '/shop');
     expect(screen.queryByRole('region', { name: 'Shop by category' })).toBeNull();
     expect(await screen.findByRole('region', { name: 'Pick up from our stores' })).toBeTruthy();
+  });
+
+  it('shows the campaign before the catalog responds', async () => {
+    let release!: () => void;
+    const pending = new Promise<void>((resolve) => { release = resolve; });
+    server.use(http.get(`${API}/v1/catalog/home`, async () => {
+      await pending;
+      return HttpResponse.json(HOME);
+    }));
+    renderRoutes(routes, '/');
+    try {
+      expect(await screen.findByRole('heading', { level: 1, name: 'Wear your nation' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    } finally {
+      release();
+    }
+    expect(await screen.findByRole('region', { name: 'New arrivals' })).toBeTruthy();
   });
 
   it('offers a retry when the home sections cannot load', async () => {

@@ -11,7 +11,7 @@ describe('QueryView', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it('offers Retry when loading takes longer than 10 seconds', () => {
+  it('keeps showing progress while a slow request is still pending', () => {
     const refetch = vi.fn();
     withI18n(
       <QueryView query={{ isPending: true, isError: false, error: null, data: undefined, refetch }} skeleton={<p>skeleton</p>}>
@@ -21,8 +21,9 @@ describe('QueryView', () => {
     expect(screen.getByText('skeleton')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     act(() => vi.advanceTimersByTime(10_000));
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(refetch).toHaveBeenCalled();
+    expect(screen.getByRole('status').textContent).toContain('Still loading');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByText('skeleton')).toBeTruthy();
   });
 
   it('shows the API error message with Retry', () => {

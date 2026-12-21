@@ -12,11 +12,19 @@ try {
     try {
       const page = await context.newPage();
       const start = performance.now();
+      if (production) {
+        const home = await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+        assert.equal(home?.status(), 200);
+        await page.locator('main article a').first().waitFor({ timeout: 75000 });
+        const elapsed = Math.round(performance.now() - start);
+        console.log(`::${elapsed < 5000 ? 'notice' : 'warning'}::First mobile product visible without interaction in ${elapsed}ms on attempt ${attempt}`);
+      }
+      const trackStart = performance.now();
       const response = await page.goto('/track', { waitUntil: 'domcontentloaded', timeout: 30000 });
       assert.equal(response?.status(), 200);
       assert.equal(new URL(page.url()).origin, baseURL);
       await page.getByRole('button', { name: /^(Find order|ស្វែងរកការបញ្ជាទិញ)$/i }).waitFor({ timeout: 15000 });
-      console.log('Tracking form visible in %d ms', Math.round(performance.now() - start));
+      console.log('Tracking form visible in %d ms', Math.round(performance.now() - trackStart));
 
       // Exercise the Vercel rewrite without looking up a customer or placing an order.
       const requestStart = performance.now();

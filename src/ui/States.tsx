@@ -91,7 +91,7 @@ export interface QueryLike<T> {
 const SLOW_MS = 10_000;
 
 /**
- * Loading → skeleton (and after 10 s a "still loading" note with Retry, never an endless skeleton);
+ * Loading → skeleton (and after 10 s a progress note while the request is active);
  * error → the API's message with Retry; empty → `empty`; otherwise `children(data)`.
  */
 export function QueryView<T>({
@@ -120,10 +120,12 @@ export function QueryView<T>({
 
   if (query.isPending) {
     return (
-      <div aria-busy="true">
-        <span className="sr-only">{t('common.loading')}</span>
-        {slow ? <ErrorState message={t('common.stillLoading')} onRetry={() => query.refetch()} /> : skeleton}
-      </div>
+      <>
+        <p role="status" className={slow ? 'py-3 text-center text-sm' : 'sr-only'}>
+          {t(slow ? 'common.stillLoading' : 'common.loading')}
+        </p>
+        <div aria-busy="true">{skeleton}</div>
+      </>
     );
   }
   // A failed background refetch keeps the data it already has on screen.

@@ -76,7 +76,7 @@ function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * The home page's opening carousel: the hero from the API first, then campaign slides.
+ * The home page's opening carousel: campaign slides first, then live slides.
  *
  * - Advances every {@link SLIDE_MS} ms, driven by the progress bar's CSS animation, so pausing the bar
  *   (hover, keyboard focus, the pause button) pauses the carousel at exactly the same point.
@@ -89,7 +89,10 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
   const reducedMotion = usePrefersReducedMotion();
   const count = slides.length;
   // Coming back to the home page continues from the slide you left, instead of restarting.
-  const [index, setIndex] = useState(() => Math.min(readSavedSlide(), Math.max(count - 1, 0)));
+  const [selected, setIndex] = useState(readSavedSlide);
+  // Live slides can disappear while a new language loads. Keep a campaign
+  // visible and restore the selected slide when the live response arrives.
+  const index = Number.isInteger(selected) && selected >= 0 && selected < count ? selected : 0;
   const [userPaused, setUserPaused] = useState(false);
   // Keyboard focus inside pauses it (WCAG 2.2.2); a mouse click on an arrow or dot does not.
   const [focused, setFocused] = useState(false);
@@ -173,7 +176,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
             covered={i === prev}
             dir={prev === null ? null : dir}
             first={i === 0}
-            load={visited.has(i)}
+            load={i === index || visited.has(i)}
             position={t('hero.slide', { n: i + 1, total: count })}
           />
         ))}
