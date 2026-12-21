@@ -15,9 +15,14 @@ try {
       if (production) {
         const home = await page.goto('/', { waitUntil: 'domcontentloaded', timeout: 30000 });
         assert.equal(home?.status(), 200);
+        // Measure the first browsable card and the live catalog independently.
+        const first = page.locator('main [aria-labelledby="catalog-preview"] a, main article a').first();
+        await first.waitFor({ timeout: 75000 });
+        const visible = Math.round(performance.now() - start);
+        console.log(`::${visible < 5000 ? 'notice' : 'warning'}::First mobile product link visible in ${visible}ms on attempt ${attempt}`);
         await page.locator('main article a').first().waitFor({ timeout: 75000 });
         const elapsed = Math.round(performance.now() - start);
-        console.log(`::${elapsed < 5000 ? 'notice' : 'warning'}::First mobile product visible without interaction in ${elapsed}ms on attempt ${attempt}`);
+        console.log(`::${elapsed < 5000 ? 'notice' : 'warning'}::Live mobile product visible without interaction in ${elapsed}ms on attempt ${attempt}`);
       }
       const trackStart = performance.now();
       const response = await page.goto('/track', { waitUntil: 'domcontentloaded', timeout: 30000 });

@@ -1,4 +1,5 @@
 import tailwindcss from '@tailwindcss/vite';
+import { catalogPreview } from './scripts/catalog-preview.ts';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { loadEnv } from 'vite';
@@ -16,8 +17,14 @@ function absoluteShareImage(siteUrl: string | undefined): Plugin {
 // Backend API (sport-backend). /assets/catalog is served from public/.
 const proxy = { '/v1': { target: `http://localhost:${process.env.E2E_API_PORT ?? '3000'}`, changeOrigin: false } };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ mode, command }) => {
+  const origin = mode === 'e2e' && process.env.E2E_API_PORT
+    ? `http://localhost:${process.env.E2E_API_PORT}`
+    : mode === 'production' && process.env.VERCEL_ENV === 'production'
+      ? 'https://sport-castle.vercel.app' : null;
+  const preview = command === 'build' && origin ? await catalogPreview(origin) : [];
   return {
+    define: { __CATALOG_PREVIEW__: JSON.stringify(preview) },
     plugins: [
       react(),
       tailwindcss(),
