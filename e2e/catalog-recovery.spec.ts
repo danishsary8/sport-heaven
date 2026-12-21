@@ -21,3 +21,26 @@ test('first visit recovers from a waking catalog without clicking retry', async 
   await expect(preview).toHaveCount(0);
   expect(attempts).toBe(5);
 });
+
+test('starts the Khmer catalog before the application bundle and reuses the response', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sc.lang', 'km'));
+  let release!: () => void;
+  const blocked = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/assets/*.js', async (route) => {
+    await blocked;
+    await route.continue();
+  });
+  const reads: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/v1/catalog/home?')) reads.push(req.url());
+  });
+  const early = page.waitForResponse('**/v1/catalog/home?lang=km', { timeout: 8000 });
+  await page.goto('/', { waitUntil: 'commit' });
+  try {
+    expect((await early).status()).toBe(200);
+  } finally {
+    release();
+  }
+  await expect(page.locator('main article a').first()).toBeVisible();
+  expect(reads).toHaveLength(1);
+});

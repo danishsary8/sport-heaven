@@ -26,6 +26,13 @@ export default defineConfig(async ({ mode, command }) => {
   return {
     define: { __CATALOG_PREVIEW__: JSON.stringify(preview) },
     plugins: [
+      {
+        name: 'catalog-origin',
+        transformIndexHtml(html: string) {
+          const base = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL?.trim().replace(/\/+$/, '') ?? '';
+          return html.replace('__STORE_API__', () => JSON.stringify(base).replaceAll('<', '\\u003c'));
+        },
+      },
       react(),
       tailwindcss(),
       absoluteShareImage(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL),

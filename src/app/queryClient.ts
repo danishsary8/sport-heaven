@@ -21,12 +21,15 @@ export function createQueryClient(): QueryClient {
       retryDelay: (count, error) => {
         const delay = Math.min(1000 * 2 ** count, 30_000);
         if (!isApiError(error)) return delay;
-        return Math.max(delay, error.retryAfterMs ?? 0, error.status === 429 ? 5000 : 0);
+        // Space out rate-limited reads across a cold start instead of using
+        // the entire retry budget in the first 15 seconds.
+        const backoff = error.status === 429 ? Math.min(5000 * 2 ** count, 30_000) : delay;
+        return Math.max(backoff, error.retryAfterMs ?? 0);
       },
       retry: (count, error) => {
         if (!isApiError(error)) return count < 2;
         if ((error.retryAfterMs ?? 0) > 60_000) return false;
-        if (error.status === 429) return count < 3;
+        if (error.status === 429) return count < 4;
         if (error.code === 'timeout') return count < 1;
         if ([0, 502, 503, 504].includes(error.status)) return count < 6;
         return error.status >= 500 && count < 2;

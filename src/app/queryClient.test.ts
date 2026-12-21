@@ -43,3 +43,22 @@ it('respects temporary rate limits on catalog reads only', async () => {
   await expect(client.fetchQuery({ queryKey: ['cart'], queryFn: async () => { throw limit; } })).rejects.toBe(limit);
   client.clear();
 });
+
+it('keeps recovering through a 30-second rate-limited cold start', async () => {
+  vi.useFakeTimers();
+  const client = createQueryClient();
+  const start = Date.now();
+  const attempts: number[] = [];
+  const result = client.fetchQuery({
+    queryKey: ['catalog', 'product', 'boots', 'en'],
+    queryFn: async () => {
+      attempts.push(Date.now() - start);
+      if (Date.now() - start < 30_000) throw new ApiError('network', 429, 'Starting');
+      return 'ready';
+    },
+  });
+  await vi.advanceTimersByTimeAsync(35_000);
+  expect(await result).toBe('ready');
+  expect(attempts).toEqual([0, 5000, 15000, 35000]);
+  client.clear();
+});
