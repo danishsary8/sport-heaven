@@ -112,6 +112,17 @@ describe('planImport (new or update)', () => {
     ],
   };
 
+  it('preserves distinct size prices and limits an edit to the indicated SKU', () => {
+    const shop = new Map([[existing.slug, { ...existing, variants: existing.variants.map((v,i) => ({ ...v, priceCents: i ? 5990 : 4990 })) }]]);
+    const csv = HEAD2 + ',variant_id' + ['40,49.90,,,,,copa-pure-3-fg,active,v1','41,59.90,,,,,copa-pure-3-fg,active,v2'].map(t => '\nCopa Pure 3 FG,Adidas,boots,White,,EU ' + t).join('');
+    const { rows, problems } = checkImport(csv, BRANDS, CATEGORIES);
+    expect(problems).toEqual([]);
+    expect(planImport(rows, shop).flatMap(p => p.ops)).toEqual([]);
+    rows[1]!.priceCents = rows[1]!.typedPrice = 6990;
+    expect(planImport(rows, shop).flatMap(p => p.ops).map(o => o.path)).toEqual(['/v1/admin/products/p1/variants/v2']);
+    expect(planImport([{ ...rows[0]!, variantId: '' }], shop)[0]?.blocked).toBeTruthy();
+  });
+
   it('marks a product that is not in the shop as new', () => {
     const { rows } = checkImport(`${HEAD}\nPredator 26 FG,Adidas,boots,Red,,EU 40,200,,,,`, BRANDS, CATEGORIES);
     expect(planImport(rows, new Map())[0]).toMatchObject({ kind: 'new' });
