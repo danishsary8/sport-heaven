@@ -69,13 +69,20 @@ export function photosOp(p: AdminProduct, photos: string[]): ImportOp | null {
   const current = [...p.images].sort((a, b) => a.sort - b.sort);
   if (!photos.length || photos.every((path, i) => current[i]?.path === path)) return null;
   const colour = (id: string | null) => p.colors.find((c) => c.id === id)?.name;
-  const rest = current.slice(photos.length).filter((c) => !photos.includes(c.path));
+  // A stored path moves its original record. Only a newly supplied path replaces a slot.
+  const metadata = (image: AdminProduct['images'][number]) => ({
+    path: image.path, ...(colour(image.colorId) ? { color: colour(image.colorId) } : {}), ...(image.alt ? { alt: image.alt } : {}),
+  });
+  const front = photos.map(path => {
+    const image = current.find(c => c.path === path);
+    return image ? metadata(image) : { path };
+  });
+  const rest = current.filter((image, index) => !photos.includes(image.path) &&
+    (index >= photos.length || current.some(other => other.path === photos[index])));
   return {
     method: 'PUT',
     path: `/v1/admin/products/${p.id}/images`,
-    body: {
-      images: [...photos.map((path) => ({ path })), ...rest.map((c) => ({ path: c.path, ...(colour(c.colorId) ? { color: colour(c.colorId) } : {}), ...(c.alt ? { alt: c.alt } : {}) }))],
-    },
+    body: { images: [...front, ...rest.map(metadata)] },
   };
 }
 
@@ -210,6 +217,7 @@ export function checkImport(text: string, brands: Brand[], categories: Category[
   const findBrand = (v: string) => brands.find((b) => b.slug === v.toLowerCase() || b.name.toLowerCase() === v.toLowerCase());
   const findCategory = (v: string) => categories.find((c) => c.slug === v.toLowerCase() || c.nameI18n.en.toLowerCase() === v.toLowerCase());
   const seen = new Map<string, number>();
+  const modes = new Map<string, boolean>();
 
   const rows = data.map((r, i): ImportRow => {
     const line = i + 2;
@@ -256,6 +264,8 @@ export function checkImport(text: string, brands: Brand[], categories: Category[
     if (statusCell && !status) problems.push('status must be active, draft or archived (or empty)');
     const variantId = cellOf('variant_id');
     if (variantId && (!cellOf('slug') || sizes.length !== 1)) problems.push('variant rows require a slug and one size');
+    if (modes.has(matchSlug) && modes.get(matchSlug) !== !!variantId) problems.push('do not mix variant and product rows for one slug');
+    modes.set(matchSlug, !!variantId);
     const rowKey = variantId ? 'variant:' + variantId : matchSlug;
     if (matchSlug.length >= 2 && seen.has(rowKey)) problems.push(`the same product is already on line ${seen.get(rowKey)}`);
     else if (matchSlug.length >= 2) seen.set(rowKey, line);

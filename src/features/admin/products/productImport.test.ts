@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IMPORT_TEMPLATE, checkImport, parseCsv, planImport } from './productImportData';
+import { IMPORT_TEMPLATE, checkImport, parseCsv, planImport, photosOp } from './productImportData';
 
 const BRANDS = [{ id: 'b1', slug: 'adidas', name: 'Adidas' }];
 const CATEGORIES = [{ id: 'c1', slug: 'boots', nameI18n: { en: 'Football Boots' } }];
@@ -127,6 +127,22 @@ describe('planImport (new or update)', () => {
     const { rows } = checkImport(`${HEAD2}\nCopa Pure 3 FG,Adidas,boots,White,,EU 40|EU 41,50.00,,,,,copa-pure-3-fg,`, BRANDS, CATEGORIES);
     const product = { ...existing, variants: existing.variants.map(v => ({ ...v, priceCents: 5000 })) };
     expect(planImport(rows, new Map([[product.slug, product]]))[0]?.ops).toEqual([]);
+  });
+
+  it('rejects mixed whole-product and variant changes in either order', () => {
+    const row = 'Copa Pure 3 FG,Adidas,boots,White,,EU 40,49.90,,,,,copa-pure-3-fg,active,';
+    for (const pair of [[row, row + 'v1'], [row + 'v1', row]]) {
+      const csv = [HEAD2 + ',variant_id', ...pair].join('\n');
+      expect(checkImport(csv, BRANDS, CATEGORIES).problems.join()).toContain('mix');
+    }
+  });
+
+  it('keeps image metadata and displaced images when promoting stored paths', () => {
+    expect(photosOp(existing, ['catalog/copa-sole.jpg', 'catalog/copa.jpg'])?.body).toEqual({ images: [
+      { path: 'catalog/copa-sole.jpg' },
+      { path: 'catalog/copa.jpg', color: 'White', alt: 'Copa' },
+      { path: 'catalog/copa-side.jpg' },
+    ] });
   });
 
   it('marks a product that is not in the shop as new', () => {
