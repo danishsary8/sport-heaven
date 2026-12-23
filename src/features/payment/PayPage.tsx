@@ -8,7 +8,7 @@ import { formatDate, formatKhr, formatUsd, useI18n } from '../../lib/i18n';
 import { Clock3, CreditCard, Lock, ScanLine } from 'lucide-react';
 import { Button, EmptyState, ErrorState, METHOD_MARKS, PageTitle, PaymentMarks, QueryView, Seo, Skeleton, cx } from '../../ui';
 import { rememberCardReturn } from '../checkout/orderAccess';
-import { invalidateOrder } from '../orders/cache';
+import { invalidateOrder, orderKey } from '../orders/cache';
 import { useOrder, usePaymentStatus, useSwitchPayment, type OrderView, type Payment, type PayMethod } from '../orders/api';
 import { PaySkeleton } from '../shell/skeletons';
 
@@ -52,6 +52,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
   const unpaid = order.paymentStatus === 'unpaid' && order.status === 'pending_payment';
   const status = usePaymentStatus(order.number, unpaid);
   const switchPay = useSwitchPayment(order.number);
+  const [blockedAt, setBlockedAt] = useState(0);
   const [choosing, setChoosing] = useState(false);
 
   // Disabled queries retain cached data, including earlier unpaid polls.
@@ -76,12 +77,13 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
   }, [paid, navigate, order.number, qc]);
 
   // Only a successful poll for this attempt can supersede a review or a rejected switch.
+  const switchBlocked = isApiError(switchPay.error, 'payment_under_review');
   const cleared = status.isFetchedAfterMount && status.isSuccess && current?.paymentUnderReview === false &&
     current.status === 'pending_payment' && current.paymentStatus === 'unpaid' &&
     !!payment && current.latestPayment?.attempt === payment.attempt && current.latestPayment.tranId === payment.tranId &&
-    (!isApiError(switchPay.error, 'payment_under_review') || status.dataUpdatedAt > switchPay.submittedAt);
+    (!switchBlocked || (blockedAt > 0 && status.dataUpdatedAt > blockedAt));
   const review = order.paymentUnderReview || current?.paymentUnderReview || (payment?.status === 'approved' && orderStatus === 'pending_payment');
-  if (!paid && !cleared && (review || isApiError(switchPay.error, 'payment_under_review'))) {
+  if (!paid && !cleared && (review || switchBlocked)) {
     return (
       <EmptyState
         title={t('pay.receivedTitle')}
@@ -152,7 +154,7 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
             </div>
             {reservedUntil && <Countdown until={reservedUntil} />}
           </div>
-          {switchPay.isError && <ErrorState message={isApiError(switchPay.error) ? switchPay.error.message : undefined} />}
+          {switchPay.isError && !switchBlocked && <ErrorState message={isApiError(switchPay.error) ? switchPay.error.message : undefined} />}
           {!showChooser && (
             <p className="flex items-center gap-3 rounded-[12px] bg-chalk px-4 py-3 text-[15px] font-medium">
               <span aria-hidden className="live-dot size-2.5 shrink-0 rounded-full bg-success" />
@@ -192,7 +194,15 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
                   className="justify-between rounded-[10px]"
                   disabled={switchPay.isPending}
                   loading={switchPay.isPending && switchPay.variables === m}
-                  onClick={() => switchPay.mutate(m, { onSuccess: () => setChoosing(false) })}
+                  onClick={() => switchPay.mutate(m, {
+                    onSuccess: () => setChoosing(false),
+                    onError: (error) => {
+                      if (!isApiError(error, 'payment_under_review')) return;
+                      setBlockedAt(Date.now());
+                      // A poll started before the conflict cannot clear that conflict.
+                      void qc.cancelQueries({ queryKey: [...orderKey(order.number), 'payment-status'] });
+                    },
+                  })}
                 >
                   {t(`co.pay.${m}`)}
                   <PaymentMarks kinds={METHOD_MARKS[m] ?? []} />
