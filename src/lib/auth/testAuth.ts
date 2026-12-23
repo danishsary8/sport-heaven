@@ -46,6 +46,7 @@ export function createTestAdapter(): AuthAdapter {
     async emailRegister(_name: string, email: string) {
       token = `test:email-${email.replace(/\W/g, '')}:-:${email}`;
       emit();
+      return { verificationSent: true };
     },
     async sendPasswordReset() {},
     async resendVerification() {
