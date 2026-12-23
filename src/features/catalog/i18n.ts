@@ -120,6 +120,7 @@ export const catalogEn = {
   'product.breadcrumb': 'Breadcrumb',
   'product.crumbHome': 'Home',
   'product.photos': 'Photos',
+  'product.photoCount': 'Photo {n} of {total}',
   'product.photoN': 'Photo {n}',
   'product.badges': 'Highlights',
   'product.prevPhoto': 'Previous photo',
