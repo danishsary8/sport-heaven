@@ -1,3 +1,4 @@
+import { observeLoad } from './observeLoad';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ApiError } from '../lib/api';
 import { createQueryClient } from './queryClient';
@@ -61,4 +62,15 @@ it('keeps recovering through a 30-second rate-limited cold start', async () => {
   expect(await result).toBe('ready');
   expect(attempts).toEqual([0, 5000, 15000, 35000]);
   client.clear();
+});
+
+it('reports just the first catalog outcome without product identifiers', async () => {
+  const client = createQueryClient();
+  const send = vi.fn();
+  observeLoad(client, send);
+  for (const key of ['menu', 'product', 'products']) {
+    await client.fetchQuery({ queryKey: ['catalog', key, 'private-slug', 'km'], queryFn: async () => ({}) });
+  }
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledWith({ page: 'product', lang: 'km', ms: expect.any(Number), retries: 0, failed: false });
 });
