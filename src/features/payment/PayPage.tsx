@@ -75,9 +75,13 @@ function PayView({ order, initialPayment }: { order: OrderView; initialPayment: 
     void invalidateOrder(qc, order.number, 'settled').then(() => navigate(`/order/${order.number}`, { replace: true }));
   }, [paid, navigate, order.number, qc]);
 
-  // The bank approved the payment but it needs a staff check (e.g. an amount in riel): never offer to pay again.
+  // Only a successful poll for this attempt can supersede a review or a rejected switch.
+  const cleared = status.isFetchedAfterMount && status.isSuccess && current?.paymentUnderReview === false &&
+    current.status === 'pending_payment' && current.paymentStatus === 'unpaid' &&
+    !!payment && current.latestPayment?.attempt === payment.attempt && current.latestPayment.tranId === payment.tranId &&
+    (!isApiError(switchPay.error, 'payment_under_review') || status.dataUpdatedAt > switchPay.submittedAt);
   const review = order.paymentUnderReview || current?.paymentUnderReview || (payment?.status === 'approved' && orderStatus === 'pending_payment');
-  if (!paid && (review || isApiError(switchPay.error, 'payment_under_review'))) {
+  if (!paid && !cleared && (review || isApiError(switchPay.error, 'payment_under_review'))) {
     return (
       <EmptyState
         title={t('pay.receivedTitle')}

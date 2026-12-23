@@ -176,3 +176,18 @@ it('shows the review warning in Khmer even after the stock hold expires', async 
   const actions = within(screen.getByRole('main')).getAllByRole('link');
   expect(actions.map((link) => link.getAttribute('href'))).toEqual(['/order/SC-260001']);
 });
+
+it('allows an explicit new choice only after a fresh poll clears review for the same approved attempt', async () => {
+  const payment = qrPayment({ status: 'approved' });
+  server.use(
+    http.get(`${API}/v1/orders/SC-260001`, () => HttpResponse.json({
+      order: order({ status: 'pending_payment', paymentStatus: 'unpaid', paymentUnderReview: true, reservedUntil: reservedUntil() }), payment,
+    })),
+    http.get(`${API}/v1/orders/SC-260001/payment-status`, () => HttpResponse.json({
+      status: 'pending_payment', paymentStatus: 'unpaid', paymentUnderReview: false, latestPayment: payment, reservedUntil: reservedUntil(),
+    })),
+  );
+  renderRoutes(routes, '/pay/SC-260001');
+  expect(await screen.findByRole('button', { name: 'Credit or debit card' })).toBeVisible();
+  expect(payments).toEqual([]);
+});
