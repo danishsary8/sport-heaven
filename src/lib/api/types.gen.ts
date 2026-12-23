@@ -4,6 +4,169 @@
  */
 
 export interface paths {
+    "/v1/admin/stock/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counter receipts by Phnom Penh date (default today) */
+        get: {
+            parameters: {
+                query?: {
+                    branchId?: string;
+                    date?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            branchId: string;
+                            /** Format: date */
+                            date: string;
+                            cashCents: number;
+                            qrCents: number;
+                            sales: {
+                                saleId: string;
+                                receipt?: {
+                                    at: string;
+                                    tender: ("cash" | "qr") | null;
+                                    totalCents: number;
+                                    items: {
+                                        sku: string;
+                                        name: string;
+                                        size: string;
+                                        qty: number;
+                                        unitCents: number;
+                                    }[];
+                                };
+                            }[];
+                            closed: {
+                                at: string;
+                                actorId: string;
+                                countedCash: number;
+                                countedQr: number;
+                                cashDifference: number;
+                                qrDifference: number;
+                                note: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        /** Reconcile and seal a branch day. Explain differences or missing tender in the note. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        branchId?: string;
+                        /** Format: date */
+                        date: string;
+                        saleCount: number;
+                        countedCash: number;
+                        countedQr: number;
+                        note?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            branchId: string;
+                            /** Format: date */
+                            date: string;
+                            cashCents: number;
+                            qrCents: number;
+                            sales: {
+                                saleId: string;
+                                receipt?: {
+                                    at: string;
+                                    tender: ("cash" | "qr") | null;
+                                    totalCents: number;
+                                    items: {
+                                        sku: string;
+                                        name: string;
+                                        size: string;
+                                        qty: number;
+                                        unitCents: number;
+                                    }[];
+                                };
+                            }[];
+                            closed: {
+                                at: string;
+                                actorId: string;
+                                countedCash: number;
+                                countedQr: number;
+                                cashDifference: number;
+                                qrDifference: number;
+                                note: string;
+                            } | null;
+                        };
+                    };
+                };
+                /** @description Error */
+                default: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            error: {
+                                code: string;
+                                message: string;
+                                details?: unknown;
+                                requestId?: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/stock/sale": {
         parameters: {
             query?: never;
@@ -30,10 +193,13 @@ export interface paths {
                          * @description Reuse this UUID for every retry at this branch. Legacy requests without a key always create a new sale.
                          */
                         idempotencyKey?: string;
+                        /** @enum {string} */
+                        tender?: "cash" | "qr";
                         lines: {
                             /** Format: uuid */
                             variantId: string;
                             qty: number;
+                            expectedPriceCents?: number;
                         }[];
                         note?: string;
                     };
@@ -53,6 +219,18 @@ export interface paths {
                                 variantId: string;
                                 onHand: number;
                             }[];
+                            receipt?: {
+                                at: string;
+                                tender: ("cash" | "qr") | null;
+                                totalCents: number;
+                                items: {
+                                    sku: string;
+                                    name: string;
+                                    size: string;
+                                    qty: number;
+                                    unitCents: number;
+                                }[];
+                            };
                         };
                     };
                 };
