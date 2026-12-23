@@ -22,7 +22,7 @@ export default defineConfig(async ({ mode, command }) => {
     ? `http://localhost:${process.env.E2E_API_PORT}`
     : mode === 'production' && process.env.VERCEL_ENV === 'production'
       ? 'https://sport-castle.vercel.app' : null;
-  const preview = command === 'build' && origin ? await catalogPreview(origin) : [];
+  const preview = command === 'build' && origin ? await catalogPreview(origin, mode === 'production') : [];
   return {
     define: { __CATALOG_PREVIEW__: JSON.stringify(preview) },
     plugins: [

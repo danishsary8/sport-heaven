@@ -1,3 +1,4 @@
+import CatalogPreview from '../home/CatalogPreview';
 import { SlidersHorizontal, X, Sparkles } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
@@ -131,7 +132,7 @@ export function ListingView({
         <div className={cx('min-w-0 transition-opacity', products.isPlaceholderData && 'opacity-60')}>
           <QueryView
             query={products}
-            skeleton={<GridSkeleton />}
+            skeleton={path === '/v1/catalog/products' && !Object.keys(query).length && urlPage === 1 ? <CatalogPreview /> : <GridSkeleton />}
             isEmpty={(d) => d.pages[0]?.products.length === 0}
             empty={
               <EmptyState
