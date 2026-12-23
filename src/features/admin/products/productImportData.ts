@@ -100,7 +100,7 @@ export function planImport(rows: ImportRow[], existing: Map<string, AdminProduct
       return {
         line: r.line, kind: changed ? 'update' : 'same', productId: p.id,
         changes: changed ? [v.sku + ' ' + pair(v.priceCents, v.compareAtCents) + ' → ' + pair(priceCents, r.compareAtCents)] : [],
-        ops: changed ? [{ method: 'PUT', path: `/v1/admin/products/${p.id}/variants/${v.id}`, body: { priceCents, compareAtCents: r.compareAtCents } }] : [],
+        ops: changed ? [{ method: 'PUT', path: `/v1/admin/products/${p.id}/variants/${v.id}`, body: { ...(priceCents !== v.priceCents ? { priceCents } : {}), compareAtCents: r.compareAtCents } }] : [],
       };
     }
     if (p && new Set(p.variants.map(v => JSON.stringify([v.colorId, v.priceCents, v.compareAtCents]))).size > 1) {
@@ -109,7 +109,8 @@ export function planImport(rows: ImportRow[], existing: Map<string, AdminProduct
     if (!p) return { line: r.line, kind: 'new', changes: [`${r.body.variants.length} ${r.body.variants.length === 1 ? 'size' : 'sizes'}`], ops: [] };
     const changes: string[] = [];
     const ops: ImportOp[] = [];
-    if (p.variants.some((v) => v.priceCents !== r.priceCents || v.compareAtCents !== r.compareAtCents)) {
+    const unchanged = p.variants.every(v => v.priceCents === r.typedPrice && v.compareAtCents === r.compareAtCents);
+    if (!unchanged && p.variants.some((v) => v.priceCents !== r.priceCents || v.compareAtCents !== r.compareAtCents)) {
       const prices = p.variants.map((v) => v.priceCents);
       const lo = Math.min(...prices);
       const hi = Math.max(...prices);

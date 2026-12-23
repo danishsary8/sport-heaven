@@ -123,6 +123,12 @@ describe('planImport (new or update)', () => {
     expect(planImport([{ ...rows[0]!, variantId: '' }], shop)[0]?.blocked).toBeTruthy();
   });
 
+  it('keeps a uniform unrounded exported price even after shop rounding is enabled', () => {
+    const { rows } = checkImport(`${HEAD2}\nCopa Pure 3 FG,Adidas,boots,White,,EU 40|EU 41,50.00,,,,,copa-pure-3-fg,`, BRANDS, CATEGORIES);
+    const product = { ...existing, variants: existing.variants.map(v => ({ ...v, priceCents: 5000 })) };
+    expect(planImport(rows, new Map([[product.slug, product]]))[0]?.ops).toEqual([]);
+  });
+
   it('marks a product that is not in the shop as new', () => {
     const { rows } = checkImport(`${HEAD}\nPredator 26 FG,Adidas,boots,Red,,EU 40,200,,,,`, BRANDS, CATEGORIES);
     expect(planImport(rows, new Map())[0]).toMatchObject({ kind: 'new' });
