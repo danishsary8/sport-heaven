@@ -191,3 +191,18 @@ it('allows an explicit new choice only after a fresh poll clears review for the 
   expect(await screen.findByRole('button', { name: 'Credit or debit card' })).toBeVisible();
   expect(payments).toEqual([]);
 });
+
+it('discards a blocked switch warning after the next cleared poll', async () => {
+  server.use(http.post(`${API}/v1/orders/SC-260001/payments`, () =>
+    HttpResponse.json({ error: { code: 'payment_under_review', message: 'Review in progress' } }, { status: 409 })));
+  const { queryClient } = renderRoutes(routes, '/pay/SC-260001');
+  fireEvent.click(await screen.findByRole('button', { name: 'Pay another way' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Credit or debit card' }));
+  await screen.findByText(/Please don't pay again/);
+  queryClient.setQueryData(['order', 'SC-260001', 'payment-status'], {
+    status: 'pending_payment', paymentStatus: 'unpaid', paymentUnderReview: false,
+    latestPayment: qrPayment({ status: 'approved' }), reservedUntil: reservedUntil(),
+  });
+  expect(await screen.findByRole('button', { name: 'Credit or debit card' })).toBeVisible();
+  expect(screen.queryByText('Review in progress')).toBeNull();
+});
