@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { windowOpen } from './returns';
 import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { ADDRESS, BRANCHES, GEO, MENU, MEMBER, cart, order, product, sessionFor } from '../../test/fixtures';
@@ -188,6 +189,13 @@ describe('account', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Delete Home' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === `/me/addresses/${ADDRESS.id}`)).toBe(true));
+  });
+
+  it('includes the last millisecond of the return day', () => {
+    const until = '2026-12-21T00:00:00Z';
+    const end = Date.parse('2026-12-22T00:00:00Z');
+    expect(windowOpen(until, end - 1)).toBe(true);
+    expect(windowOpen(until, end)).toBe(false);
   });
 
   it('shows an order and starts a return for a delivered item', async ({ onTestFinished }) => {
