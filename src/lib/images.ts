@@ -1,4 +1,4 @@
-import generated from './images.manifest.json';
+import generated from './images.manifest.json' with { type: 'json' };
 
 export type ImageManifest = Record<string, number[]>;
 export const IMAGE_MANIFEST: ImageManifest = generated as ImageManifest;
