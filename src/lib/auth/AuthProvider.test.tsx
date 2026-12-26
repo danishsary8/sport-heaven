@@ -29,10 +29,11 @@ const USER = {
 };
 
 function Probe() {
-  const { status, user, cartMerged, signOut } = useAuth();
+  const { status, user, cartMerged, signOut, sessionThrottled } = useAuth();
   return (
     <div>
       <p data-testid="status">{status}</p>
+      {sessionThrottled && <span>Throttled</span>}
       <p data-testid="name">{user?.fullName ?? ''}</p>
       <p data-testid="merged">{cartMerged ? String(cartMerged.mergedLines) : ''}</p>
       <button onClick={() => void signOut()}>out</button>
@@ -144,4 +145,50 @@ describe('AuthProvider resilience', () => {
     expect(client.getQueryData(['me', 'addresses'])).toBeUndefined();
     expect(client.getQueryData(['catalog', 'menu', 'en'])).toBeDefined();
   });
+});
+
+it('recovers a throttled session after Retry-After without another sign-in', async () => {
+  const calls: number[] = [];
+  server.use(http.post(`${API}/v1/auth/session`, () => {
+    calls.push(Date.now());
+    return calls.length === 1
+      ? new HttpResponse(null, { status: 429, headers: { 'Retry-After': '1' } })
+      : HttpResponse.json({ user: USER, created: false });
+  }));
+  const adapter = createTestAdapter();
+  render(wrap(<AuthProvider adapter={adapter}><Probe /></AuthProvider>));
+  await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('guest'));
+  await act(() => adapter.testSignIn!('test:u1:-:-'));
+  await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('member'), { timeout: 3000 });
+  expect(calls).toHaveLength(2);
+  expect(calls[1]! - calls[0]!).toBeGreaterThanOrEqual(990);
+});
+
+it('cancels a throttled session retry on sign-out', async () => {
+  let calls = 0;
+  server.use(http.post(`${API}/v1/auth/session`, () => {
+    calls++;
+    return new HttpResponse(null, { status: 429, headers: { 'Retry-After': '0' } });
+  }));
+  const adapter = createTestAdapter();
+  render(wrap(<AuthProvider adapter={adapter}><Probe /></AuthProvider>));
+  await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('guest'));
+  await act(() => adapter.testSignIn!('test:u1:-:-'));
+  await waitFor(() => expect(calls).toBe(1));
+  await act(() => adapter.signOut());
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  expect(calls).toBe(1);
+  expect(screen.getByTestId('status')).toHaveTextContent('guest');
+});
+
+it('reports excessive cooldowns without retrying early or granting membership', async () => {
+  const handler = vi.fn(() => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '300' } }));
+  server.use(http.post(`${API}/v1/auth/session`, handler));
+  const adapter = createTestAdapter();
+  render(wrap(<AuthProvider adapter={adapter}><Probe /></AuthProvider>));
+  await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('guest'));
+  await act(() => adapter.testSignIn!('test:u1:-:-'));
+  expect(await screen.findByText('Throttled')).toBeVisible();
+  expect(handler).toHaveBeenCalledOnce();
+  expect(screen.getByTestId('status')).toHaveTextContent('guest');
 });

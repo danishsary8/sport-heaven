@@ -17,7 +17,7 @@ export interface AuthAdapter {
   /** Email and password (free on Firebase, unlike SMS). */
   emailSignIn(email: string, password: string): Promise<void>;
   /** Creates the account, sets the name and sends a verification email. */
-  emailRegister(name: string, email: string, password: string): Promise<void>;
+  emailRegister(name: string, email: string, password: string): Promise<{ verificationSent: boolean }>;
   sendPasswordReset(email: string): Promise<void>;
   /** Sends the signed-in person's email verification link again. */
   resendVerification(): Promise<void>;
