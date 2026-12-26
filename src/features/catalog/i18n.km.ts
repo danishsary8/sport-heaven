@@ -125,6 +125,7 @@ export const catalogKm: Record<keyof typeof catalogEn, string> = {
   'product.breadcrumb': 'ផ្លូវរុករក',
   'product.crumbHome': 'ទំព័រដើម',
   'product.photos': 'រូបថត',
+  'product.photoCount': 'រូបភាពទី {n} ក្នុងចំណោម {total}',
   'product.photoN': 'រូបភាពទី {n}',
   'product.badges': 'ចំណុចពិសេស',
   'product.prevPhoto': 'រូបភាពមុន',
