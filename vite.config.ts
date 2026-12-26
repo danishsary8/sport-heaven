@@ -1,7 +1,9 @@
+import { CAMPAIGN_SLIDES } from './src/features/catalog/home/heroSlides.ts';
+import { srcSetFor } from './src/lib/images.ts';
 import tailwindcss from '@tailwindcss/vite';
 import { catalogPreview } from './scripts/catalog-preview.ts';
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import type { IndexHtmlTransformContext, Plugin } from 'vite';
 import { loadEnv } from 'vite';
 import {defineConfig} from 'vitest/config';
 
@@ -28,15 +30,34 @@ export default defineConfig(async ({ mode, command }) => {
     plugins: [
       {
         name: 'catalog-origin',
-        transformIndexHtml(html: string) {
+        transformIndexHtml(html: string, ctx: IndexHtmlTransformContext) {
           const base = loadEnv(mode, process.cwd(), 'VITE_').VITE_API_URL?.trim().replace(/\/+$/, '') ?? '';
-          return html.replace('__STORE_API__', () => JSON.stringify(base).replaceAll('<', '\\u003c'));
+          const first = CAMPAIGN_SLIDES[0];
+          const font = Object.keys(ctx.bundle ?? {}).find((file) => /barlow-condensed-latin-800-normal-.*\.woff2$/.test(file));
+          const hero = first?.image ? {
+            src: first.image, focus: first.focus, ...srcSetFor(first.image), font: font && '/' + font,
+          } : null;
+          return html.replace('__FIRST_HERO__', () => JSON.stringify(hero).replaceAll('<', '\\u003c'))
+            .replace('__STORE_API__', () => JSON.stringify(base).replaceAll('<', '\\u003c'));
         },
       },
       react(),
       tailwindcss(),
       absoluteShareImage(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL),
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            // Combine only icons already used on the first screen. Keep admin icons lazy.
+            groups: [{
+              name: 'storefront-icons',
+              test: /lucide-react\/dist\/esm\/(?:createLucideIcon|icons\/(?:arrow-right|chevron-left|chevron-right|chevron-down|search|shopping-bag|user|menu|pause|play))\.js$/,
+            }],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': import.meta.dirname,
