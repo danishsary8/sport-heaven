@@ -22,8 +22,55 @@
         link.rel = 'preload';
         link.as = 'fetch';
         link.crossOrigin = 'use-credentials';
-        link.href = __STORE_API__ + '/v1/catalog/' + resource + 'lang=' + lang;
+        const catalog = __STORE_API__ + '/v1/catalog/';
+        link.href = catalog + resource + 'lang=' + lang;
         document.head.appendChild(link);
+        if (path !== '/') return;
+        const menu = link.cloneNode();
+        menu.href = catalog + 'menu?lang=' + lang;
+        document.head.appendChild(menu);
+
+        // Share the exact campaign and responsive candidates with React's Picture.
+        const hero = __FIRST_HERO__;
+        if (!hero) return;
+        if (hero.avif) {
+          const photo = document.createElement('link');
+          photo.rel = 'preload';
+          photo.as = 'image';
+          photo.type = 'image/avif';
+          photo.imageSizes = '100vw';
+          photo.imageSrcset = hero.avif;
+          photo.fetchPriority = 'high';
+          document.head.appendChild(photo);
+        }
+        if (hero.font && lang === 'en') {
+          const font = document.createElement('link');
+          font.rel = 'preload';
+          font.as = 'font';
+          font.type = 'font/woff2';
+          font.crossOrigin = 'anonymous';
+          font.href = hero.font;
+          document.head.appendChild(font);
+        }
+        document.addEventListener('first-shell', () => {
+          const shell = document.querySelector('[data-first-hero]');
+          const picture = shell.querySelector('picture');
+          for (const format of ['avif', 'webp']) {
+            if (!hero[format]) continue;
+            const source = document.createElement('source');
+            source.type = 'image/' + format;
+            source.sizes = '100vw';
+            source.srcset = hero[format];
+            picture.appendChild(source);
+          }
+          const image = new Image();
+          image.alt = '';
+          image.fetchPriority = 'high';
+          image.style.objectPosition = hero.focus || 'center';
+          picture.appendChild(image);
+          image.src = hero.src;
+          shell.hidden = false;
+        }, { once: true });
       })();
     </script>
     <!-- Added to the home screen, the shop opens full screen like an app. -->
@@ -62,7 +109,23 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- React replaces this decorative shell on its first commit. -->
+      <div hidden aria-hidden="true" data-first-hero>
+        <div class="flex h-11 items-center justify-center bg-obsidian">
+          <span class="h-2 w-40 rounded-full bg-white/25"></span>
+        </div>
+        <div class="flex h-14 items-center justify-between px-4 lg:h-16 lg:px-8">
+          <span class="h-5 w-24 rounded bg-stone"></span>
+          <span class="h-5 w-16 rounded bg-stone"></span>
+        </div>
+        <div class="relative h-[min(88svh,760px)] min-h-[560px] overflow-hidden bg-obsidian lg:h-[min(80vh,800px)]">
+          <picture class="absolute inset-0 [&>img]:h-full [&>img]:w-full [&>img]:object-cover"></picture>
+          <div class="absolute inset-0 bg-linear-to-t from-obsidian/90 to-transparent lg:bg-linear-to-r"></div>
+        </div>
+      </div>
+    </div>
+    <script>document.dispatchEvent(new Event('first-shell'));</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
