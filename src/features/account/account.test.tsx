@@ -199,8 +199,10 @@ describe('account', () => {
   });
 
   it('shows an order and starts a return for a delivered item', async ({ onTestFinished }) => {
-    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-25T12:00:00Z'));
-    onTestFinished(() => { clock.mockRestore(); });
+    // Keep the fixture inside both return windows without mocking asynchronous timers.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    vi.setSystemTime(new Date('2026-11-25T12:00:00Z'));
     const { router } = renderRoutes(routes, '/account/orders', { signedIn: true });
     fireEvent.click(await screen.findByRole('link', { name: /SC-2611-AAAAA/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Order SC-2611-AAAAA' })).toBeTruthy();
