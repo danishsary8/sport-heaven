@@ -1,7 +1,8 @@
 import { ArrowLeftRight, ClipboardCheck, History, Minus, PackagePlus, Plus, Search, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
-import { apiFetch, isApiError } from '../../../lib/api';
+import { newKey } from '../../checkout/recovery';
+import { apiFetch, isApiError, type BodyOf, type ResponseOf } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { Button, EmptyState, ErrorState, Field, Picture, Select, Skeleton, cx, useToast } from '../../../ui';
 import { useBranches, useMenu } from '../../catalog/api';
@@ -10,14 +11,34 @@ import type { StockList, StockSize, StockView } from '../types';
 import { AdminPage, Pager, Pill } from '../ui';
 import { useStepBack } from '../useStepBack';
 import { human } from '../ui.helpers';
+import { BranchClose, Receipt } from './BranchClose';
 import { RestockBar } from './RestockBar';
 import { CountDialog, HistoryDialog, TransferDialog } from './StockDialogs';
-import { stockError, stockUpdates } from './stockApi';
+import { stockError, stockUpdates, usd } from './stockApi';
 
 interface SaleLine {
   variant: StockSize;
   name: string;
   qty: number;
+}
+
+type SalePath = '/v1/admin/stock/sale';
+type Tender = 'cash' | 'qr';
+interface Attempt {
+  tender?: Tender;
+  key: string;
+  branchId: string;
+  sale: SaleLine[];
+}
+
+function restoreAttempt(slot: string): Attempt | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(slot) ?? 'null') as Attempt | null;
+    if (saved?.key && saved.branchId && saved.sale.every((l) => l.variant.id && l.qty > 0)) return saved;
+  } catch {
+    // Storage can be unavailable. In-memory retries still work.
+  }
+  return null;
 }
 
 const VIEWS: { id: StockView; label: string; empty: string }[] = [
@@ -40,7 +61,18 @@ export function StockPage() {
   const menu = useMenu();
   const [params, setParams] = useSearchParams();
   // Staff always see their own store; an admin can arrive on a given store (e.g. Reorder → Restock).
-  const [branch, setBranch] = useState(user?.staffBranchId || params.get('branch') || '');
+  const slot = `sc.pendingSale.${user?.id}`;
+  const [pending, setPending] = useState(() => restoreAttempt(slot));
+  const saveAttempt = (attempt: Attempt | null) => {
+    setPending(attempt);
+    try {
+      if (attempt) sessionStorage.setItem(slot, JSON.stringify(attempt));
+      else sessionStorage.removeItem(slot);
+    } catch {
+      // Keep the in-memory key.
+    }
+  };
+  const [branch, setBranch] = useState(pending?.branchId || user?.staffBranchId || params.get('branch') || '');
   const branchId = branch || branches.data?.branches[0]?.id || '';
   const branchName = branches.data?.branches.find((b) => b.id === branchId)?.shortName ?? branchId;
   const view = (VIEWS.some((v) => v.id === params.get('view')) ? params.get('view') : 'all') as StockView;
@@ -84,7 +116,10 @@ export function StockPage() {
     setParam({ page: n > 1 ? String(n) : null }),
   );
 
-  const [sale, setSale] = useState<SaleLine[]>([]);
+  const [sale, setSale] = useState<SaleLine[]>(pending?.sale ?? []);
+  const [tender, setTender] = useState<Tender>(pending?.tender ?? 'cash');
+  const [showDay, setShowDay] = useState(false);
+  const [lastSale, setLastSale] = useState<ResponseOf<SalePath, 'post'> | null>(null);
   const [saleError, setSaleError] = useState<string | null>(null);
   // Restock mode: pick sizes (across filters and pages) and add the same amount to each.
   const [restocking, setRestocking] = useState(false);
@@ -125,7 +160,8 @@ export function StockPage() {
     }
   };
   const [dialog, setDialog] = useState<{ kind: 'count' | 'transfer' | 'history'; v: StockSize; name: string } | null>(null);
-  const record = useAdminMutation((body: unknown) => post('/v1/admin/stock/sale', body), stockUpdates);
+  const record = useAdminMutation((body: BodyOf<SalePath, 'post'>) => post<ResponseOf<SalePath, 'post'>>('/v1/admin/stock/sale', body), stockUpdates);
+  const locked = !!pending || record.isPending;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -145,7 +181,7 @@ export function StockPage() {
       actions={
         <Button
           variant={restocking ? 'primary' : 'secondary'}
-          disabled={saving || tickingAll}
+          disabled={locked || saving || tickingAll}
           aria-pressed={restocking}
           onClick={() => {
             setRestocking((r) => !r);
@@ -157,13 +193,20 @@ export function StockPage() {
         </Button>
       }
     >
+      {lastSale && <Receipt sale={lastSale} store={branchName} />}
+      <Button variant="secondary" disabled={!branchId || locked || sale.length > 0} aria-expanded={showDay}
+        onClick={() => setShowDay(!showDay)}>{showDay ? 'Hide daily close' : 'Daily close'}</Button>
+      {showDay && <BranchClose key={branchId} branchId={branchId} store={branchName} />}
       <div className="flex flex-wrap items-end gap-3">
         {user?.role === 'admin' ? (
           <Select
             label="Store"
-            disabled={saving || tickingAll}
+            disabled={locked || saving || tickingAll}
             value={branchId}
             onChange={(e) => {
+              setLastSale(null);
+              setSaleError(null);
+              setTender('cash');
               setBranch(e.target.value);
               setSale([]);
               setPicked(new Map());
@@ -361,7 +404,7 @@ export function StockPage() {
                           <td className={cx('px-3 py-2 max-sm:col-span-4 max-sm:pt-0', restocking && 'max-sm:hidden')}>
                             <span className={cx(restocking && 'hidden')}>
                             <span className="grid grid-cols-[1fr_1fr_auto_auto] gap-1.5 sm:flex sm:flex-wrap sm:justify-end">
-                              <Button size="sm" variant="buy" aria-label={`Sell ${v.size}`} disabled={free < 1} onClick={() => addToSale(v, p.name)}>
+                              <Button size="sm" variant="buy" aria-label={`Sell ${v.size}`} disabled={showDay || locked || free < 1} onClick={() => addToSale(v, p.name)}>
                                 <ShoppingBag className="size-4" aria-hidden />
                                 <span>Sell</span>
                               </Button>
@@ -414,12 +457,13 @@ export function StockPage() {
             {sale.map((l) => (
               <li key={l.variant.id} className="flex items-center justify-between gap-3 text-[15px]">
                 <span className="min-w-0">
-                  {l.name}, size {l.variant.size}
+                  {l.name}, size {l.variant.size} {l.variant.priceCents != null && usd(l.variant.priceCents * l.qty)}
                   <span className="block font-mono text-xs text-graphite">{l.variant.sku}</span>
                 </span>
                 <span className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={locked}
                     aria-label={`One less ${l.variant.size}`}
                     className="grid size-8 place-items-center rounded border border-[#C9C5BB]"
                     onClick={() => setSale((s) => s.flatMap((x) => (x.variant.id !== l.variant.id ? [x] : x.qty > 1 ? [{ ...x, qty: x.qty - 1 }] : [])))}
@@ -430,7 +474,7 @@ export function StockPage() {
                   <button
                     type="button"
                     aria-label={`One more ${l.variant.size}`}
-                    disabled={l.qty >= l.variant.available}
+                    disabled={locked || l.qty >= l.variant.available}
                     className="grid size-8 place-items-center rounded border border-[#C9C5BB] disabled:opacity-40"
                     onClick={() => addToSale(l.variant, l.name)}
                   >
@@ -440,6 +484,14 @@ export function StockPage() {
               </li>
             ))}
           </ul>
+          <div className="mt-2 flex items-center justify-between gap-3">
+            <Select label="Tender" value={tender} disabled={locked} onChange={e => setTender(e.target.value as Tender)}>
+              <option value="cash">Cash</option>
+              <option value="qr">QR (bank confirmed)</option>
+            </Select>
+            {sale.every(l => l.variant.priceCents != null) && <strong>Total {usd(sale.reduce((sum, l) => sum + l.qty * l.variant.priceCents, 0))}</strong>}
+          </div>
+          {pending && !record.isPending && <p role="status">Confirmation missing. Retry this sale to recover its receipt.</p>}
           {saleError && <ErrorState message={saleError} className="mt-3" />}
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
@@ -447,21 +499,31 @@ export function StockPage() {
               loading={record.isPending}
               onClick={() => {
                 setSaleError(null);
+                const attempt = pending ?? { key: newKey(), branchId, sale, tender };
+                saveAttempt(attempt);
                 record.mutate(
-                  { branchId, lines: sale.map((l) => ({ variantId: l.variant.id, qty: l.qty })) },
+                  { branchId, idempotencyKey: attempt.key, tender: attempt.tender,
+                    lines: attempt.sale.map(l => ({ variantId: l.variant.id, qty: l.qty, expectedPriceCents: l.variant.priceCents })) },
                   {
-                    onSuccess: () => {
+                    onSuccess: (result) => {
+                      setLastSale(result);
+                      setTender('cash');
+                      saveAttempt(null);
                       setSale([]);
                       toast.success('Sale recorded');
                     },
-                    onError: (e) => setSaleError(stockError(e)),
+                    onError: (e) => {
+                      if (isApiError(e) && [400, 403, 404, 409, 422].includes(e.status)) saveAttempt(null);
+                      if (isApiError(e, 'price_changed')) void list.refetch();
+                      setSaleError(stockError(e));
+                    },
                   },
                 );
               }}
             >
               Record sale of {count} {count === 1 ? 'item' : 'items'}
             </Button>
-            <Button variant="ghost" onClick={() => setSale([])}>
+            <Button variant="ghost" disabled={locked} onClick={() => { setSale([]); setSaleError(null); }}>
               Clear
             </Button>
           </div>
