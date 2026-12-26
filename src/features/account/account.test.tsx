@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { ADDRESS, BRANCHES, GEO, MENU, MEMBER, cart, order, product, sessionFor } from '../../test/fixtures';
@@ -190,7 +190,11 @@ describe('account', () => {
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === `/me/addresses/${ADDRESS.id}`)).toBe(true));
   });
 
-  it('shows an order and starts a return for a delivered item', async () => {
+  it('shows an order and starts a return for a delivered item', async ({ onTestFinished }) => {
+    // Keep the fixture inside both return windows without mocking asynchronous timers.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    onTestFinished(() => { vi.useRealTimers(); });
+    vi.setSystemTime(new Date('2026-11-25T12:00:00Z'));
     const { router } = renderRoutes(routes, '/account/orders', { signedIn: true });
     fireEvent.click(await screen.findByRole('link', { name: /SC-2611-AAAAA/ }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Order SC-2611-AAAAA' })).toBeTruthy();
