@@ -23,6 +23,10 @@ if (!e2e) {
 
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const initial = [...html.matchAll(/(?:src|href)="\/?(assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+if (initial.length > 25) {
+  console.error("Initial JavaScript exceeds 25 requests.");
+  failed = true;
+}
 const kb = initial.reduce((n, f) => n + gzipSync(readFileSync(join(dist, f))).length, 0) / 1024;
 console.log(`Initial JavaScript: ${kb.toFixed(1)} kB gzipped (${initial.length} files, budget ${BUDGET_KB} kB)`);
 if (kb > BUDGET_KB) {
