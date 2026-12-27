@@ -493,3 +493,14 @@ it('shows a fully credited order immediately after visiting an already cached em
   await router.navigate('/account/orders');
   expect(await screen.findByRole('link', { name: /SC-260001/ })).toBeVisible();
 });
+
+it('keeps an unresolved guest checkout key when recovery cannot find the order', async () => {
+  const key = crypto.randomUUID();
+  sessionStorage.setItem('sc.pendingCheckout', key);
+  server.use(http.post(`${API}/v1/checkout/recover`, () => HttpResponse.json({ status: 'missing' })));
+  renderRoutes(routes, '/checkout', { signedIn: true });
+  expect(await screen.findByRole('link', { name: 'Track your order' })).toHaveAttribute('href', '/track');
+  expect(screen.queryByRole('button', { name: 'Place order' })).toBeNull();
+  expect(sessionStorage.getItem('sc.pendingCheckout')).toBe(key);
+  expect(orders).toHaveLength(0);
+});
