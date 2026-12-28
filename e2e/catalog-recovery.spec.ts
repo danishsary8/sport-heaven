@@ -44,3 +44,20 @@ test('starts the Khmer catalog before the application bundle and reuses the resp
   await expect(page.locator('main article a').first()).toBeVisible();
   expect(reads).toHaveLength(1);
 });
+
+test('home, shop and preview product remain browsable after catalog requests fail', async ({ page }) => {
+  await page.route('**/v1/catalog/**', route =>
+    route.fulfill({ status: 429, headers: { 'Retry-After': '120' }, body: 'Busy' }),
+  );
+  await page.goto('/');
+  const preview = page.getByRole('region', { name: 'Product preview' });
+  await expect(page.getByRole('button', { name: 'Try again' }).first()).toBeVisible();
+  await expect(preview.getByRole('link').first()).toBeVisible();
+  await page.goto('/shop');
+  await expect(preview.getByRole('link').first()).toBeVisible();
+  const card = preview.getByRole('link').first();
+  const name = (await card.innerText()).trim();
+  await card.click();
+  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add to bag' })).toHaveCount(0);
+});

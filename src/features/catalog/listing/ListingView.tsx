@@ -55,6 +55,7 @@ export function ListingView({
   const queryKey = JSON.stringify(query);
 
   const urlPage = Number(params.get('page') ?? 1) || 1;
+  const showPreview = path === '/v1/catalog/products' && !Object.keys(query).length && urlPage === 1;
   const [initial, setInitial] = useState({ key: queryKey, pages: urlPage });
   if (initial.key !== queryKey) setInitial({ key: queryKey, pages: 1 });
 
@@ -130,9 +131,10 @@ export function ListingView({
         </aside>
 
         <div className={cx('min-w-0 transition-opacity', products.isPlaceholderData && 'opacity-60')}>
+          {showPreview && products.isError && !products.data && <CatalogPreview showSkeleton={false} />}
           <QueryView
             query={products}
-            skeleton={path === '/v1/catalog/products' && !Object.keys(query).length && urlPage === 1 ? <CatalogPreview /> : <GridSkeleton />}
+            skeleton={showPreview ? <CatalogPreview /> : <GridSkeleton />}
             isEmpty={(d) => d.pages[0]?.products.length === 0}
             empty={
               <EmptyState

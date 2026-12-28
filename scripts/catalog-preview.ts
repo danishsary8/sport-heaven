@@ -1,4 +1,4 @@
-const curated = [
+export const curatedCatalogPreview = [
   {
     "slug": "adidas-f50-elite-messi-signature-edition-fg",
     "name": "Adidas F50 Elite Messi Signature Edition FG",
@@ -26,18 +26,19 @@ const curated = [
 export async function catalogPreview(origin: string, allowCurated = false) {
   try {
     const response = await fetch(origin + '/v1/catalog/products?pageSize=8', {
-      redirect: 'error', signal: AbortSignal.timeout(45_000),
+      redirect: 'error', signal: AbortSignal.timeout(allowCurated ? 3_000 : 45_000),
     });
     if (!response.ok) throw new Error('Catalog unavailable');
     const { products } = await response.json();
-    return (products as Record<string, unknown>[]).flatMap(({ slug, name, imageUrl }: Record<string, unknown>) =>
+    const cards = (products as Record<string, unknown>[]).flatMap(({ slug, name, imageUrl }: Record<string, unknown>) =>
       typeof slug === 'string' && /^[a-z0-9-]+$/.test(slug) &&
       typeof name === 'string' && name.trim() &&
       typeof imageUrl === 'string' && /^\/assets\/catalog\/[\w.-]+\.(jpg|png|webp|avif)$/i.test(imageUrl)
         ? [{ slug, name, imageUrl }] : []
     ).slice(0, 4);
+    return cards.length || !allowCurated ? cards : curatedCatalogPreview;
   } catch {
-    if (allowCurated) return curated;
+    if (allowCurated) return curatedCatalogPreview;
     console.warn('Skipping optional product preview. Live catalog loading remains enabled.');
     return [];
   }

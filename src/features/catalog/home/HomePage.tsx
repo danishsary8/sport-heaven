@@ -23,6 +23,7 @@ export function HomePage() {
       {/* Campaigns ship with the storefront. Only the live sections need to wait for the API. */}
       <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
         <HeroCarousel slides={heroSlides(home.data?.sections ?? [], t)} />
+        {home.isError && !home.data && <Suspense fallback={null}><CatalogPreview showSkeleton={false} /></Suspense>}
         <QueryView query={home} skeleton={<Suspense fallback={<HomeSectionsSkeleton />}><CatalogPreview /></Suspense>}>
           {(data) => (
             <>

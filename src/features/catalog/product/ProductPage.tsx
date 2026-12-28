@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { formatUsd, useI18n } from '../../../lib/i18n';
-import { Availability, EmptyState, JsonLd, Price, QueryView, Seo, cx } from '../../../ui';
+import { Availability, EmptyState, JsonLd, Picture, Price, QueryView, Seo, cx } from '../../../ui';
 import { useAddToCart } from '../../cart/api';
 import { AddToBagButton } from '../../cart/AddToBagButton';
 import { useAddedAlert } from '../../cart/AddToBagButton.helpers';
@@ -26,6 +26,7 @@ import { WishlistButton } from './WishlistButton';
 import { PrintStudio } from '../print/PrintStudio';
 import { EMPTY_PRINT, printChoice, type PrintState } from '../print/printState';
 import { sortSizes } from './sizes';
+import { previewProduct } from '../preview';
 import { ProductPageSkeleton } from '../../shell/skeletons';
 
 export function ProductPage() {
@@ -48,10 +49,19 @@ export function ProductPage() {
       </section>
     );
   }
+  const preview = !product.data && previewProduct(slug);
   return (
-    <QueryView query={product} skeleton={<ProductPageSkeleton />}>
-      {(data) => <ProductView key={data.product.id} product={data.product} />}
-    </QueryView>
+    <>
+      {preview && (
+        <section className="mx-auto max-w-[1320px] px-4 py-10 lg:grid lg:grid-cols-2 lg:gap-10 lg:px-8">
+          <Picture src={preview.imageUrl} alt={preview.name} priority className="block aspect-[4/5] overflow-hidden rounded-xl bg-stone" />
+          <h1 className="mt-4 font-display text-4xl font-bold">{preview.name}</h1>
+        </section>
+      )}
+      <QueryView query={product} skeleton={preview ? null : <ProductPageSkeleton />}>
+        {(data) => <ProductView key={data.product.id} product={data.product} />}
+      </QueryView>
+    </>
   );
 }
 
