@@ -18,10 +18,23 @@ export function pendingKey(): string | null {
   }
 }
 
-export function rememberAttempt(key: string | null): void {
+const pendingOwner = 'sc.pendingCheckoutOwner';
+
+export function pendingMember(): string | null {
   try {
-    if (key) sessionStorage.setItem(pending, key);
-    else sessionStorage.removeItem(pending);
+    return sessionStorage.getItem(pendingOwner);
+  } catch {
+    return null;
+  }
+}
+
+export function rememberAttempt(key: string | null, memberId?: string): void {
+  try {
+    sessionStorage.removeItem(pendingOwner);
+    if (key) {
+      sessionStorage.setItem(pending, key);
+      if (memberId) sessionStorage.setItem(pendingOwner, memberId);
+    } else sessionStorage.removeItem(pending);
   } catch {
     // In-memory retries still work when browser storage is unavailable.
   }
