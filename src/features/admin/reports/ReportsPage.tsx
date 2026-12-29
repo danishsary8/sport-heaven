@@ -39,6 +39,13 @@ export interface SalesReport {
     recordedCents: number;
     creditCents: number;
     unmatchedReturns: number;
+    exceptions?: {
+      orderNumber: string;
+      kind: 'duplicate_payment' | 'unknown_refund' | 'unmatched_return';
+      attempt: number | null;
+      paymentCents: number | null;
+      returnNumber: string | null;
+    }[];
   };
   totals: { orders: number; revenueCents: number; merchandiseCents: number; discountCents: number; shippingCents: number; units: number; customers: number; averageOrderCents: number; refunds: number; refundedCents: number };
   days: { date: string; orders: number; revenueCents: number }[];
@@ -181,6 +188,16 @@ function comparison(current: number, prior: number, money = true) {
   return change === null ? `Previously ${value}` : `${current > prior ? '+' : ''}${change}% · Previously ${value}`;
 }
 
+type FinanceException = NonNullable<NonNullable<SalesReport['refundActivity']>['exceptions']>[number];
+
+function exceptionLabel(item: FinanceException) {
+  if (item.kind === 'unmatched_return') return `Unmatched return · ${item.returnNumber}`;
+  if (item.kind === 'unknown_refund') return 'Refund amount unknown';
+  const attempt = item.attempt == null ? '' : ` · attempt ${item.attempt}`;
+  const payment = item.paymentCents == null ? 'amount unknown' : `payment ${formatUsd(item.paymentCents)}`;
+  return `Duplicate payment${attempt} · ${payment}`;
+}
+
 function Report({ r }: { r: SalesReport }) {
   const t = r.totals;
   const prior = r.previousPeriod;
@@ -211,7 +228,7 @@ function Report({ r }: { r: SalesReport }) {
           <Tile label="Approved returns" value={formatUsd(activity?.approvedCents ?? t.refundedCents)} sub={`${count} return${count === 1 ? '' : 's'} approved in this period, including credit`} />
           {activity && (
             <>
-              <Tile label="Pending refunds" value={formatUsd(activity.pendingCents)} sub="Money still owed from this period" />
+              <Tile label="Pending refunds" value={formatUsd(activity.pendingCents)} sub="Known amounts still owed from this period" />
               <Tile label="Refunds recorded" value={formatUsd(activity.recordedCents)} sub="Money marked refunded by staff in this period" />
               <Tile label="Store credit returned" value={formatUsd(activity.creditCents)} sub="Credit posted for returns or restored to an account in this period" />
             </>
@@ -223,6 +240,20 @@ function Report({ r }: { r: SalesReport }) {
             {activity.unmatchedReturns === 1 ? '1 return needs' : `${activity.unmatchedReturns} returns need`} review.
             {' '}The payment history is incomplete, so these amounts are excluded from pending and recorded refunds.
           </p>
+        )}
+        {!!activity?.exceptions?.length && (
+          <details className="mt-3 rounded-lg border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Finance exceptions ({activity.exceptions.length})</summary>
+            <p className="my-2 text-graphite">These cases are excluded from pending and recorded refunds. Check the order and payment history before issuing money.</p>
+            <ul className="divide-y">
+              {activity.exceptions.map((item, index) => (
+                <li key={index} className="flex flex-wrap gap-x-4 py-2">
+                  <Link className="font-semibold underline" to={`/admin/orders/${encodeURIComponent(item.orderNumber)}`}>{item.orderNumber}</Link>
+                  <span>{exceptionLabel(item)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </section>
 

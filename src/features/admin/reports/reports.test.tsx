@@ -117,3 +117,20 @@ it('blocks 367 inclusive days before fetching or exporting and accepts a leap ye
   set('To', '2024-01-01');
   expect(screen.getByRole('button', { name: 'Products CSV' })).toBeEnabled();
 });
+
+it('links finance exceptions to the affected orders without guessing refund amounts', async () => {
+  server.use(http.get(`${API}/v1/admin/reports/sales`, () => HttpResponse.json({
+    ...REPORT, refundActivity: { ...REPORT.refundActivity, exceptions: [
+      { orderNumber: 'ORD-1', kind: 'duplicate_payment', attempt: 2, paymentCents: 2499 },
+      { orderNumber: 'ORD-2', kind: 'unknown_refund', attempt: null, paymentCents: null },
+      { orderNumber: 'ORD-3', kind: 'unmatched_return', returnNumber: 'RMA-1' },
+    ] },
+  })));
+  renderRoutes(routes, '/admin/reports', { signedIn: true });
+  fireEvent.click(await screen.findByText('Finance exceptions (3)'));
+  expect(screen.getByRole('link', { name: 'ORD-1' })).toHaveAttribute('href', '/admin/orders/ORD-1');
+  expect(screen.getByText(/Duplicate payment.*attempt 2.*\$24.99/)).toBeVisible();
+  expect(screen.getByText(/Refund amount unknown/)).toBeVisible();
+  expect(screen.getByText(/Unmatched return.*RMA-1/)).toBeVisible();
+  expect(screen.getByText('$12.00')).toBeVisible();
+});
