@@ -46,7 +46,13 @@ describe('legacyHashTarget', () => {
   it('sends old hash links to the new pages', () => {
     expect(legacyHashTarget('#/products/F50-Elite')).toBe('/p/f50-elite');
     expect(legacyHashTarget('#/product/f50')).toBe('/p/f50');
-    expect(legacyHashTarget('#/cart')).toBe('/');
+    expect(legacyHashTarget('#/cart')).toBe('/bag');
+    expect(legacyHashTarget('#/search?q=boots&size=EU+42')).toBe('/search?q=boots&size=EU+42');
+    expect(legacyHashTarget('#/collections/new-arrivals?brand=adidas')).toBe('/collections/new-arrivals?brand=adidas');
+    expect(legacyHashTarget('#/brands/adidas')).toBe('/brands/adidas');
+    expect(legacyHashTarget('#/products/f50?color=Gold#print')).toBe('/p/f50?color=Gold#print');
+    expect(legacyHashTarget('#//example.com')).toBe('/');
+    expect(legacyHashTarget('#/products/f50/unknown')).toBe('/');
   });
 
   it('leaves ordinary anchors alone', () => {
