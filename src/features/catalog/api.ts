@@ -26,16 +26,12 @@ export type ListingQuery = Record<string, string | string[] | undefined>;
 
 export const PAGE_SIZE = 24;
 
-/**
- * Paged products. A deep link to page N loads up to two pages in the first request (pageSize 48, the API's
- * maximum), then continues page by page; Back from deep pages lands on the first 48 with "Load more".
- */
-export function useProducts(query: ListingQuery, initialPages = 1, path: '/v1/catalog/products' | '/v1/search' = '/v1/catalog/products') {
+// Keep one cache per filtered result set so Back can restore its loaded pages.
+export function useProducts(query: ListingQuery, path: '/v1/catalog/products' | '/v1/search' = '/v1/catalog/products') {
   const { lang } = useI18n();
-  const first = Math.min(Math.max(initialPages, 1), 2);
   return useInfiniteQuery({
-    queryKey: ['catalog', 'products', path, lang, query, first],
-    initialPageParam: { page: 1, pageSize: PAGE_SIZE * first },
+    queryKey: ['catalog', 'products', path, lang, query],
+    initialPageParam: { page: 1, pageSize: PAGE_SIZE },
     queryFn: ({ pageParam, signal }) => apiFetch<ProductList>(path, { query: { ...query, ...pageParam }, withLang: true, signal }),
     getNextPageParam: (last, pages) => {
       const loaded = pages.reduce((n, p) => n + p.products.length, 0);

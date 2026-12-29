@@ -1,6 +1,6 @@
 import CatalogPreview from '../home/CatalogPreview';
 import { SlidersHorizontal, X, Sparkles } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useI18n, type DictKey } from '../../../lib/i18n';
 import { Button, EmptyState, ErrorState, PageTitle, QueryView, Sheet, cx } from '../../../ui';
@@ -52,31 +52,37 @@ export function ListingView({
   const [params, setParams] = useSearchParams();
   const fromUrl = queryFromSearch(params);
   const query: ListingQuery = { ...fromUrl, ...base };
-  const queryKey = JSON.stringify(query);
-
-  const urlPage = Number(params.get('page') ?? 1) || 1;
+  const requestedPage = Number(params.get('page'));
+  const urlPage = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const showPreview = path === '/v1/catalog/products' && !Object.keys(query).length && urlPage === 1;
-  const [initial, setInitial] = useState({ key: queryKey, pages: urlPage });
-  if (initial.key !== queryKey) setInitial({ key: queryKey, pages: 1 });
-
-  const products = useProducts(query, initial.key === queryKey ? initial.pages : 1, path);
+  const products = useProducts(query, path);
+  const { data, fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, isPlaceholderData } = products;
+  const loadedPages = data?.pages.length ?? 0;
+  useEffect(() => {
+    if (loadedPages < urlPage && hasNextPage && !isFetching && !isFetchNextPageError && !isPlaceholderData) {
+      void fetchNextPage({ cancelRefetch: false });
+    }
+  }, [loadedPages, urlPage, hasNextPage, isFetching, isFetchNextPageError, isPlaceholderData, fetchNextPage]);
   const { sort: _sort, ...facetQuery } = query;
   void _sort;
   const filters = useFilters(facetQuery);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const total = products.data?.pages[0]?.total;
-  const items = products.data?.pages.flatMap((p) => p.products) ?? [];
+  const items = products.data?.pages.slice(0, urlPage).flatMap((p) => p.products) ?? [];
   const allFacets = filters.data?.facets ?? [];
   const facets = usefulFacets(allFacets);
   const fixed = Object.keys(base);
   const filtered = hasFilters(params, fixed);
 
   const loadMore = async () => {
-    const result = await products.fetchNextPage();
-    const loaded = result.data?.pages.reduce((n, p) => n + p.products.length, 0) ?? 0;
+    const nextPage = urlPage + 1;
+    if (loadedPages < nextPage) {
+      const result = await fetchNextPage({ cancelRefetch: false });
+      if (result.isError || (result.data?.pages.length ?? 0) < nextPage) return;
+    }
     const next = new URLSearchParams(params);
-    next.set('page', String(Math.ceil(loaded / 24)));
+    next.set('page', String(nextPage));
     setParams(next, { replace: true, preventScrollReset: true });
   };
 
@@ -164,9 +170,9 @@ export function ListingView({
                 </ul>
                 <div className="mt-10 flex flex-col items-center gap-3">
                   {total != null && <p className="text-sm text-graphite tabular">{t('listing.shown', { shown: items.length, total })}</p>}
-                  {products.isFetchNextPageError && <ErrorState message={isApiError(products.error) ? products.error.message : undefined} onRetry={() => void loadMore()} />}
-                  {products.hasNextPage && (
-                    <Button variant="secondary" loading={products.isFetchingNextPage} onClick={() => void loadMore()}>
+                  {products.isFetchNextPageError && <ErrorState message={isApiError(products.error) ? products.error.message : undefined} onRetry={() => loadedPages < urlPage ? fetchNextPage({ cancelRefetch: false }) : loadMore()} />}
+                  {(loadedPages > urlPage || products.hasNextPage) && (
+                    <Button variant="secondary" loading={products.isFetchingNextPage} disabled={isFetching || isPlaceholderData} onClick={() => void loadMore()}>
                       {t('listing.loadMore')}
                     </Button>
                   )}
