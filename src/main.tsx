@@ -1,3 +1,4 @@
+import { observeLoad } from './app/observeLoad';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router';
@@ -12,6 +13,8 @@ import { loadLang, storedLang } from './lib/i18n';
 
 configureApi({ baseUrl: (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ?? '' });
 
+const queryClient = createQueryClient();
+if (import.meta.env.MODE === 'production' && navigator.doNotTrack !== '1' && /^\/(?:shop|[pc]\/[^/]+)?$/.test(location.pathname)) observeLoad(queryClient);
 const router = createBrowserRouter(routes);
 
 // Khmer readers: fetch the Khmer copy first, so the first paint is already in Khmer.
@@ -21,7 +24,7 @@ await loadLang(storedLang() ?? 'en');
 document.head.querySelectorAll('[data-route-fallback]').forEach((tag) => tag.remove());
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AppProviders adapter={createAuthAdapter()} queryClient={createQueryClient()}>
+    <AppProviders adapter={createAuthAdapter()} queryClient={queryClient}>
       <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,

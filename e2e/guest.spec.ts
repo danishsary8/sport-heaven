@@ -1,8 +1,7 @@
-import { expect, test } from '@playwright/test';
-import { approvePayment, latestTranId, testPhone } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { approvePayment, latestTranId, nav, signIn, sql, testPhone } from './helpers';
 
-test('a guest finds boots, pays with KHQR and tracks the order', async ({ page, request }) => {
-  const phone = testPhone();
+async function placeGuestOrder(page: Page, phone: string) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Football Boots' }).click();
@@ -49,6 +48,11 @@ test('a guest finds boots, pays with KHQR and tracks the order', async ({ page, 
   await page.getByRole('checkbox', { name: /I agree to the terms/ }).check();
   await page.getByRole('button', { name: 'Place order' }).click();
 
+}
+
+test('a guest finds boots, pays with KHQR and tracks the order', async ({ page, request }) => {
+  const phone = testPhone();
+  await placeGuestOrder(page, phone);
   await expect(page).toHaveURL(/\/pay\/SC-/);
   const number = page.url().split('/pay/')[1]!;
   await expect(page.getByRole('img', { name: `KHQR code for order ${number}` })).toBeVisible();
@@ -62,4 +66,28 @@ test('a guest finds boots, pays with KHQR and tracks the order', async ({ page, 
   await page.getByLabel('Phone number used for the order').fill(phone);
   await page.getByRole('button', { name: 'Find order' }).click();
   await expect(page.getByText('Confirmed').first()).toBeVisible();
+});
+
+test('recovers a guest order after sign-in when the committed response is lost', async ({ page }) => {
+  let placedNumber: string | undefined;
+  let submissions = 0;
+  await page.route('**/v1/orders', async route => {
+    submissions++;
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    placedNumber = (await response.json()).order.number;
+    await route.abort();
+  });
+  await placeGuestOrder(page, testPhone());
+  await expect.poll(() => placedNumber).toBeTruthy();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('sc.pendingCheckout'))).toBeTruthy();
+  const session = page.waitForResponse(response => response.url().endsWith('/v1/auth/session') && response.ok());
+  await signIn(page, testPhone(), '/');
+  await session;
+  await expect.poll(async () => (await page.context().cookies()).map(cookie => cookie.name)).toContain('sc_checkout_guest');
+  await nav(page, '/checkout');
+  await expect(page).toHaveURL('/order/' + placedNumber);
+  expect(submissions).toBe(1);
+  expect(await sql('select number from orders where number = $1', [placedNumber])).toHaveLength(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('sc.pendingCheckout'))).toBeNull();
 });

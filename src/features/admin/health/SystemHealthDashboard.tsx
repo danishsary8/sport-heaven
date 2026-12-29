@@ -1,3 +1,4 @@
+import { StorefrontLoads } from './StorefrontLoads';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, isApiError } from '../../../lib/api';
 import type { FormEvent } from 'react';
@@ -1514,6 +1515,7 @@ export function SystemHealthDashboard({
               </div>
             </section>
 
+            <StorefrontLoads />
             {/* Real-Time Database latency (Recharts + Anomaly Detection) */}
             <DatabaseLatencyChart
               thresholdMs={latencyThresholdMs}

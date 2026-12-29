@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../app/routes';
 import { configureApi } from '../../lib/api';
 import { BRANCHES, MENU, MEMBER, cart, sessionFor } from '../../test/fixtures';
@@ -184,4 +184,21 @@ describe('error messages', () => {
     expect(friendly(new Error('auth/user-disabled'), t as never)).toBe(accountEn['signIn.err.disabled']);
     expect(friendly(new Error('human-check-failed'), t as never)).toBe(accountEn['signIn.err.humanFailed']);
   });
+});
+
+it('offers immediate resend after failed delivery without registering twice', async () => {
+  const { adapter } = renderRoutes(routes, '/sign-in?mode=register');
+  const register = vi.spyOn(adapter, 'emailRegister').mockResolvedValue({ verificationSent: false });
+  const resend = vi.spyOn(adapter, 'resendVerification').mockResolvedValue();
+  fireEvent.change(await screen.findByLabelText('Your name'), { target: { value: 'Dara' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Email' }), { target: { value: 'dara@example.com' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1' } });
+  fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'password1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t send/);
+  expect(screen.queryByText(/We sent a link/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Resend email' }));
+  expect(await screen.findByText(/Sent again/)).toBeTruthy();
+  expect(resend).toHaveBeenCalledOnce();
+  expect(register).toHaveBeenCalledOnce();
 });

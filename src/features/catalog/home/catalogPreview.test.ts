@@ -18,3 +18,10 @@ it('allows a build to complete even if the live service is unavailable', async (
   vi.stubGlobal('fetch', async () => new Response('Busy', { status: 503 }));
   expect(await catalogPreview('https://shop.example')).toEqual([]);
 });
+
+it('keeps curated product links available when the production build is throttled', async () => {
+  vi.stubGlobal('fetch', async () => new Response('Busy', { status: 429 }));
+  const cards = await catalogPreview('https://shop.example', true);
+  expect(cards).toHaveLength(4);
+  expect(cards.map(c => Object.keys(c))).toEqual(Array(4).fill(['slug', 'name', 'imageUrl']));
+});

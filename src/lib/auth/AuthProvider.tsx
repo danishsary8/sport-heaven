@@ -14,6 +14,7 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
   const [status, setStatus] = useState<Status>('loading');
   const [user, setUser] = useState<SessionUser | null>(null);
   const [cartMerged, setCartMerged] = useState<CartMerged | null>(null);
+  const [sessionThrottled, setSessionThrottled] = useState(false);
   const syncing = useRef(0);
   const wasSignedIn = useRef(false);
 
@@ -22,6 +23,7 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
   }, [queryClient]);
 
   const signOut = useCallback(async () => {
+    syncing.current++;
     await adapter.signOut();
     setUser(null);
     setStatus('guest');
@@ -30,9 +32,12 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
 
   const sync = useCallback(async () => {
     const id = ++syncing.current;
-    // A lost connection or a 5xx is retried (the person is still signed in); a refusal is final.
+    setSessionThrottled(false);
+    let retryAfter = 0;
+    let throttled = false;
+    // Never shorten a server cooldown or retry an authorization refusal.
     for (const wait of [0, 400, 1200]) {
-      if (wait) await new Promise((r) => setTimeout(r, wait));
+      if (wait) await new Promise((r) => setTimeout(r, Math.max(wait, retryAfter)));
       if (id !== syncing.current) return;
       try {
         const session = await apiFetch<SessionResponse>('/v1/auth/session', { method: 'POST' });
@@ -43,14 +48,20 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
         await queryClient.invalidateQueries({ queryKey: ['cart'] });
         return;
       } catch (e) {
-        if (isApiError(e) && e.status > 0 && e.status < 500) break;
+        if (id !== syncing.current) return;
+        throttled = isApiError(e) && e.status === 429;
+        if (isApiError(e) && e.status > 0 && e.status < 500 && !throttled) break;
+        retryAfter = isApiError(e) && throttled ? (e.retryAfterMs ?? 1000) : 0;
+        if (retryAfter > 60_000) break;
       }
     }
     if (id !== syncing.current) return;
+    setSessionThrottled(throttled);
+    dropPrivate();
     // The API refused the account (or stayed down): browse as a guest rather than show a half signed-in shop.
     setUser(null);
     setStatus('guest');
-  }, [queryClient]);
+  }, [queryClient, dropPrivate]);
 
   useEffect(() => {
     configureApi({ getToken: (force) => adapter.getToken(force), onUnauthorized: () => void signOut() });
@@ -64,6 +75,7 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
           void sync();
         } else {
           syncing.current++;
+          setSessionThrottled(false);
           setUser(null);
           setStatus('guest');
           // Signed out elsewhere (another tab, expired session): nothing private stays in this tab's cache.
@@ -74,9 +86,11 @@ export function AuthProvider({ adapter, children }: { adapter: AuthAdapter; chil
     [adapter, sync, dropPrivate],
   );
 
+  useEffect(() => () => { syncing.current++; }, []);
+
   const value = useMemo<AuthValue>(
-    () => ({ status, user, cartMerged, adapter, refresh: sync, signOut, clearCartMerged: () => setCartMerged(null) }),
-    [status, user, cartMerged, adapter, sync, signOut],
+    () => ({ status, sessionThrottled, user, cartMerged, adapter, refresh: sync, signOut, clearCartMerged: () => setCartMerged(null) }),
+    [status, sessionThrottled, user, cartMerged, adapter, sync, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

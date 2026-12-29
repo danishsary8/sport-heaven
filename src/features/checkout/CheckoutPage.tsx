@@ -19,7 +19,7 @@ import { placeName } from '../geo/api';
 import { AddressFields } from './AddressFields';
 import { EMPTY_ADDRESS, looksLikePhone, type AddressDraft } from './address';
 import { usePlaceOrder, useQuote, type OrderBody, type Quote, type QuoteBody } from './api';
-import { newKey, pendingKey, recoverOrder, rememberAttempt } from './recovery';
+import { newKey, pendingKey, pendingMember, recoverOrder, rememberAttempt } from './recovery';
 import { saveOrderAccess } from './orderAccess';
 import { creditFor, useStoreCredit } from '../credit/api';
 import { CheckoutSkeleton } from '../shell/skeletons';
@@ -51,9 +51,11 @@ export function CheckoutPage() {
   const { status, user } = useAuth();
   const navigate = useNavigate();
   const [pending] = useState(pendingKey);
+  const [originalMember] = useState(pendingMember);
+  const differentMember = !!originalMember && user?.id !== originalMember;
   const recovery = useQuery({
     queryKey: ['checkout-recovery', pending, user?.id],
-    enabled: !!pending && status !== 'loading',
+    enabled: !!pending && !differentMember && status !== 'loading',
     queryFn: ({ signal }) => recoverOrder(pending!, signal),
     refetchInterval: (query) => query.state.data?.status === 'processing' ? 5000 : false,
     refetchOnWindowFocus: false,
@@ -61,7 +63,9 @@ export function CheckoutPage() {
     gcTime: 0,
   });
   const recovered = recovery.data;
+  const canStartAgain = !differentMember && !!originalMember && recovered?.status === 'missing';
   useEffect(() => {
+    if (differentMember || (recovered?.status === 'missing' && !canStartAgain)) return;
     if (!pending || !recovered || recovered.status === 'processing' || pendingKey() !== pending) return;
     if (recovered.status === 'placed') {
       void invalidateOrder(qc, recovered.number, 'placed');
@@ -69,9 +73,12 @@ export function CheckoutPage() {
       void navigate('/order/' + recovered.number, { replace: true });
     }
     rememberAttempt(null);
-  }, [recovered, pending, navigate, qc]);
+  }, [recovered, pending, navigate, qc, differentMember, canStartAgain]);
   const cart = useCart();
-  if (pending && recovered?.status !== 'missing') {
+  if (pending && !canStartAgain) {
+    if (status !== 'loading' && (differentMember || recovered?.status === 'missing')) {
+      return <div role="alert">{t('co.recoveryUncertain')} <Link to="/track" className="underline">{t('co.trackPrevious')}</Link></div>;
+    }
     if (recovery.isError) return <div role="alert">{t('common.error')} <Button onClick={() => void recovery.refetch()}>{t('common.retry')}</Button></div>;
     return <p role="status">{t('co.recovering')}</p>;
   }
@@ -97,7 +104,7 @@ function CheckoutForm({ cart }: { cart: Cart }) {
   const place = usePlaceOrder();
   const checkPrevious = useMutation({ mutationFn: (key: string) => recoverOrder(key) });
   // The API hashes the entire body, including its language. Replay it unchanged.
-  const attempt = useRef<{ fingerprint: string; key: string; body: OrderBody } | null>(null);
+  const attempt = useRef<{ fingerprint: string; key: string; body: OrderBody; memberId?: string } | null>(null);
 
   const [contact, setContact] = useState({ name: '', phone: '', email: '', channel: 'phone' as Channel });
   const [fulfillment, setFulfillment] = useState<'delivery' | 'pickup'>('delivery');
@@ -243,6 +250,10 @@ function CheckoutForm({ cart }: { cart: Cart }) {
           ...(address.landmark.trim() ? { landmark: address.landmark.trim() } : {}),
         };
     }
+    if (attempt.current && attempt.current.memberId !== user?.id) {
+      showOrderError(t('co.recoveryUncertain'));
+      return;
+    }
     const fingerprint = JSON.stringify(body);
     if (attempt.current && attempt.current.fingerprint !== fingerprint) {
       // The earlier request may already have committed. Never send an edited
@@ -271,9 +282,9 @@ function CheckoutForm({ cart }: { cart: Cart }) {
       // Freeze the quote with the key so a retry after a lost response always
       // replays the original request, even if the quote refreshed meanwhile.
       const confirmedQuote = { version: q.quoteVersion, creditCents };
-      attempt.current = { fingerprint, key: newKey(), body: { ...body, lang, confirmedQuote } };
+      attempt.current = { fingerprint, key: newKey(), memberId: user?.id, body: { ...body, lang, confirmedQuote } };
     }
-    rememberAttempt(attempt.current.key);
+    rememberAttempt(attempt.current.key, attempt.current.memberId);
     place.mutate(
       attempt.current,
       {

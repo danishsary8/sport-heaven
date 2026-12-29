@@ -9,7 +9,7 @@ import { GoogleMark } from '../../ui/GoogleMark';
 import { SIGN_IN_PHOTO } from '../../lib/siteImages';
 import { toE164 } from './phone';
 import { Turnstile } from '../../lib/turnstile';
-import { TURNSTILE_ON, verifyHuman } from '../../lib/turnstile.helpers';
+import { REGISTRATION_BLOCKED, TURNSTILE_ON, verifyHuman } from '../../lib/turnstile.helpers';
 import { friendly } from './SignInPage.helpers';
 
 /** Counts down from `seconds` after `start()`; used to space out "resend" taps. */
@@ -34,7 +34,7 @@ const modeFrom = (v: string | null): EmailMode => (v === 'register' || v === 're
 
 export function SignInPage() {
   const { t, lang } = useI18n();
-  const { status, adapter } = useAuth();
+  const { status, adapter, sessionThrottled } = useAuth();
   const [params] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -56,6 +56,8 @@ export function SignInPage() {
   // must open straight from the tap, or browsers block it.
   const humanCheck = useRef<Promise<void> | null>(null);
   const [signupUnavailable, setSignupUnavailable] = useState(false);
+  const [deliveryFailed, setDeliveryFailed] = useState(false);
+  const registrationBlocked = mode === 'register' && (REGISTRATION_BLOCKED || signupUnavailable);
   const [humanOk, setHumanOk] = useState(false);
   const onHuman = useCallback((token: string | null) => {
     setHumanOk(false);
@@ -145,6 +147,7 @@ export function SignInPage() {
 
   const submitEmail = async (e: FormEvent) => {
     e.preventDefault();
+    if (registrationBlocked) return;
     const addr = email.trim();
     if (!EMAIL_RE.test(addr)) return setError(t('signIn.err.email'));
     if (mode === 'register' && !name.trim()) return setError(t('signIn.err.name'));
@@ -166,9 +169,10 @@ export function SignInPage() {
           setResetSentTo(addr);
           startCooldown();
         } else if (mode === 'register') {
-          await adapter.emailRegister(name.trim(), addr, password);
+          const { verificationSent } = await adapter.emailRegister(name.trim(), addr, password);
           setVerifyFor(addr);
-          startCooldown();
+          setDeliveryFailed(!verificationSent);
+          if (verificationSent) startCooldown();
         } else {
           await adapter.emailSignIn(addr, password);
           setSignedIn(true);
@@ -188,8 +192,10 @@ export function SignInPage() {
     setNotice(null);
     setBusy('resend');
     try {
-      if (what === 'verify') await adapter.resendVerification();
-      else
+      if (what === 'verify') {
+        await adapter.resendVerification();
+        setDeliveryFailed(false);
+      } else
         await withHuman(async () => {
           if (what === 'reset' && resetSentTo) {
             await adapter.sendPasswordReset(resetSentTo).catch((err: unknown) => {
@@ -223,6 +229,7 @@ export function SignInPage() {
   const signInWithGoogle = async () => {
     setError(null);
     // No waiting before the popup (see onHuman): the check must already have passed.
+    if (registrationBlocked) return setError(t('signIn.err.unavailable'));
     if (TURNSTILE_ON && !humanOk && !signupUnavailable) return setError(t('signIn.err.human'));
     setBusy('google');
     try {
@@ -254,10 +261,12 @@ export function SignInPage() {
 
         <div className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center pt-7 sm:py-10 lg:py-8">
         <h1 id="sign-in-heading" className="text-balance font-sans text-[clamp(1.75rem,5vw,2.625rem)] font-bold leading-tight tracking-[-0.025em] text-obsidian">
-          {verifyFor ? t('signIn.verifyTitle') : mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
+          {verifyFor ? t(deliveryFailed ? 'signIn.deliveryTitle' : 'signIn.verifyTitle') : mode === 'register' ? t('signIn.registerTitle') : mode === 'reset' ? t('signIn.resetTitle') : t('signIn.welcome')}
         </h1>
-        <p className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite sm:text-base">{verifyFor ? t('signIn.verifyBody', { email: verifyFor }) : mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
+        <p role={deliveryFailed ? 'alert' : undefined} className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-graphite sm:text-base">{verifyFor ? t(deliveryFailed ? 'signIn.deliveryFailed' : 'signIn.verifyBody', { email: verifyFor }) : mode === 'reset' ? t('signIn.resetBody') : mode === 'register' ? t('signIn.registerBody') : t('signIn.welcomeBody')}</p>
 
+        {registrationBlocked && !verifyFor && <p role="alert">{t('signIn.err.unavailable')}</p>}
+        {sessionThrottled && <p role="status">{t('signIn.err.sessionThrottled')}</p>}
         {error && (
           <p role="alert" className="mt-6 flex gap-2.5 rounded-[10px] bg-vermilion/[0.07] px-3.5 py-3 text-[15px] font-medium text-vermilion">
             <CircleAlert className="mt-0.5 size-[18px] shrink-0" aria-hidden />
@@ -390,7 +399,7 @@ export function SignInPage() {
                   </button>
                 )}
                 <Turnstile onToken={onHuman} resetKey={humanReset} lang={lang} />
-                <Button type="submit" variant="primary" size="lg" block loading={busy === 'email'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
+                <Button type="submit" variant="primary" size="lg" block disabled={registrationBlocked} loading={busy === 'email'} className="h-12 rounded-[6px] text-[16px] font-bold uppercase tracking-[0.04em]">
                   {t(mode === 'register' ? 'signIn.register' : mode === 'reset' ? 'signIn.resetSend' : 'signIn.emailSubmit')}
                 </Button>
               </>
@@ -412,7 +421,7 @@ export function SignInPage() {
               {t('signIn.or')}
               <span className="h-px flex-1 bg-stone" />
             </div>
-            <button type="button" onClick={() => void signInWithGoogle()} disabled={busy !== null} aria-busy={busy === 'google' || undefined}
+            <button type="button" onClick={() => void signInWithGoogle()} disabled={busy !== null || registrationBlocked} aria-busy={busy === 'google' || undefined}
               className="grid min-h-[50px] w-full grid-cols-[1.5rem_1fr_1.5rem] items-center gap-3 rounded-lg border border-graphite/45 bg-white px-4 py-2 text-sm font-semibold text-obsidian shadow-sm transition-colors hover:bg-chalk active:bg-stone disabled:opacity-60 sm:text-base">
               {busy === 'google' ? <span aria-hidden className="mx-auto size-5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none" /> : <GoogleMark className="mx-auto size-5" />}
               <span>{t('signIn.google')}</span>

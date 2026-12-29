@@ -68,3 +68,21 @@ it('distinguishes missing verification configuration from a failed challenge', a
   await expect(m.verifyHuman('widget-token')).rejects.toThrow('human-check-unavailable');
   expect(m.humanPass()).toBeNull();
 });
+
+it.each(['', '   ', '1x00000000000000000000AA'])('blocks unsafe production site key %s', async (key) => {
+  vi.resetModules();
+  vi.stubEnv('PROD', true);
+  vi.stubEnv('VITE_TURNSTILE_SITE_KEY', key);
+  const m = await import('./turnstile.helpers');
+  expect(m.REGISTRATION_BLOCKED).toBe(true);
+  await expect(m.verifyHuman(null)).rejects.toThrow('human-check-unavailable');
+});
+
+it('rejects a skipped check in production and clears stale passes', async () => {
+  vi.stubEnv('PROD', true);
+  const m = await load();
+  m.setHumanPass('earlier');
+  server.use(http.post(`${API}/v1/auth/human`, () => HttpResponse.json({ ok: true, skipped: true })));
+  await expect(m.verifyHuman('widget-token')).rejects.toThrow('human-check-unavailable');
+  expect(m.humanPass()).toBeNull();
+});

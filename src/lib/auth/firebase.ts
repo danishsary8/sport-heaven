@@ -77,8 +77,9 @@ export function createFirebaseAdapter(config: FirebaseWebConfig, opts: { faceboo
       const { user } = await authMod.createUserWithEmailAndPassword(auth, email, password);
       if (name) await authMod.updateProfile(user, { displayName: name });
       // The shop saves the email once it is verified; the account works straight away either way.
-      await authMod.sendEmailVerification(user).catch(() => undefined);
+      const verificationSent = await authMod.sendEmailVerification(user).then(() => true, () => false);
       await user.getIdToken(true);
+      return { verificationSent };
     },
     async sendPasswordReset(email) {
       const { auth, authMod } = await firebase();

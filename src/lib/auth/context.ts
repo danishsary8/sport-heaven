@@ -6,6 +6,7 @@ type CartMerged = NonNullable<SessionResponse['cartMerged']>;
 
 export interface AuthValue {
   status: Status;
+  sessionThrottled: boolean;
   user: SessionUser | null;
   cartMerged: CartMerged | null;
   adapter: AuthAdapter;

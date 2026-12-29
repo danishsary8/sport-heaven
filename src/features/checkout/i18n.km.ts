@@ -4,6 +4,8 @@ import type { checkoutEn } from './i18n';
 export const checkoutKm: Record<keyof typeof checkoutEn, string> = {
   'co.err.reviewEdits': 'រកមិនឃើញការបញ្ជាទិញលើកមុនទេ។ សូមពិនិត្យព័ត៌មានដែលបានកែប្រែ រួចបញ្ជាទិញម្ដងទៀត។',
   'co.err.processing': 'ការបញ្ជាទិញលើកមុនកំពុងដំណើរការ។ សូមរង់ចាំបន្តិច រួចសាកល្បងម្ដងទៀត។',
+  'co.recoveryUncertain': 'យើងមិនអាចបញ្ជាក់ការបញ្ជាទិញមុនរបស់អ្នកបានទេ។ សូមពិនិត្យស្ថានភាពមុនពេលបញ្ជាទិញម្ដងទៀត។',
+  'co.trackPrevious': 'តាមដានការបញ្ជាទិញ',
   'co.recovering': 'កំពុងពិនិត្យមើលការបញ្ជាទិញលើកមុន…',
   'co.title': 'បញ្ជាទិញ',
   'co.itemCount': '{n} មុខ',
