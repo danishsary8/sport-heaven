@@ -1,7 +1,7 @@
 import { CAMPAIGN_SLIDES } from './src/features/catalog/home/heroSlides.ts';
 import { srcSetFor } from './src/lib/images.ts';
 import tailwindcss from '@tailwindcss/vite';
-import { catalogPreview } from './scripts/catalog-preview.ts';
+import { catalogPreview, curatedCatalogPreview } from './scripts/catalog-preview.ts';
 import react from '@vitejs/plugin-react';
 import type { IndexHtmlTransformContext, Plugin } from 'vite';
 import { loadEnv } from 'vite';
@@ -24,7 +24,9 @@ export default defineConfig(async ({ mode, command }) => {
     ? `http://localhost:${process.env.E2E_API_PORT}`
     : mode === 'production' && process.env.VERCEL_ENV === 'production'
       ? 'https://sport-castle.vercel.app' : null;
-  const preview = command === 'build' && origin ? await catalogPreview(origin) : [];
+  const preview = command !== 'build' ? [] : origin
+    ? await catalogPreview(origin, mode === 'production')
+    : mode === 'production' ? curatedCatalogPreview : [];
   return {
     define: { __CATALOG_PREVIEW__: JSON.stringify(preview) },
     plugins: [

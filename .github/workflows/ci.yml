@@ -68,14 +68,10 @@ jobs:
       - name: Resolve backend revision
         id: backend
         env:
-          TOKEN: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         shell: bash
         run: |
-          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
-          echo "::add-mask::$auth"
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          # sport-backend is public. Resolve its refs without a cross-repository secret.
           sha=$(bash sport-heaven/scripts/backend-revision.sh https://github.com/danishsary8/sport-backend.git "$BRANCH")
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "Backend revision: $sha" >> "$GITHUB_STEP_SUMMARY"
@@ -85,7 +81,6 @@ jobs:
           ref: ${{ steps.backend.outputs.sha }}
           path: sport-backend
           persist-credentials: false
-          token: ${{ secrets.BACKEND_REPO_TOKEN || github.token }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
