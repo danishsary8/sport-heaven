@@ -1,0 +1,28 @@
+name: Production storefront smoke
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/check-storefront.mjs'
+      - '.github/workflows/production-storefront.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  first-visit:
+    name: First visit on mobile and desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-storefront.mjs --production --first-visit-only
