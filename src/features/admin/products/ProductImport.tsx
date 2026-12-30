@@ -45,7 +45,14 @@ export function ProductImport() {
       .then((shop) => {
         if (!live) return;
         setFound(shop);
-        setPlans(planImport(check.rows, shop));
+        const preview = planImport(check.rows, shop);
+        const blocked = preview.find(p => p.blocked);
+        if (blocked) {
+          setPlans(null);
+          setLookupError('Line ' + blocked.line + ' — ' + blocked.changes.join(', '));
+          return;
+        }
+        setPlans(preview);
       })
       .catch((e: unknown) => live && setLookupError(isApiError(e) ? e.message : 'Could not check the shop. Try again.'));
     return () => {
@@ -74,7 +81,7 @@ export function ProductImport() {
       try {
         // Photo links are downloaded by the server first; the stored copies are what the product uses.
         const photos: string[] = [];
-        for (const ph of r.photos) photos.push(isPhotoLink(ph) ? (await post<{ path: string }>('/v1/admin/media/from-url', { url: ph })).path : ph);
+        for (const ph of r.variantId ? [] : r.photos) photos.push(isPhotoLink(ph) ? (await post<{ path: string }>('/v1/admin/media/from-url', { url: ph })).path : ph);
         const row = { ...r, photos };
         if (p.kind === 'new') {
           const body = { ...r.body, ...(photos.length ? { images: photos.map((path) => ({ path })) } : {}) };
@@ -135,7 +142,7 @@ export function ProductImport() {
       </div>
       <p className="text-sm text-graphite">
         One row per product. Sizes are separated by | (EU 40|EU 41). A row whose slug (or name) is already in the shop updates that product: its price for every size, its main and hover photos, name,
-        description and status. Empty cells leave things as they are. Tip: export products, edit the file, import it back.
+        description and status. Empty cells leave things as they are. Rows with variant_id update only that size’s price and compare_at. Keep the ID, slug, colour and size unchanged.
       </p>
 
       {file && (

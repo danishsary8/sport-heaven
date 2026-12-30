@@ -31,6 +31,8 @@ export interface ImportRow {
   problems: string[];
   /** The shop product this row is about: the slug column, or the web address made from the name. */
   matchSlug: string;
+  variantId?: string;
+  typedPrice?: number;
   /** Set only when the file says so; empty cells leave an existing product as it is. */
   status?: ProductStatus;
   description: string;
@@ -49,6 +51,7 @@ export interface ImportPlan {
   line: number;
   kind: 'new' | 'update' | 'same';
   productId?: string;
+  blocked?: boolean;
   changes: string[];
   ops: ImportOp[];
 }
@@ -66,13 +69,20 @@ export function photosOp(p: AdminProduct, photos: string[]): ImportOp | null {
   const current = [...p.images].sort((a, b) => a.sort - b.sort);
   if (!photos.length || photos.every((path, i) => current[i]?.path === path)) return null;
   const colour = (id: string | null) => p.colors.find((c) => c.id === id)?.name;
-  const rest = current.slice(photos.length).filter((c) => !photos.includes(c.path));
+  // A stored path moves its original record. Only a newly supplied path replaces a slot.
+  const metadata = (image: AdminProduct['images'][number]) => ({
+    path: image.path, ...(colour(image.colorId) ? { color: colour(image.colorId) } : {}), ...(image.alt ? { alt: image.alt } : {}),
+  });
+  const front = photos.map(path => {
+    const image = current.find(c => c.path === path);
+    return image ? metadata(image) : { path };
+  });
+  const rest = current.filter((image, index) => !photos.includes(image.path) &&
+    (index >= photos.length || current.some(other => other.path === photos[index])));
   return {
     method: 'PUT',
     path: `/v1/admin/products/${p.id}/images`,
-    body: {
-      images: [...photos.map((path) => ({ path })), ...rest.map((c) => ({ path: c.path, ...(colour(c.colorId) ? { color: colour(c.colorId) } : {}), ...(c.alt ? { alt: c.alt } : {}) }))],
-    },
+    body: { images: [...front, ...rest.map(metadata)] },
   };
 }
 
@@ -85,10 +95,29 @@ export function photosOp(p: AdminProduct, photos: string[]): ImportOp | null {
 export function planImport(rows: ImportRow[], existing: Map<string, AdminProduct>): ImportPlan[] {
   return rows.map((r): ImportPlan => {
     const p = existing.get(r.matchSlug);
+    const block = (reason: string): ImportPlan => ({ line: r.line, kind: 'same', blocked: true, changes: [reason], ops: [] });
+    if (r.variantId) {
+      const v = p?.variants.find(item => item.id === r.variantId);
+      if (!p || !v || v.sizeLabel !== r.body.variants[0]?.size || p.colors.find(c => c.id === v.colorId)?.name !== r.body.colors[0]?.name) {
+        return block('Variant mismatch. Export again before editing.');
+      }
+      const priceCents = r.typedPrice === v.priceCents && r.priceCents !== v.priceCents ? v.priceCents : r.priceCents;
+      const changed = priceCents !== v.priceCents || r.compareAtCents !== v.compareAtCents;
+      const pair = (price: number, was: number | null) => usd(price) + (was === null ? '' : ' (was ' + usd(was) + ')');
+      return {
+        line: r.line, kind: changed ? 'update' : 'same', productId: p.id,
+        changes: changed ? [v.sku + ' ' + pair(v.priceCents, v.compareAtCents) + ' → ' + pair(priceCents, r.compareAtCents)] : [],
+        ops: changed ? [{ method: 'PUT', path: `/v1/admin/products/${p.id}/variants/${v.id}`, body: { ...(priceCents !== v.priceCents ? { priceCents } : {}), compareAtCents: r.compareAtCents } }] : [],
+      };
+    }
+    if (p && new Set(p.variants.map(v => JSON.stringify([v.colorId, v.priceCents, v.compareAtCents]))).size > 1) {
+      return block('Multiple colours or prices. Export again and use variant rows.');
+    }
     if (!p) return { line: r.line, kind: 'new', changes: [`${r.body.variants.length} ${r.body.variants.length === 1 ? 'size' : 'sizes'}`], ops: [] };
     const changes: string[] = [];
     const ops: ImportOp[] = [];
-    if (p.variants.some((v) => v.priceCents !== r.priceCents || v.compareAtCents !== r.compareAtCents)) {
+    const unchanged = p.variants.every(v => v.priceCents === r.typedPrice && v.compareAtCents === r.compareAtCents);
+    if (!unchanged && p.variants.some((v) => v.priceCents !== r.priceCents || v.compareAtCents !== r.compareAtCents)) {
       const prices = p.variants.map((v) => v.priceCents);
       const lo = Math.min(...prices);
       const hi = Math.max(...prices);
@@ -188,6 +217,7 @@ export function checkImport(text: string, brands: Brand[], categories: Category[
   const findBrand = (v: string) => brands.find((b) => b.slug === v.toLowerCase() || b.name.toLowerCase() === v.toLowerCase());
   const findCategory = (v: string) => categories.find((c) => c.slug === v.toLowerCase() || c.nameI18n.en.toLowerCase() === v.toLowerCase());
   const seen = new Map<string, number>();
+  const modes = new Map<string, boolean>();
 
   const rows = data.map((r, i): ImportRow => {
     const line = i + 2;
@@ -232,8 +262,13 @@ export function checkImport(text: string, brands: Brand[], categories: Category[
     if (photos.some((p) => /^http:\/\//i.test(p))) problems.push('photo links must start with https://');
     else if (photos.some((p) => (isPhotoLink(p) ? !validLink(p) : !PHOTO.test(p) || p.split('/').includes('..')))) problems.push('photo paths look like catalog/name.jpg, or a link like https://…');
     if (statusCell && !status) problems.push('status must be active, draft or archived (or empty)');
-    if (matchSlug.length >= 2 && seen.has(matchSlug)) problems.push(`the same product is already on line ${seen.get(matchSlug)}`);
-    else if (matchSlug.length >= 2) seen.set(matchSlug, line);
+    const variantId = cellOf('variant_id');
+    if (variantId && (!cellOf('slug') || sizes.length !== 1)) problems.push('variant rows require a slug and one size');
+    if (modes.has(matchSlug) && modes.get(matchSlug) !== !!variantId) problems.push('do not mix variant and product rows for one slug');
+    modes.set(matchSlug, !!variantId);
+    const rowKey = variantId ? 'variant:' + variantId : matchSlug;
+    if (matchSlug.length >= 2 && seen.has(rowKey)) problems.push(`the same product is already on line ${seen.get(rowKey)}`);
+    else if (matchSlug.length >= 2) seen.set(rowKey, line);
 
     const body: CreateBody = {
       slug,
@@ -246,7 +281,7 @@ export function checkImport(text: string, brands: Brand[], categories: Category[
       variants: sizes.map((size) => ({ color: colour, size, priceCents: price ?? 0, ...(compare != null ? { compareAtCents: compare } : {}) })),
       ...(photos.length ? { images: photos.map((path) => ({ path })) } : {}),
     };
-    return { line, name, body, problems, matchSlug, ...(status ? { status } : {}), description, photos, priceCents: price ?? 0, compareAtCents: compare ?? null };
+    return { line, name, body, problems, matchSlug, variantId, typedPrice: typedPrice ?? 0, ...(status ? { status } : {}), description, photos, priceCents: price ?? 0, compareAtCents: compare ?? null };
   });
   return { rows, problems: rows.flatMap((r) => r.problems.map((p) => `Line ${r.line}: ${p}`)) };
 }
