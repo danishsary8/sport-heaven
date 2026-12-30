@@ -75,6 +75,7 @@ export interface Lookup {
 }
 /** One size on the stock screen (`GET /v1/admin/stock/list`). `low`: 1 to 3 left to sell online. */
 export interface StockSize extends LookupVariant {
+  priceCents: number;
   needsCount: boolean;
   low: boolean;
 }

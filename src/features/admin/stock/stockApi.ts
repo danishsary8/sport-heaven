@@ -25,3 +25,4 @@ export async function restock(body: { branchId: string; lines: { variantId: stri
   }
   return { ...total, confirmed: null };
 }
+export const usd = (n: number) => (n < 0 ? '-' : '') + '$' + (Math.abs(n) / 100).toFixed(2);

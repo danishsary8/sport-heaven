@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { routes } from '../../../app/routes';
@@ -11,7 +11,7 @@ setupMsw();
 
 const V41 = '0dab0bf9-581e-49c2-bb39-36adf6797122';
 const size = (id: string, label: string, onHand: number, reserved: number, extra: Partial<{ needsCount: boolean; low: boolean }> = {}) => ({
-  id, sku: `PRED-${label.replace(' ', '')}`, size: label, color: 'Red', branchId: 'sensok', onHand, reserved, available: onHand - reserved, needsCount: false, low: false, ...extra,
+  id, priceCents: 4990, sku: `PRED-${label.replace(' ', '')}`, size: label, color: 'Red', branchId: 'sensok', onHand, reserved, available: onHand - reserved, needsCount: false, low: false, ...extra,
 });
 const LIST = {
   branchId: 'sensok',
@@ -135,7 +135,7 @@ describe('stock screen', () => {
     // Only one EU 41 is free (two on the shelf, one held), so the sale cannot take a second.
     expect(within(row).getByRole('button', { name: 'Sell EU 41' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(sale).getByRole('button', { name: 'Record sale of 1 item' }));
-    await waitFor(() => expect(posts).toEqual([{ path: 'sale', body: { branchId: 'sensok', lines: [{ variantId: V41, qty: 1 }] } }]));
+    await waitFor(() => expect(posts).toEqual([{ path: 'sale', body: { idempotencyKey: expect.any(String), tender: "cash", branchId: 'sensok', lines: [{ variantId: V41, qty: 1, expectedPriceCents: 4990 }] } }]));
     expect(await screen.findByText('Sale recorded')).toBeTruthy();
   });
 
@@ -271,4 +271,78 @@ describe('stock screen', () => {
     fireEvent.click(within(one).getByRole('button', { name: 'Add 3 to each (3 units)' }));
     await waitFor(() => expect(posts).toEqual([{ path: 'restock', body: { branchId: 'sensok', lines: [{ variantId: V41, qty: 3 }], note: 'Delivery 27 Nov' } }]));
   });
+});
+
+it('reuses the attempt after a lost response and rotates it after success', async () => {
+  const keys: string[] = [];
+  server.use(http.post(`${API}/v1/admin/stock/sale`, async ({ request }) => {
+    keys.push((await request.json() as { idempotencyKey: string }).idempotencyKey);
+    return keys.length === 1 ? HttpResponse.error() : HttpResponse.json({ saleId: 'S-2', lines: [] });
+  }));
+  const row = await open();
+  const add = () => fireEvent.click(within(row).getByRole('button', { name: 'Sell EU 41' }));
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Record sale of 1 item' }));
+  add();
+  submit();
+  await screen.findByText(/retry this sale/i);
+  submit();
+  await screen.findByText('Sale recorded');
+  add();
+  submit();
+  await waitFor(() => expect(keys).toHaveLength(3));
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
+});
+
+it('shows a QR receipt and requires a note for a daily discrepancy', async () => {
+  const receipt = { tender: 'qr', totalCents: 4990, at: '2026-12-22T04:00:00Z', items: [{ sku: 'PRED-EU41', qty: 1, unitCents: 4990, name: 'Predator', size: 'EU 41' }] };
+  const summary = { branchId: 'sensok', date: '2026-12-22', cashCents: 0, qrCents: 4990, sales: [{ saleId: 'SALE-123', receipt }], closed: null };
+  let submitted: unknown;
+  server.use(
+    http.post(`${API}/v1/admin/stock/sale`, async ({request}) => {
+      const body = await request.json() as { tender: string };
+      return HttpResponse.json({ saleId: 'SALE-123', receipt: { ...receipt, tender: body.tender }, lines: [] });
+    }),
+    http.get(`${API}/v1/admin/stock/day`, () => HttpResponse.json(summary)),
+    http.post(`${API}/v1/admin/stock/day`, async ({request}) => {
+      submitted = await request.json();
+      return HttpResponse.json({ ...summary, closed: { countedCash: 0, countedQr: 4900, cashDifference: 0, qrDifference: -90, note: 'Short', at: receipt.at } });
+    }),
+  );
+  const row = await open();
+  fireEvent.click(within(row).getByRole('button', { name: 'Sell EU 41' }));
+  fireEvent.change(screen.getByLabelText('Tender'), { target: { value: 'qr' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Record sale of 1 item' }));
+  expect(await screen.findByText(/QR · \$49.90/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Daily close' }));
+  fireEvent.change(await screen.findByLabelText('Cash counted (USD)'), { target: { value: '0' } });
+  fireEvent.change(screen.getByLabelText('QR confirmed (USD)'), { target: { value: '49' } });
+  const close = screen.getByRole('button', { name: 'Confirm and close day' });
+  expect(close.hasAttribute('disabled')).toBe(true);
+  fireEvent.change(screen.getByLabelText('Reconciliation note'), { target: { value: 'Short' } });
+  fireEvent.click(close);
+  await screen.findByText(/Day closed/);
+  expect(submitted).toMatchObject({ branchId: 'sensok', saleCount: 1, date: summary.date, countedCash: 0, countedQr: 4900, note: 'Short' });
+});
+
+it('restores the exact pending QR request after remount', async () => {
+  const bodies: unknown[] = [];
+  server.use(http.post(`${API}/v1/admin/stock/sale`, async ({ request }) => {
+    bodies.push(await request.json());
+    return bodies.length === 1 ? HttpResponse.error() : HttpResponse.json({ saleId: 'S-3', lines: [] });
+  }));
+  const row = await open();
+  fireEvent.click(within(row).getByRole('button', { name: 'Sell EU 41' }));
+  fireEvent.change(screen.getByLabelText('Tender'), { target: { value: 'qr' } });
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Record sale of 1 item' }));
+  submit();
+  await screen.findByText(/retry this sale/i);
+  cleanup();
+  await open();
+  expect(screen.getByLabelText('Tender').hasAttribute('disabled')).toBe(true);
+  submit();
+  await screen.findByText('Sale recorded');
+  expect(bodies[0]).toMatchObject({ tender: 'qr', idempotencyKey: expect.any(String) });
+  expect(bodies[1]).toEqual(bodies[0]);
 });
