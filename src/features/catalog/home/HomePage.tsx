@@ -8,7 +8,7 @@ import { HERO_FALLBACK, readHero } from './sections';
 import { HomeSectionsSkeleton } from '../../shell/HomeSectionsSkeleton';
 
 // Defer secondary content until the first screen is ready.
-const CatalogPreview = lazy(() => import('./CatalogPreview'));
+const HomeCatalogFallback = lazy(() => import('./CatalogPreview').then((m) => ({ default: m.HomeCatalogFallback })));
 const BagReminder = lazy(() => import('../../cart/BagReminder'));
 const SignInNudge = lazy(() => import('../../account/SignInNudge').then((m) => ({ default: m.SignInNudge })));
 const HomeSections = lazy(() => import('./HomeSections').then((m) => ({ default: m.HomeSections })));
@@ -23,8 +23,8 @@ export function HomePage() {
       {/* Campaigns ship with the storefront. Only the live sections need to wait for the API. */}
       <div className="-mb-24 flex flex-col gap-16 lg:gap-24">
         <HeroCarousel slides={heroSlides(home.data?.sections ?? [], t)} />
-        {home.isError && !home.data && <Suspense fallback={null}><CatalogPreview showSkeleton={false} /></Suspense>}
-        <QueryView query={home} skeleton={<Suspense fallback={<HomeSectionsSkeleton />}><CatalogPreview /></Suspense>}>
+        {home.isError && !home.data && <Suspense fallback={null}><HomeCatalogFallback showSkeleton={false} /></Suspense>}
+        <QueryView query={home} skeleton={<Suspense fallback={<HomeSectionsSkeleton />}><HomeCatalogFallback /></Suspense>}>
           {(data) => (
             <>
               <div className={`${CONTAINER} -my-6 w-full empty:hidden lg:-my-10`}>
