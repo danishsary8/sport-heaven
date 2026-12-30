@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { valueLabel } from '../filterLabels';
 import { subCategory } from './facets';
-import { queryFromSearch } from './params';
+import { clearFilters, hasFilters, queryFromSearch } from './params';
 
 describe('continent and season', () => {
   it('sends continent and season to the API', () => {
@@ -13,4 +13,14 @@ describe('continent and season', () => {
     expect(valueLabel('season', '2026/27', t)).toBe('2026–2027');
     expect(valueLabel('continent', 'south-america', t)).toBe('continent.south-america');
   });
+});
+
+it('keeps exact search when clearing filters and excludes it from filter state', () => {
+  const search = new URLSearchParams('q=red+boots&exact=1');
+  expect(hasFilters(search)).toBe(false);
+  search.append('brand', 'nike');
+  expect(hasFilters(search)).toBe(true);
+  const cleared = clearFilters(search);
+  expect(cleared.toString()).toBe('q=red+boots&exact=1');
+  expect(queryFromSearch(cleared)).toEqual({ q: 'red boots' });
 });

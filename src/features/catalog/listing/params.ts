@@ -20,7 +20,7 @@ export function queryFromSearch(params: URLSearchParams): ListingQuery {
 
 /** Keys that count as "filters" for the chips and the Clear button (sort and search text are not filters). */
 export function hasFilters(params: URLSearchParams, fixed: string[] = []): boolean {
-  return [...params.keys()].some((k) => k !== 'sort' && k !== 'page' && k !== 'q' && !fixed.includes(k));
+  return [...MULTI_KEYS, ...SINGLE_KEYS].some((k) => k !== 'sort' && k !== 'q' && !fixed.includes(k) && params.has(k));
 }
 
 export function toggleValue(params: URLSearchParams, key: string, value: string, multi: boolean): URLSearchParams {
@@ -49,10 +49,13 @@ export function setPrice(params: URLSearchParams, min: number | null, max: numbe
   return next;
 }
 
-/** Removes every filter but keeps the search text. */
+/** Removes every filter but keeps the search text and mode. */
 export function clearFilters(params: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams();
   const q = params.get('q');
-  if (q) next.set('q', q);
+  if (q) {
+    next.set('q', q);
+    if (params.get('exact') === '1') next.set('exact', '1');
+  }
   return next;
 }
