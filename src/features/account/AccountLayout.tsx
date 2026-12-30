@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../../lib/auth';
 import { useI18n } from '../../lib/i18n';
@@ -36,7 +36,9 @@ export function AccountLayout() {
         </ul>
       </nav>
       <div className="min-w-0">
-        <Outlet />
+        <Suspense fallback={<PageFallback insideShell />}>
+          <Outlet />
+        </Suspense>
       </div>
     </div>
   );
