@@ -7,12 +7,17 @@ import { previewCards } from '../preview';
 import { useProducts } from '../api';
 import { ProductRail } from './parts/ProductRail';
 
-export default function CatalogPreview({ showSkeleton = true }: { showSkeleton?: boolean }) {
+export function HomeCatalogFallback({ showSkeleton }: { showSkeleton?: boolean }) {
   const { lang } = useI18n();
   // This component mounts only while the curated homepage is pending or unavailable.
   const listing = useProducts({});
   const products = listing.data?.pages[0]?.products;
   if (products?.length) return <ProductRail content={{ title: lang === 'km' ? 'ទំនិញ' : 'Shop products', products, href: '/shop' }} />;
+  return <CatalogPreview showSkeleton={showSkeleton} />;
+}
+
+export default function CatalogPreview({ showSkeleton = true }: { showSkeleton?: boolean }) {
+  const { lang } = useI18n();
   if (!previewCards.length) return showSkeleton ? <HomeSectionsSkeleton /> : null;
   return (
     <section className={CONTAINER} aria-labelledby="catalog-preview">
