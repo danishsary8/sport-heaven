@@ -8,14 +8,18 @@ const MAIN_SIZES = '(min-width: 1024px) 46vw, 100vw';
 
 /**
  * Photos for the chosen colour.
- * - Phones: a swipe carousel with dots.
+ * - Phones: a swipe carousel with navigation buttons and a live photo count.
  * - Desktop: thumbnails down the left and one main photo, capped in height so the buy box stays in
  *   view beside it; arrows and thumbnails crossfade between photos.
  */
 export function Gallery({ images, color, name }: { images: ProductDetail['images']; color: string; name: string }) {
-  const { t } = useI18n();
   const forColor = images.filter((i) => i.colorName === color);
   const shown = forColor.length ? forColor : images;
+  return <PhotoSet key={color} shown={shown} name={name} />;
+}
+
+function PhotoSet({ shown, name }: { shown: ProductDetail['images']; name: string }) {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const track = useRef<HTMLUListElement>(null);
   const current = Math.min(index, Math.max(shown.length - 1, 0));
@@ -23,7 +27,12 @@ export function Gallery({ images, color, name }: { images: ProductDetail['images
 
   if (shown.length === 0) return <div aria-hidden className="stage aspect-[4/5] lg:rounded-[10px]" />;
 
-  const go = (i: number) => setIndex((i + shown.length) % shown.length);
+  const go = (i: number) => {
+    const next = (i + shown.length) % shown.length;
+    setIndex(next);
+    const el = track.current;
+    if (el?.clientWidth) el.scrollLeft = next * el.clientWidth;
+  };
 
   return (
     <div className="relative">
@@ -33,7 +42,7 @@ export function Gallery({ images, color, name }: { images: ProductDetail['images
         aria-label={t('product.photos')}
         onScroll={(e) => {
           const el = e.currentTarget;
-          setIndex(Math.round(el.scrollLeft / el.clientWidth));
+          if (el.clientWidth) setIndex(Math.max(0, Math.round(el.scrollLeft / el.clientWidth)));
         }}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
       >
@@ -44,10 +53,22 @@ export function Gallery({ images, color, name }: { images: ProductDetail['images
         ))}
       </ul>
       {many && (
-        <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5 lg:hidden" aria-hidden>
-          {shown.map((img, i) => (
-            <span key={img.url} className={cx('h-1.5 rounded-full transition-all', i === current ? 'w-5 bg-obsidian' : 'w-1.5 bg-obsidian/25')} />
-          ))}
+        <div
+          role="group"
+          aria-label={t('product.photos')}
+          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center rounded-full bg-paper/95 text-obsidian shadow-sm lg:hidden"
+        >
+          <button type="button" aria-label={t('product.prevPhoto')} onClick={() => go(current - 1)}
+            className="grid size-11 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-obsidian">
+            <ChevronLeft className="size-5" aria-hidden />
+          </button>
+          <span role="status" aria-atomic="true" className="whitespace-nowrap px-1 text-sm font-medium tabular-nums">
+            {t('product.photoCount', { n: current + 1, total: shown.length })}
+          </span>
+          <button type="button" aria-label={t('product.nextPhoto')} onClick={() => go(current + 1)}
+            className="grid size-11 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-obsidian">
+            <ChevronRight className="size-5" aria-hidden />
+          </button>
         </div>
       )}
 
