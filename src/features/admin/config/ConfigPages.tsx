@@ -1,7 +1,8 @@
+import { AdminFormSkeleton, AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, ErrorState, Field, QueryView, Select, Skeleton, cx, useToast } from '../../../ui';
+import { Button, ErrorState, Field, QueryView, Select, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
 import { toCents } from '../products/ProductsPages.helpers';
@@ -65,7 +66,7 @@ function PromotionsPageBody() {
   return (
     <>
       <AdminPage title="Promotions">
-        <QueryView query={list} skeleton={<Skeleton className="h-40 w-full" />}>
+        <QueryView query={list} skeleton={<AdminRowsSkeleton />}>
           {(d) => (
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
               {d.promotions.map((p) => (
@@ -142,7 +143,7 @@ function DeliveryPageBody() {
     <>
       <AdminPage title="Delivery">
         <p className="text-graphite">Fees customers pay at checkout. Remember to update the delivery help page when they change.</p>
-        <QueryView query={rates} skeleton={<Skeleton className="h-40 w-full" />}>
+        <QueryView query={rates} skeleton={<AdminRowsSkeleton />}>
           {(d) => (
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
               {d.rates.map((r) => (
@@ -222,7 +223,7 @@ function SettingsPageBody() {
   return (
     <>
       <AdminPage title="Settings">
-        <QueryView query={settings} skeleton={<Skeleton className="h-64 w-full" />}>
+        <QueryView query={settings} skeleton={<AdminFormSkeleton />}>
           {(d) => <OperationalSettings s={d.settings} />}
         </QueryView>
         {pricing.data && <RateCard rate={pricing.data.settings.khr_rate?.rate ?? 4100} />}

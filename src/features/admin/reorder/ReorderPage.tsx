@@ -1,8 +1,9 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
-import { Button, EmptyState, Field, QueryView, Select, Skeleton, cx, useToast } from '../../../ui';
+import { Button, EmptyState, Field, QueryView, Select, cx, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { useIsAdmin } from '../AdminLayout.helpers';
 import { useAdminQuery } from '../api';
@@ -107,7 +108,7 @@ export function ReorderPage() {
         <Field label={forecast ? 'Reserve units per size' : 'Low when at or under'} type="number" min={0} max={100} inputMode="numeric" value={threshold} placeholder={String(data.data?.threshold ?? 2)} onChange={(e) => { setThreshold(e.target.value); setView(initialView); }} className="w-40" />
       </div>
       {Number(lead) > 0 && <p className="text-sm">The order covers {lead} days in transit plus {cover} days after delivery. Shortages before delivery may need an earlier shipment.</p>}
-      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body={forecast ? 'No projected shortages for sizes with recent sales.' : 'Every size is above the low-stock line.'} />}>
+      <QueryView query={data} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => (d.counts?.all ?? d.items.length) === 0} empty={<EmptyState title="Nothing to reorder" body={forecast ? 'No projected shortages for sizes with recent sales.' : 'Every size is above the low-stock line.'} />}>
         {(d) => <Priorities data={d} branch={branch} view={view} onChange={setView} />}
       </QueryView>
     </AdminPage>

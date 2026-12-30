@@ -1,7 +1,8 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { ArrowDown, ArrowUp, ExternalLink, Image as ImageIcon, LayoutGrid, Pencil, Plus, Rows3, Tags, Trash2, Upload, type LucideIcon } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import { apiFetch, isApiError } from '../../../lib/api';
-import { Button, ErrorState, Field, QueryView, Select, Sheet, Skeleton, cx, useToast } from '../../../ui';
+import { Button, ErrorState, Field, QueryView, Select, Sheet, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
 import { AdminPage, Pill } from '../ui';
@@ -119,7 +120,7 @@ function HomeEditorBody() {
         </div>
       }
     >
-      <QueryView query={home} skeleton={<Skeleton className="h-64 w-full" />}>
+      <QueryView query={home} skeleton={<AdminRowsSkeleton image />}>
         {(d) => (
           <>
             {d.sections.length === 0 ? (
@@ -435,7 +436,7 @@ function CollectionsCard() {
           <Plus aria-hidden className="size-4" /> New collection
         </Button>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-24 w-full" />}>
+      <QueryView query={list} skeleton={<AdminRowsSkeleton rows={2} />}>
         {(d) => (
           <ul className="divide-y divide-stone rounded-[8px] border border-stone">
             {d.collections.length === 0 && <li className="p-4 text-graphite">No collections yet.</li>}

@@ -1,9 +1,10 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, EmptyState, Field, QueryView, Select, Skeleton, TextArea, useToast } from '../../../ui';
+import { Button, EmptyState, Field, QueryView, Select, TextArea, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, useAdminMutation, useAdminQuery } from '../api';
@@ -65,7 +66,7 @@ export function UsersPage() {
             <option value="admin">Admins</option>
           </Select>
         </div>
-        <QueryView query={users} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.users.length === 0} empty={<EmptyState title="No users match" />}>
+        <QueryView query={users} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.users.length === 0} empty={<EmptyState title="No users match" />}>
           {(d) => (
             <>
               <ul className="flex flex-col gap-3">
@@ -174,7 +175,7 @@ export function QuestionsPage() {
         <option value="hidden">Hidden</option>
         <option value="">All</option>
       </Select>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.questions.length === 0 && !stepping} empty={<EmptyState title="Nothing here" body="New questions from product pages appear here." />}>
+      <QueryView query={list} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.questions.length === 0 && !stepping} empty={<EmptyState title="Nothing here" body="New questions from product pages appear here." />}>
         {(d) => (
           <>
             <div className="flex flex-col gap-3">
@@ -248,7 +249,7 @@ export function ReturnsPage() {
         <option value="approved">Approved</option>
         <option value="rejected">Rejected</option>
       </Select>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.returns.length === 0 && !stepping} empty={<EmptyState title="No returns" />}>
+      <QueryView query={list} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.returns.length === 0 && !stepping} empty={<EmptyState title="No returns" />}>
         {(d) => (
           <>
             <div className="flex flex-col gap-3">

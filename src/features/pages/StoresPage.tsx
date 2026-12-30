@@ -15,7 +15,7 @@ export function StoresPage() {
       <Seo title={t('stores.title')} description={t('stores.body')} canonical="/stores" />
       <PageTitle size="page">{t('stores.title')}</PageTitle>
       <p className="mt-2 max-w-prose text-graphite">{t('stores.body')}</p>
-      <QueryView query={branches} skeleton={<div className="mt-8"><CardListSkeleton n={3} tall /></div>}>
+      <QueryView query={branches} skeleton={<div className="mt-8"><CardListSkeleton tall className="grid gap-4 md:grid-cols-3" /></div>}>
         {(d) => (
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {d.branches.map((b) => (

@@ -95,6 +95,10 @@
   animation: skeletonShimmer 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none !important; background-image: none; }
+}
+
 @keyframes sheetInRight {
   from { transform: translateX(100%); }
   to { transform: translateX(0); }

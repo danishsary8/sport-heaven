@@ -1,3 +1,4 @@
+import { AdminMetricsSkeleton } from '../AdminSkeletons';
 import { ProfitEstimate } from './ProfitEstimate';
 import { Download } from 'lucide-react';
 import { useState } from 'react';
@@ -5,7 +6,7 @@ import { Link } from 'react-router';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, Field, QueryView, Select, Skeleton, cx, useToast } from '../../../ui';
+import { Button, Field, QueryView, Select, cx, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { AdminOnly } from '../AdminLayout';
 import { useAdminQuery } from '../api';
@@ -145,7 +146,7 @@ function ReportsBody() {
       </div>
 
       {valid && (
-        <QueryView query={report} skeleton={<Skeleton className="h-[520px] w-full" />}>
+        <QueryView query={report} skeleton={<AdminMetricsSkeleton chart />}>
           {(r) => <Report key={`${branch}:${range.from}:${range.to}`} r={r} />}
         </QueryView>
       )}

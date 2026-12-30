@@ -1,7 +1,8 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
-import { Button, EmptyState, QueryView, Select, Skeleton, TextArea, useToast } from '../../../ui';
+import { Button, EmptyState, QueryView, Select, TextArea, useToast } from '../../../ui';
 import { Stars } from '../../catalog/product/Reviews';
 import { useIsAdmin } from '../AdminLayout.helpers';
 import { patch, useAdminMutation, useAdminQuery } from '../api';
@@ -56,7 +57,7 @@ export function ReviewsAdminPage() {
           ))}
         </Select>
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.reviews.length === 0 && !stepping} empty={<EmptyState title={status === 'pending' ? 'All caught up' : 'No reviews'} />}>
+      <QueryView query={data} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.reviews.length === 0 && !stepping} empty={<EmptyState title={status === 'pending' ? 'All caught up' : 'No reviews'} />}>
         {(d) => (
           <>
             <ul className="flex flex-col gap-3">

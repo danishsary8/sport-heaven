@@ -1,8 +1,9 @@
+import { AdminFormSkeleton, AdminRowsSkeleton } from '../AdminSkeletons';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, EmptyState, ErrorState, Field, QueryView, Select, Skeleton, TextArea, cx, useToast } from '../../../ui';
+import { Button, EmptyState, ErrorState, Field, QueryView, Select, TextArea, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
 import type { AdminProduct, AdminProductListRow, AdminVariant, Brand, Category, CsvImportResult } from '../types';
@@ -218,7 +219,7 @@ function ProductsList() {
         )}
       </div>
 
-      <QueryView query={list} skeleton={<Skeleton className="h-80 w-full rounded-[14px]" />} isEmpty={(d) => d.products.length === 0} empty={<EmptyState title="No products match" body="Clear the search or pick another status." />}>
+      <QueryView query={list} skeleton={<AdminRowsSkeleton image />} isEmpty={(d) => d.products.length === 0} empty={<EmptyState title="No products match" body="Clear the search or pick another status." />}>
         {(d) => (
           <div className={cx('flex flex-col gap-3 transition-opacity', list.isPlaceholderData && 'opacity-60')}>
             <p className="text-sm text-graphite">
@@ -329,7 +330,7 @@ export function ProductEditPage() {
   const product = useAdminQuery<{ product: AdminProduct }>(['product', id], `/v1/admin/products/${id}`);
   return (
     <AdminOnly>
-      <QueryView query={product} skeleton={<Skeleton className="h-96 w-full" />}>
+      <QueryView query={product} skeleton={<AdminFormSkeleton detail />}>
         {(d) => <ProductEditor key={d.product.id} product={d.product} />}
       </QueryView>
     </AdminOnly>

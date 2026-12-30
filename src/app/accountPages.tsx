@@ -1,4 +1,6 @@
-import { lazy } from 'react';
+import { lazy, Suspense } from 'react';
+import { useLocation } from 'react-router';
+import { PageFallback } from './PageFallback';
 
 /** Account pages load together (one small chunk) on first visit to /account. */
 const load = () => import('../features/account/pages');
@@ -16,5 +18,6 @@ const PAGES = {
 
 export function AccountPage({ name }: { name: keyof typeof PAGES }) {
   const Page = PAGES[name];
-  return <Page />;
+  const { pathname } = useLocation();
+  return <Suspense fallback={<PageFallback insideShell={pathname === '/account' || pathname.startsWith('/account/')} />}><Page /></Suspense>;
 }

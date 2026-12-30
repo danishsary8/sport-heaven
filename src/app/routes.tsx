@@ -108,7 +108,7 @@ export const routes: RouteObject[] = [
           { path: 'pay/:number', element: <PayPage /> },
         ],
       },
-      { path: 'admin/*', element: <AdminRoot /> },
+      { path: 'admin/*', element: <Suspense fallback={<PageFallback />}><AdminRoot /></Suspense> },
     ],
   },
 ];

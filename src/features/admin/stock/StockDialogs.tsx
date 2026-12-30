@@ -1,6 +1,7 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Button, ErrorState, Field, QueryView, Select, Sheet, Skeleton, cx, useToast } from '../../../ui';
+import { Button, ErrorState, Field, QueryView, Select, Sheet, cx, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { Movement, StockSize } from '../types';
@@ -137,7 +138,7 @@ export function HistoryDialog({ v, branchId, onClose }: { v: StockSize; branchId
   const moves = useAdminQuery<{ movements: Movement[] }>(['stock', 'movements', v.id], '/v1/admin/stock/movements', { variantId: v.id, branchId, limit: 50 });
   return (
     <Sheet open onClose={onClose} side="right" title={`History of ${v.sku}`}>
-      <QueryView query={moves} skeleton={<Skeleton className="h-40 w-full" />}>
+      <QueryView query={moves} skeleton={<AdminRowsSkeleton />}>
         {({ movements }) => (
           <ul className="divide-y divide-stone text-[15px]">
             {movements.map((m) => (

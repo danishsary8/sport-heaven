@@ -1,6 +1,7 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { EmptyState, Field, QueryView, Select, Skeleton, cx } from '../../../ui';
+import { EmptyState, Field, QueryView, Select, cx } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { useAdminQuery } from '../api';
 import { AdminPage, Pager, Pill } from '../ui';
@@ -78,7 +79,7 @@ function ActivityBody() {
         <Field label="From" type="date" value={from} onChange={(e) => reset(setFrom)(e.target.value)} />
         <Field label="To" type="date" value={to} onChange={(e) => reset(setTo)(e.target.value)} />
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-96 w-full" />} isEmpty={(d) => d.entries.length === 0} empty={<EmptyState title="Nothing here yet" body="Changes made in the admin appear here." />}>
+      <QueryView query={data} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.entries.length === 0} empty={<EmptyState title="Nothing here yet" body="Changes made in the admin appear here." />}>
         {(d) => (
           <>
             <ol className="divide-y divide-stone rounded-[8px] border border-stone" aria-label="Activity">

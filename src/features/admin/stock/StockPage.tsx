@@ -1,9 +1,10 @@
+import { StockGroupsSkeleton } from '../AdminSkeletons';
 import { ArrowLeftRight, ClipboardCheck, History, Minus, PackagePlus, Plus, Search, ShoppingBag, X } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
-import { Button, EmptyState, ErrorState, Field, Picture, Select, Skeleton, cx, useToast } from '../../../ui';
+import { Button, EmptyState, ErrorState, Field, Picture, Select, cx, useToast } from '../../../ui';
 import { useBranches, useMenu } from '../../catalog/api';
 import { post, useAdminMutation, useAdminQuery } from '../api';
 import type { StockList, StockSize, StockView } from '../types';
@@ -252,10 +253,9 @@ export function StockPage() {
       </div>
 
       {!branchId || list.isPending || (list.isPlaceholderData && list.data?.branchId !== branchId) || stepping ? (
-        <div className="flex flex-col gap-3" aria-busy>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-44 w-full" />
-          ))}
+        <div aria-busy="true">
+          <span role="status" className="sr-only">Loading stock</span>
+          <StockGroupsSkeleton />
         </div>
       ) : list.isError ? (
         <ErrorState message={isApiError(list.error) ? list.error.message : undefined} onRetry={() => void list.refetch()} />
