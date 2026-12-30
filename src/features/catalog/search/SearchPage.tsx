@@ -4,7 +4,7 @@ import { Seo } from '../../../ui';
 import { ListingView } from '../listing/ListingView';
 import { hasRealFilters, smartHref, useSmartSearch } from './smart';
 import { SearchBody } from './SearchOverlay';
-import { CardGridSkeleton } from '../../shell/skeletons';
+import { CardGridSkeleton } from '../../shell/CatalogSkeletons';
 
 export function SearchPage() {
   const { t } = useI18n();

@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { useI18n } from '../../../lib/i18n';
 import { CONTAINER, Picture, SectionTitle } from '../../../ui';
-import { HomeSectionsSkeleton } from '../../shell/skeletons';
+import { HomeSectionsSkeleton } from '../../shell/HomeSectionsSkeleton';
 
 import { previewCards } from '../preview';
 

@@ -1,6 +1,7 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState } from 'react';
 import { isApiError } from '../../../lib/api';
-import { Button, QueryView, Select, Skeleton } from '../../../ui';
+import { Button, QueryView, Select } from '../../../ui';
 import { SystemHealthDashboard } from '../health/SystemHealthDashboard';
 import { AdminOnly } from '../AdminLayout';
 import { post, useAdminMutation, useAdminQuery } from '../api';
@@ -66,7 +67,7 @@ export function LogsPage() {
               <option value="skipped">Skipped</option>
             </Select>
           </div>
-          <QueryView query={notes} skeleton={<Skeleton className="h-40 w-full" />}>
+          <QueryView query={notes} skeleton={<AdminRowsSkeleton />}>
             {(d) => (
               <>
                 <ul className="divide-y divide-stone rounded-[8px] border border-stone text-[15px]">
@@ -104,7 +105,7 @@ export function LogsPage() {
               <option value="received">Received</option>
             </Select>
           </div>
-          <QueryView query={hooks} skeleton={<Skeleton className="h-40 w-full" />}>
+          <QueryView query={hooks} skeleton={<AdminRowsSkeleton />}>
             {(d) => (
               <>
                 <ul className="divide-y divide-stone rounded-[8px] border border-stone text-[15px]">

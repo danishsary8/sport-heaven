@@ -55,6 +55,10 @@ export default defineConfig(async ({ mode, command }) => {
             groups: [{
               name: 'storefront-icons',
               test: /lucide-react\/dist\/esm\/(?:createLucideIcon|icons\/(?:arrow-right|chevron-left|chevron-right|chevron-down|search|shopping-bag|user|menu|pause|play))\.js$/,
+            }, {
+              // Bundle small modules that are already loaded with the storefront shell.
+              name: 'storefront-shell',
+              test: /\/src\/(?:app\/PageFallback\.tsx|features\/shell\/(?:HomeSectionsSkeleton|LangSwitch|Wordmark)\.tsx|features\/shell\/topMenu\.ts|features\/cart\/bagEvents\.ts|lib\/standalone\.ts)$/,
             }],
           },
         },

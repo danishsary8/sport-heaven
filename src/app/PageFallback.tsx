@@ -1,28 +1,28 @@
 import { RefreshCw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useI18n } from '../lib/i18n';
 
 /** How long a page may take before the skeleton shows: most cached pages arrive sooner, so nothing flashes. */
 const SHOW_AFTER_MS = 200;
 
+const RouteSkeleton = lazy(() => import('./RouteSkeleton'));
+
 /** Shown while a page's code loads (lazy routes). */
-export function PageFallback() {
+export function PageFallback({ insideShell = false }: { insideShell?: boolean }) {
   const { t } = useI18n();
   const [show, setShow] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setShow(true), SHOW_AFTER_MS);
     return () => clearTimeout(id);
   }, []);
-  if (!show) return <div aria-busy="true" className="min-h-[60vh]"><span className="sr-only">{t('common.loading')}</span></div>;
   return (
-    <div aria-busy="true" className="animate-fade mx-auto max-w-[1320px] px-4 py-10 lg:px-8">
-      <span className="sr-only">{t('common.loading')}</span>
-      <div aria-hidden className="skeleton h-10 w-56 rounded" />
-      <div aria-hidden className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="skeleton aspect-[3/4] rounded-[6px]" />
-        ))}
-      </div>
+    <div className="min-h-[60vh]" aria-busy="true">
+      <span role="status" className="sr-only">{t('common.loading')}</span>
+      {show && (
+        <div aria-hidden="true">
+          <Suspense fallback={null}><RouteSkeleton insideShell={insideShell} /></Suspense>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { PageFallback } from '../../app/PageFallback';
 import { useAuth } from '../../lib/auth';
-import { EmptyState, Skeleton, cx, useToast } from '../../ui';
+import { EmptyState, cx, useToast } from '../../ui';
 import { BADGE_FOR, useAdminBadges } from './badges/useAdminBadges';
 import { Wordmark } from '../shell/Wordmark';
 import { useIsAdmin, ADMIN_GROUPS } from './AdminLayout.helpers';
@@ -12,7 +12,7 @@ import { useIsAdmin, ADMIN_GROUPS } from './AdminLayout.helpers';
 export function AdminLayout() {
   const { status, user } = useAuth();
   const location = useLocation();
-  if (status === 'loading') return <Skeleton className="m-6 h-64" />;
+  if (status === 'loading') return <PageFallback />;
   if (status === 'guest') return <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />;
   if (user?.role !== 'staff' && user?.role !== 'admin') {
     return (
@@ -94,7 +94,7 @@ function StaffShell() {
         </div>
       </header>
       <main id="main" className="min-w-0 px-4 pb-16 pt-5 lg:px-10 lg:pt-8">
-        <Suspense fallback={<PageFallback />}>
+        <Suspense fallback={<PageFallback insideShell />}>
           <Outlet context={total} />
         </Suspense>
       </main>

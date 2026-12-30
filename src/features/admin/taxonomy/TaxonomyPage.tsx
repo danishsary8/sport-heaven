@@ -1,7 +1,8 @@
+import { AdminRowsSkeleton } from '../AdminSkeletons';
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { apiFetch, isApiError } from '../../../lib/api';
-import { Button, ErrorState, Field, QueryView, Select, Sheet, Skeleton, cx, useToast } from '../../../ui';
+import { Button, ErrorState, Field, QueryView, Select, Sheet, cx, useToast } from '../../../ui';
 import { AdminOnly } from '../AdminLayout';
 import { patch, post, put, useAdminMutation, useAdminQuery } from '../api';
 import { slugify } from '../home/HomeEditorPage.helpers';
@@ -53,7 +54,7 @@ function TaxonomyBody() {
           </button>
         ))}
       </div>
-      <QueryView query={data} skeleton={<Skeleton className="h-64 w-full" />}>
+      <QueryView query={data} skeleton={<AdminRowsSkeleton image />}>
         {(d) => (tab === 'brands' ? <Brands brands={d.brands} /> : <Categories categories={d.categories} />)}
       </QueryView>
     </AdminPage>

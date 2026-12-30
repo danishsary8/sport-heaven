@@ -1,5 +1,5 @@
+import type { ReactNode } from 'react';
 import { cx } from '../../ui';
-import { ProductCardSkeleton } from '../catalog/ProductCardSkeleton';
 
 /**
  * Loading placeholders shaped like the page that is coming, so nothing jumps when it arrives.
@@ -7,17 +7,6 @@ import { ProductCardSkeleton } from '../catalog/ProductCardSkeleton';
  */
 
 const Bone = ({ className }: { className?: string }) => <div className={cx('skeleton rounded-[6px]', className)} />;
-
-/** Product cards in the shop grid. */
-export function CardGridSkeleton({ n = 8, className }: { n?: number; className?: string }) {
-  return (
-    <div aria-hidden className={cx('grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5', className)}>
-      {Array.from({ length: n }, (_, i) => (
-        <ProductCardSkeleton key={i} />
-      ))}
-    </div>
-  );
-}
 
 /** A heading with a short line under it. */
 export function TitleSkeleton({ wide = false }: { wide?: boolean }) {
@@ -29,36 +18,15 @@ export function TitleSkeleton({ wide = false }: { wide?: boolean }) {
   );
 }
 
-export function HomeSectionsSkeleton() {
-  return (
-    <div aria-hidden className="flex flex-col gap-10">
-      <div className="mx-auto w-full max-w-[1320px] px-4 lg:px-8">
-        <Bone className="h-8 w-56" />
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Bone key={i} className="aspect-square rounded-[12px]" />
-          ))}
-        </div>
-      </div>
-      <div className="mx-auto w-full max-w-[1320px] px-4 lg:px-8">
-        <Bone className="h-8 w-48" />
-        <CardGridSkeleton n={4} className="mt-5" />
-      </div>
-    </div>
-  );
-}
-
 /** Product page: gallery on the left, buy box on the right. */
 export function ProductPageSkeleton() {
   return (
     <div aria-hidden className="mx-auto grid max-w-[1320px] gap-6 px-4 py-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-12 lg:px-8 lg:py-8">
-      <div className="flex flex-col gap-3">
-        <Bone className="aspect-[4/5] w-full rounded-[12px] lg:aspect-square" />
-        <div className="hidden gap-3 lg:flex">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Bone key={i} className="size-20 rounded-[8px]" />
-          ))}
+      <div className="lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-4">
+        <div className="hidden space-y-3 lg:block">
+          {Array.from({ length: 4 }, (_, i) => <Bone key={i} className="aspect-[3/4] w-full" />)}
         </div>
+        <Bone className="aspect-[4/5] w-full rounded-[10px]" />
       </div>
       <div className="flex flex-col gap-3">
         <div className="flex gap-2">
@@ -209,23 +177,25 @@ export function OrderSkeleton() {
 /** Pay page: amount, QR code and the method buttons. */
 export function PaySkeleton() {
   return (
-    <div aria-hidden className="mx-auto flex max-w-[480px] flex-col items-center gap-4 py-4">
-      <Bone className="h-4 w-32" />
-      <Bone className="h-10 w-44" />
-      <Bone className="mt-2 size-64 rounded-[16px]" />
-      <Bone className="h-4 w-56" />
-      <div className="mt-4 grid w-full grid-cols-2 gap-3">
-        <Bone className="h-12 rounded-[10px]" />
-        <Bone className="h-12 rounded-[10px]" />
+    <div aria-hidden className="space-y-6">
+      <TitleSkeleton />
+      <div className="grid gap-6 md:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:gap-10">
+        <div className="space-y-4 rounded-[16px] border border-stone p-5 md:order-2">
+          <Bone className="h-4 w-24" /><Bone className="h-11 w-36" /><Bone className="h-4 w-28" />
+        </div>
+        <div className="space-y-4 rounded-[16px] border border-stone p-5">
+          <Bone className="mx-auto aspect-square w-full max-w-[280px] rounded-[12px]" />
+          <Bone className="h-12 w-full" />
+        </div>
       </div>
     </div>
   );
 }
 
 /** A list of cards (orders, returns, addresses, stores). */
-export function CardListSkeleton({ n = 3, tall = false }: { n?: number; tall?: boolean }) {
+export function CardListSkeleton({ n = 3, tall = false, className }: { n?: number; tall?: boolean; className?: string }) {
   return (
-    <div aria-hidden className="flex flex-col gap-3">
+    <div aria-hidden className={className ?? "flex flex-col gap-3"}>
       {Array.from({ length: n }, (_, i) => (
         <div key={i} className={cx('flex flex-col gap-2.5 rounded-[12px] border border-stone p-4', tall && 'gap-3 p-5')}>
           <div className="flex items-center justify-between gap-3">
@@ -289,18 +259,17 @@ export function TierCardSkeleton() {
 }
 
 /** Account area while sign-in is checked: menu and a page. */
-export function AccountSkeleton() {
+export function AccountSkeleton({ content }: { content?: ReactNode } = {}) {
   return (
-    <div aria-busy="true" className="mx-auto grid max-w-[1120px] gap-8 px-4 py-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-8">
-      <div aria-hidden className="flex gap-2 overflow-hidden lg:flex-col">
+    <div aria-hidden="true" className="mx-auto max-w-[1120px] px-4 pb-16 pt-6 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-12 lg:px-8 lg:pt-10">
+      <div aria-hidden className="hidden flex-col gap-2 lg:flex">
         {Array.from({ length: 6 }, (_, i) => (
           <Bone key={i} className="h-10 w-28 shrink-0 rounded-[8px] lg:w-full" />
         ))}
       </div>
       <div className="flex flex-col gap-6">
         <TitleSkeleton />
-        <TierCardSkeleton />
-        <CardListSkeleton n={2} />
+        {content ?? <><TierCardSkeleton /><CardListSkeleton n={2} /></>}
       </div>
     </div>
   );

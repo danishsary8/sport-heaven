@@ -5,7 +5,7 @@ import { useHome, type HomeSection } from '../api';
 import { HeroCarousel, type HeroSlide } from './parts/HeroCarousel';
 import { API_HERO_PHOTO, CAMPAIGN_SLIDES } from './heroSlides';
 import { HERO_FALLBACK, readHero } from './sections';
-import { HomeSectionsSkeleton } from '../../shell/skeletons';
+import { HomeSectionsSkeleton } from '../../shell/HomeSectionsSkeleton';
 
 // Defer secondary content until the first screen is ready.
 const CatalogPreview = lazy(() => import('./CatalogPreview'));

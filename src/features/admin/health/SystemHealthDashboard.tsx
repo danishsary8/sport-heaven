@@ -1,3 +1,4 @@
+import { AdminMetricsSkeleton } from '../AdminSkeletons';
 import { StorefrontLoads } from './StorefrontLoads';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiFetch, isApiError } from '../../../lib/api';
@@ -848,23 +849,9 @@ export function SystemHealthDashboard({
 
         {/* Loading Skeleton */}
         {loading && !snapshot ? (
-          <div className="mt-8 space-y-6" aria-busy="true" aria-label="Loading system health">
-            <div className="grid grid-cols-1 gap-px border border-[#0E1113]/15 bg-[#0E1113]/12 sm:grid-cols-2 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((idx) => (
-                <div key={idx} className="bg-[#FDFCF9] p-6">
-                  <div className="h-3 w-24 bg-[#EAE7DF]" />
-                  <div className="mt-3 h-7 w-32 bg-[#EAE7DF]" />
-                  <div className="mt-2 h-3 w-36 bg-[#EAE7DF]/75" />
-                </div>
-              ))}
-            </div>
-            <div className="border border-[#0E1113]/15 bg-[#FDFCF9] p-6">
-              <div className="h-4 w-44 bg-[#EAE7DF]" />
-              <div className="mt-4 space-y-3">
-                <div className="h-10 w-full bg-[#F4F2EC]" />
-                <div className="h-10 w-full bg-[#F4F2EC]" />
-              </div>
-            </div>
+          <div className="mt-8" aria-busy="true">
+            <span role="status" className="sr-only">Loading system health</span>
+            <AdminMetricsSkeleton chart />
           </div>
         ) : snapshot ? (
           <div className="mt-8 space-y-8">

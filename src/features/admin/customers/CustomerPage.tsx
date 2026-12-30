@@ -1,10 +1,11 @@
+import { AdminFormSkeleton } from '../AdminSkeletons';
 import { ArrowLeft, Heart, Mail, MapPin, Phone, Pin, PinOff, Star, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { apiFetch, isApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, ErrorState, Field, QueryView, Skeleton, TextArea, cx, useToast } from '../../../ui';
+import { Button, ErrorState, Field, QueryView, TextArea, cx, useToast } from '../../../ui';
 import { patch, post, useAdminMutation, useAdminQuery } from '../api';
 import { AdminPage, Pill } from '../ui';
 import { dateTime, human } from '../ui.helpers';
@@ -30,7 +31,7 @@ export function CustomerPage() {
   const { id = '' } = useParams();
   const profile = useAdminQuery<CustomerProfile>(['customer', id], `/v1/admin/customers/${encodeURIComponent(id)}`);
   return (
-    <QueryView query={profile} skeleton={<Skeleton className="h-96 w-full" />}>
+    <QueryView query={profile} skeleton={<AdminFormSkeleton detail />}>
       {(p) => <Profile p={p} />}
     </QueryView>
   );

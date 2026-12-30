@@ -1,8 +1,9 @@
+import { AdminFormSkeleton, AdminRowsSkeleton } from '../AdminSkeletons';
 import { useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { isApiError } from '../../../lib/api';
 import { formatUsd } from '../../../lib/i18n';
-import { Button, EmptyState, Field, QueryView, Select, Sheet, Skeleton, TextArea, useToast } from '../../../ui';
+import { Button, EmptyState, Field, QueryView, Select, Sheet, TextArea, useToast } from '../../../ui';
 import { useBranches } from '../../catalog/api';
 import { OrderItems, OrderTotals } from '../../orders/OrderParts';
 import { useIsAdmin } from '../AdminLayout.helpers';
@@ -81,7 +82,7 @@ export function AdminOrdersPage() {
           Needs payment review or refund
         </label>
       </div>
-      <QueryView query={list} skeleton={<Skeleton className="h-64 w-full" />} isEmpty={(d) => d.orders.length === 0 && !stepping} empty={<EmptyState title="No orders match" />}>
+      <QueryView query={list} skeleton={<AdminRowsSkeleton />} isEmpty={(d) => d.orders.length === 0 && !stepping} empty={<EmptyState title="No orders match" />}>
         {(d) => (
           <>
             <ul className="divide-y divide-stone rounded-[8px] border border-stone">
@@ -120,7 +121,7 @@ export function AdminOrderPage() {
   const { number = '' } = useParams();
   const detail = useAdminQuery<AdminOrderDetail>(['order', number], `/v1/admin/orders/${encodeURIComponent(number)}`);
   return (
-    <QueryView query={detail} skeleton={<Skeleton className="h-96 w-full" />}>
+    <QueryView query={detail} skeleton={<AdminFormSkeleton detail />}>
       {(d) => <OrderDetail key={d.order.number} d={d} />}
     </QueryView>
   );
