@@ -135,7 +135,7 @@ describe('stock screen', () => {
     // Only one EU 41 is free (two on the shelf, one held), so the sale cannot take a second.
     expect(within(row).getByRole('button', { name: 'Sell EU 41' }).hasAttribute('disabled')).toBe(true);
     fireEvent.click(within(sale).getByRole('button', { name: 'Record sale of 1 item' }));
-    await waitFor(() => expect(posts).toEqual([{ path: 'sale', body: { branchId: 'sensok', lines: [{ variantId: V41, qty: 1 }] } }]));
+    await waitFor(() => expect(posts).toEqual([{ path: 'sale', body: { idempotencyKey: expect.any(String), branchId: 'sensok', lines: [{ variantId: V41, qty: 1 }] } }]));
     expect(await screen.findByText('Sale recorded')).toBeTruthy();
   });
 
@@ -271,4 +271,26 @@ describe('stock screen', () => {
     fireEvent.click(within(one).getByRole('button', { name: 'Add 3 to each (3 units)' }));
     await waitFor(() => expect(posts).toEqual([{ path: 'restock', body: { branchId: 'sensok', lines: [{ variantId: V41, qty: 3 }], note: 'Delivery 27 Nov' } }]));
   });
+});
+
+it('reuses the attempt after a lost response and rotates it after success', async () => {
+  const keys: string[] = [];
+  server.use(http.post(`${API}/v1/admin/stock/sale`, async ({ request }) => {
+    keys.push((await request.json() as { idempotencyKey: string }).idempotencyKey);
+    return keys.length === 1 ? HttpResponse.error() : HttpResponse.json({ saleId: 'S-2', lines: [] });
+  }));
+  const row = await open();
+  const add = () => fireEvent.click(within(row).getByRole('button', { name: 'Sell EU 41' }));
+  const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Record sale of 1 item' }));
+  add();
+  submit();
+  await screen.findByText(/retry this sale/i);
+  submit();
+  await screen.findByText('Sale recorded');
+  add();
+  submit();
+  await waitFor(() => expect(keys).toHaveLength(3));
+  expect(keys[0]).toBeTruthy();
+  expect(keys[1]).toBe(keys[0]);
+  expect(keys[2]).not.toBe(keys[0]);
 });
