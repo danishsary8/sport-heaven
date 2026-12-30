@@ -1,7 +1,8 @@
 import { useLocation } from 'react-router';
 import { Skeleton } from '../ui/States';
 import { AccountSkeleton, BagSkeleton, CardListSkeleton, CheckoutSkeleton, FormSkeleton, OrderSkeleton, PaySkeleton, PointsSkeleton, ProductPageSkeleton, TextListSkeleton, TierCardSkeleton, TitleSkeleton } from '../features/shell/skeletons';
-import { CardGridSkeleton, HomeSectionsSkeleton } from '../features/shell/CatalogSkeletons';
+import { CardGridSkeleton } from '../features/shell/CatalogSkeletons';
+import { HomeSectionsSkeleton } from '../features/shell/HomeSectionsSkeleton';
 import { AdminFormSkeleton, AdminMetricsSkeleton, AdminRowsSkeleton, StockGroupsSkeleton } from '../features/admin/AdminSkeletons';
 
 function accountContentSkeleton(path: string) {
