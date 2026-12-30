@@ -95,21 +95,24 @@ describe('home page', () => {
     expect(await screen.findByRole('region', { name: 'Pick up from our stores' })).toBeTruthy();
   });
 
-  it('shows the campaign before the catalog responds', async () => {
+  it('shows the campaign and live listing before curated sections respond', async () => {
     let release!: () => void;
     const pending = new Promise<void>((resolve) => { release = resolve; });
     server.use(http.get(`${API}/v1/catalog/home`, async () => {
       await pending;
       return HttpResponse.json(HOME);
     }));
+    server.use(http.get(`${API}/v1/catalog/products`, () => HttpResponse.json({ products: [product(3)], total: 1, page: 1, pageSize: 24 })));
     renderRoutes(routes, '/');
     try {
       expect(await screen.findByRole('heading', { level: 1, name: 'Wear your nation' })).toBeTruthy();
+      expect(await screen.findByRole('region', { name: 'Shop products' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     } finally {
       release();
     }
     expect(await screen.findByRole('region', { name: 'New arrivals' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Shop products' })).toBeNull();
   });
 
   it('offers a retry when the home sections cannot load', async () => {
